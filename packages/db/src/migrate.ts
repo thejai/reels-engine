@@ -4,3 +4,4 @@ import { db, pool } from "./index";
 await migrate(db, { migrationsFolder: new URL("../migrations", import.meta.url).pathname });
 console.log("migrations applied");
 await pool.end();
+process.exit(0);

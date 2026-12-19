@@ -131,3 +131,4 @@ await db.insert(t.videos).values({ planId: today!.id, reelId: "sugar-crash-3d", 
 
 console.log(`seeded. login: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
 await pool.end();
+process.exit(0);
