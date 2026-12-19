@@ -4,18 +4,25 @@ import { Readable } from "node:stream";
 import { auth } from "@/lib/auth";
 
 const RENDERS = path.resolve(process.cwd(), "..", "..", "renders");
+/** committed demo renders, used when renders/ does not have the file (e.g. on Railway) */
+const DEMO = path.resolve(process.cwd(), "demo-media");
 
 /** Streams a rendered MP4 (with range support so the player can seek). Signed-in users only. */
 export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
   if (!(await auth.api.getSession({ headers: req.headers }))) return new Response("Unauthorized", { status: 401 });
   const { file } = await params;
   if (!/^[\w.-]+\.mp4$/.test(file)) return new Response("Bad name", { status: 400 });
-  const full = path.join(RENDERS, file);
+  let full = path.join(RENDERS, file);
   let size: number;
   try {
     size = statSync(full).size;
   } catch {
-    return new Response("Not found", { status: 404 });
+    try {
+      full = path.join(DEMO, file);
+      size = statSync(full).size;
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
   }
   const range = req.headers.get("range");
   if (range) {
