@@ -1,0 +1,226 @@
+import { relations } from "drizzle-orm";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+const ts = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+};
+
+// ---------- auth (Better Auth) ----------
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  ...ts,
+});
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  token: text("token").notNull().unique(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  ...ts,
+});
+export const authAccounts = pgTable("auth_accounts", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+  scope: text("scope"),
+  password: text("password"),
+  ...ts,
+});
+export const verifications = pgTable("verifications", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  ...ts,
+});
+
+// ---------- enums ----------
+export const igStatus = pgEnum("ig_status", ["active", "token_expired", "disconnected"]);
+export const offerType = pgEnum("offer_type", ["product", "lead_magnet", "app_install"]);
+export const planStatus = pgEnum("plan_status", ["planned", "scripted", "rendered", "approved", "published", "failed", "skipped"]);
+export const renderStatus = pgEnum("render_status", ["pending", "voicing", "rendering", "done", "failed"]);
+export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse"]);
+export const scriptProvider = pgEnum("script_provider", ["anthropic", "gemini", "openai", "openrouter"]);
+
+// ---------- instagram + strategy ----------
+export const igAccounts = pgTable("ig_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  igUserId: text("ig_user_id").notNull().unique(),
+  username: text("username").notNull(),
+  name: text("name"),
+  profilePicUrl: text("profile_pic_url"),
+  followersCount: integer("followers_count").notNull().default(0),
+  /** AES-256-GCM ciphertext (see crypto.ts); never log */
+  accessTokenEnc: text("access_token_enc"),
+  tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  status: igStatus("status").notNull().default("active"),
+  ...ts,
+});
+
+export const accountStrategy = pgTable("account_strategy", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id").notNull().unique().references(() => igAccounts.id, { onDelete: "cascade" }),
+  niche: text("niche"),
+  audience: text("audience"),
+  tone: text("tone"),
+  styleBible: jsonb("style_bible").$type<Record<string, unknown>>().notNull().default({}),
+  postingTime: text("posting_time").notNull().default("19:00"),
+  autoPost: boolean("auto_post").notNull().default(false),
+  exploreRatio: real("explore_ratio").notNull().default(0.2),
+  /** default video format and generation settings for this account */
+  defaultFormat: videoFormat("default_format").notNull().default("3d-cartoon-story"),
+  scriptProvider: scriptProvider("script_provider").notNull().default("anthropic"),
+  scriptModel: text("script_model"),
+  voiceId: text("voice_id").notNull().default("FZkK3TvQ0pjyDmT8fzIW"),
+  ...ts,
+});
+
+export const ctaOffers = pgTable("cta_offers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id").notNull().references(() => igAccounts.id, { onDelete: "cascade" }),
+  type: offerType("type").notNull(),
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  /** integer paise */
+  pricePaise: integer("price_paise"),
+  active: boolean("active").notNull().default(true),
+  ...ts,
+});
+
+export const contentPlan = pgTable(
+  "content_plan",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").notNull().references(() => igAccounts.id, { onDelete: "cascade" }),
+    scheduledFor: date("scheduled_for").notNull(),
+    topic: text("topic").notNull(),
+    idea: text("idea"),
+    productUrl: text("product_url"),
+    /** null = use the account's default format */
+    format: videoFormat("format"),
+    tags: jsonb("tags").$type<{ niche?: string; hook_type?: string; format?: string; length_s?: number; template?: string }>().notNull().default({}),
+    status: planStatus("status").notNull().default("planned"),
+    ...ts,
+  },
+  (t) => [index("content_plan_account_day_idx").on(t.accountId, t.scheduledFor)],
+);
+
+export const videos = pgTable("videos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  planId: uuid("plan_id").references(() => contentPlan.id, { onDelete: "set null" }),
+  reelId: text("reel_id"),
+  format: videoFormat("format").notNull().default("3d-cartoon-story"),
+  script: jsonb("script").$type<Record<string, unknown>>(),
+  caption: text("caption"),
+  hashtags: text("hashtags"),
+  commentKeyword: text("comment_keyword"),
+  ctaOfferId: uuid("cta_offer_id").references(() => ctaOffers.id, { onDelete: "set null" }),
+  r2Key: text("r2_key"),
+  localPath: text("local_path"),
+  durationS: real("duration_s"),
+  renderStatus: renderStatus("render_status").notNull().default("pending"),
+  error: text("error"),
+  ...ts,
+});
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+    accountId: uuid("account_id").notNull().references(() => igAccounts.id, { onDelete: "cascade" }),
+    igMediaId: text("ig_media_id").notNull().unique(),
+    permalink: text("permalink"),
+    thumbnailUrl: text("thumbnail_url"),
+    mediaType: text("media_type").notNull().default("REELS"),
+    caption: text("caption"),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    ...ts,
+  },
+  (t) => [index("posts_account_published_idx").on(t.accountId, t.publishedAt)],
+);
+
+export const metricSnapshots = pgTable(
+  "metric_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").notNull().references(() => igAccounts.id, { onDelete: "cascade" }),
+    capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+    metrics: jsonb("metrics").$type<Record<string, number>>().notNull(),
+  },
+  (t) => [index("metric_snapshots_account_idx").on(t.accountId, t.capturedAt), index("metric_snapshots_post_idx").on(t.postId, t.capturedAt)],
+);
+
+export const comments = pgTable("comments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  igCommentId: text("ig_comment_id").notNull().unique(),
+  text: text("text").notNull(),
+  username: text("username"),
+  matchedKeyword: text("matched_keyword"),
+  dmSentAt: timestamp("dm_sent_at", { withTimezone: true }),
+  ...ts,
+});
+
+export const shortLinks = pgTable("short_links", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  postId: uuid("post_id").references(() => posts.id, { onDelete: "set null" }),
+  ctaOfferId: uuid("cta_offer_id").references(() => ctaOffers.id, { onDelete: "set null" }),
+  destinationUrl: text("destination_url").notNull(),
+  ...ts,
+});
+
+export const clicks = pgTable(
+  "clicks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shortLinkId: uuid("short_link_id").notNull().references(() => shortLinks.id, { onDelete: "cascade" }),
+    ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
+    ua: text("ua"),
+    ipHash: text("ip_hash"),
+    referrer: text("referrer"),
+  },
+  (t) => [index("clicks_link_ts_idx").on(t.shortLinkId, t.ts)],
+);
+
+export const conversions = pgTable(
+  "conversions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shortLinkId: uuid("short_link_id").references(() => shortLinks.id, { onDelete: "set null" }),
+    postId: uuid("post_id").references(() => posts.id, { onDelete: "set null" }),
+    ctaOfferId: uuid("cta_offer_id").references(() => ctaOffers.id, { onDelete: "set null" }),
+    provider: text("provider").notNull().default("razorpay"),
+    providerRef: text("provider_ref").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    status: text("status").notNull(),
+    ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("conversions_provider_ref_uq").on(t.providerRef)],
+);
+
+export const igAccountsRelations = relations(igAccounts, ({ one, many }) => ({
+  strategy: one(accountStrategy, { fields: [igAccounts.id], references: [accountStrategy.accountId] }),
+  posts: many(posts),
+}));
+export const postsRelations = relations(posts, ({ one, many }) => ({
+  account: one(igAccounts, { fields: [posts.accountId], references: [igAccounts.id] }),
+  snapshots: many(metricSnapshots),
+}));
+export const metricSnapshotsRelations = relations(metricSnapshots, ({ one }) => ({
+  post: one(posts, { fields: [metricSnapshots.postId], references: [posts.id] }),
+}));
