@@ -1,0 +1,10 @@
+{
+  "name": "reels-engine",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "video:studio": "pnpm --filter @reels/video studio",
+    "video:render": "pnpm --filter @reels/video render"
+  }
+}
