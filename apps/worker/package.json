@@ -1,0 +1,22 @@
+{
+  "name": "@reels/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reels/ai": "workspace:*",
+    "@reels/db": "workspace:*",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

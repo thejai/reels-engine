@@ -1,37 +1,65 @@
 import { z } from "zod";
-import { FORMATS, type FormatInfo } from "./formats";
+import { formatById, HOOK_RULES, type FormatId } from "./formats";
 import type { ProductFacts } from "./product";
-import { getModel, type ProviderId } from "./providers";
+import { routeFor, type Keys, type ProviderChoice } from "./providers";
 import { ScriptSchema, type GeneratedScript } from "./schema";
+import { templateScript } from "./template";
 
 export type GenerateInput = {
-  format: FormatInfo["id"];
-  provider: ProviderId;
-  model?: string;
+  format: FormatId;
+  provider: ProviderChoice;
+  model?: string | null;
+  keys: Keys;
   idea?: string;
   product?: ProductFacts;
   productImage?: string;
   keyword?: string;
+  onAttempt?: (label: string) => void;
 };
 
-const SYSTEM = `You write short-form Instagram reel scripts for Indian audiences that teach something useful and show a product only subtly, as one step of a routine, never as an ad.
-Rules: never claim the product treats, cures or replaces medicine; never pair it with diabetes medication; keep health claims modest ("support", "helps"); always include a doctor disclaimer.
+const SYSTEM = `You write short-form Instagram reel scripts for Indian audiences that stop the scroll, teach one useful thing, and show a product only subtly as one step of a routine, never as an ad.
+Safety: never claim the product treats, cures or replaces medicine; never pair it with diabetes medication; keep claims modest ("support", "helps"); never invent statistics; always include a doctor disclaimer.
 Return only JSON matching the schema.`;
 
-export async function generateScript(input: GenerateInput): Promise<GeneratedScript> {
-  const format = FORMATS.find((f) => f.id === input.format);
+/** Kind prefixes allowed per format, so a model can't mix renderers. */
+const PREFIX: Record<FormatId, (k: string) => boolean> = {
+  "3d-cartoon-story": (k) => !/^(fv|ig|px)-/.test(k),
+  "flat-vector-science": (k) => k.startsWith("fv-"),
+  "infographic-explainer": (k) => k.startsWith("ig-"),
+  "pixel-cutaway-timelapse": (k) => k.startsWith("px-"),
+};
+
+export async function generateScript(input: GenerateInput): Promise<GeneratedScript & { by: string }> {
+  const format = formatById(input.format);
   if (!format) throw new Error(`Unknown format ${input.format}`);
-  if (format.status !== "ready") throw new Error(`Format "${format.name}" is planned; its renderer is not built yet.`);
+  const productImage = input.productImage ?? "products/four-atoms-sugar-support-front.png";
+  const keyword = input.keyword ?? "FIZZ";
   const prompt = [
     `FORMAT: ${format.name}. Look: ${format.look}`,
-    `WRITING GUIDE: ${format.writingGuide}`,
-    `AVAILABLE SCENES: papa-table (actions doze|jolt|awake|sweat|chai; camera wide|push|face), anatomy (mode spike|crash|steady, meter), brain (low|ok), daughter-phone, product-fizz (productImage="${input.productImage ?? "products/four-atoms-sugar-support-front.png"}"), walk, plate (order), cta (keyword="${input.keyword ?? "FIZZ"}"). Use cta as the last shot.`,
-    input.idea ? `IDEA: ${input.idea}` : "",
-    input.product ? `PRODUCT: ${JSON.stringify(input.product)}` : "",
+    `LANGUAGE: ${format.language === "hinglish" ? "Hinglish. VO in Devanagari Hindi (English words allowed), captions in Latin-script Hinglish." : "English, simple and punchy, Indian context."}`,
+    HOOK_RULES,
+    `FORMAT GUIDE: ${format.writingGuide}`,
+    `SCENES YOU MAY USE (only these kinds): ${format.scenes}. Product scenes use productImage="${productImage}". CTA keyword: "${keyword}".`,
+    input.idea ? `TOPIC / IDEA: ${input.idea}` : "",
+    input.product ? `PRODUCT PAGE FACTS: ${JSON.stringify(input.product).slice(0, 4000)}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
-  const model = getModel(input.provider, input.model);
-  const raw = await model.generateJson({ system: SYSTEM, prompt, schema: z.toJSONSchema(ScriptSchema) as Record<string, unknown> });
-  return ScriptSchema.parse(JSON.parse(raw));
+  const schema = z.toJSONSchema(ScriptSchema) as Record<string, unknown>;
+  const errors: string[] = [];
+  for (const model of routeFor(input.provider, input.keys, input.model)) {
+    input.onAttempt?.(`${model.id}/${model.model}`);
+    try {
+      const script = ScriptSchema.parse(JSON.parse(await model.generateJson({ system: SYSTEM, prompt, schema })));
+      const bad = script.shots.find((s) => !PREFIX[input.format](s.scene.kind));
+      if (bad) throw new Error(`used scene "${bad.scene.kind}" which this format can't draw`);
+      return { ...script, by: `${model.id}/${model.model}` };
+    } catch (e) {
+      errors.push(`${model.id}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+    }
+  }
+  // no model connected (or all failed): proven template so the pipeline still produces a reel
+  input.onAttempt?.("template");
+  const t = templateScript(input.format, productImage, keyword, input.idea ?? "");
+  return { ...t, by: errors.length ? `template (models failed: ${errors.join(" | ")})` : "template (no model connected)" };
 }

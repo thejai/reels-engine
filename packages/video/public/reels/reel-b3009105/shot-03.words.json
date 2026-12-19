@@ -1,0 +1,35 @@
+{
+  "words": [
+    {
+      "text": "Thirty",
+      "start": 0,
+      "end": 0.313
+    },
+    {
+      "text": "minutes",
+      "start": 0.348,
+      "end": 0.569
+    },
+    {
+      "text": "later...",
+      "start": 0.604,
+      "end": 1.045
+    },
+    {
+      "text": "sugar",
+      "start": 1.428,
+      "end": 1.707
+    },
+    {
+      "text": "floods",
+      "start": 1.741,
+      "end": 1.974
+    },
+    {
+      "text": "in.",
+      "start": 2.009,
+      "end": 2.647
+    }
+  ],
+  "duration": 2.647
+}

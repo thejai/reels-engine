@@ -129,6 +129,18 @@ for (let d = 0; d < 14; d++) {
 const today = await db.query.contentPlan.findFirst({ where: eq(t.contentPlan.topic, "Papa roz 4 baje so jaate the") });
 await db.insert(t.videos).values({ planId: today!.id, reelId: "sugar-crash-3d", format: "3d-cartoon-story", caption: "Papa roz 4 baje so jaate the…", commentKeyword: "FIZZ", ctaOfferId: offer!.id, localPath: "sugar-crash-3d-full.mp4", durationS: 37, renderStatus: "done" });
 
+// one finished example reel per format, so Studio shows what each looks like
+const DEMOS = [
+  ["demo-3d", "3d-cartoon-story", "4 baje papa phir dher", 22.5],
+  ["demo-flat", "flat-vector-science", "Why you crash at 4 PM", 24.2],
+  ["demo-info", "infographic-explainer", "4 PM crash: the science", 17.6],
+  ["demo-pixel", "pixel-cutaway-timelapse", "Your blood after lunch", 18.6],
+] as const;
+for (const [reelId, format, topic, durationS] of DEMOS) {
+  const [plan] = await db.insert(t.contentPlan).values({ accountId, scheduledFor: new Date(Date.now() - DAY).toISOString().slice(0, 10), topic, format, status: "rendered" }).returning();
+  await db.insert(t.videos).values({ planId: plan!.id, reelId, format, caption: topic, commentKeyword: "FIZZ", localPath: `${reelId}.mp4`, durationS, renderStatus: "done", stage: "Ready", progress: 1, scriptBy: "example" });
+}
+
 console.log(`seeded. login: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
 await pool.end();
 process.exit(0);

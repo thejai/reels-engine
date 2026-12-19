@@ -22,8 +22,8 @@ export const ReelCaption: React.FC<{ cues: CaptionCue[] }> = ({ cues }) => {
   if (!active) return null;
   const color = COLORS[active.color ?? "orange"];
   const punchAt = active.punchAt ?? active.from;
-  const p = spring({ frame: frame - punchAt, fps, config: { damping: 11, stiffness: 220, mass: 0.6 } });
-  const topIn = interpolate(frame - active.from, [0, 4], [0, 1], { extrapolateRight: "clamp" });
+  const p = spring({ frame: frame - punchAt, fps, config: { damping: 10, stiffness: 320, mass: 0.45 } });
+  const topIn = interpolate(frame - active.from, [0, 1], [0.6, 1], { extrapolateRight: "clamp" });
   return (
     <div style={{ position: "absolute", top: 150, left: 64, right: 64, fontFamily: "Anton, Impact, sans-serif", textTransform: "uppercase" }}>
       <div style={{ fontSize: 54, color: "#fff", letterSpacing: "0.01em", opacity: topIn, textShadow: "0 3px 12px rgba(0,0,0,0.8)" }}>

@@ -10,12 +10,12 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { generateScript } from "./generate";
 import { readProduct } from "./product";
-import type { ProviderId } from "./providers";
+import { envKeys, type ProviderChoice } from "./providers";
 
 const { values: a } = parseArgs({
   options: {
     format: { type: "string", default: "3d-cartoon-story" },
-    provider: { type: "string", default: "anthropic" },
+    provider: { type: "string", default: "auto" },
     model: { type: "string" },
     idea: { type: "string" },
     product: { type: "string" },
@@ -26,7 +26,8 @@ const { values: a } = parseArgs({
 });
 const id = a.id ?? `reel-${Date.now()}`;
 const product = a.product ? await readProduct(a.product) : undefined;
-const script = await generateScript({ format: a.format as never, provider: a.provider as ProviderId, model: a.model, idea: a.idea, product });
+const script = await generateScript({ format: a.format as never, provider: a.provider as ProviderChoice, model: a.model, keys: envKeys(), idea: a.idea, product });
+console.log(`script by ${script.by}`);
 
 const videoDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "video");
 const out = join(videoDir, "public", "reels", id);

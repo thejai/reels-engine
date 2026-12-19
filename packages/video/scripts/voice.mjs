@@ -9,13 +9,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FPS = 30;
-const PAD_FRAMES = 8;
-const MIN_FRAMES = 45;
+// tight pacing: the reference reels cut every 1-2.5 s with almost no air between lines
+const PAD_FRAMES = 3;
+const MIN_FRAMES = 30;
 const id = process.argv[2];
 if (!id) throw new Error("Usage: node scripts/voice.mjs <reel-id>");
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "reels", id);
 const script = JSON.parse(readFileSync(join(dir, "script.json"), "utf8"));
 const apiKey = process.env.ELEVENLABS_API_KEY ?? "proxy-injected";
+/** VOICE=off renders captions-only with estimated timings (no ElevenLabs key needed). */
+const voiceOff = process.env.VOICE === "off";
 const model = process.env.ELEVENLABS_MODEL ?? "eleven_multilingual_v2";
 
 async function tts(text, prev, next, attempt = 1) {
@@ -27,7 +30,7 @@ async function tts(text, prev, next, attempt = 1) {
       model_id: model,
       previous_text: prev,
       next_text: next,
-      voice_settings: { stability: 0.4, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true, speed: 1.05 },
+      voice_settings: { stability: 0.32, similarity_boost: 0.8, style: 0.55, use_speaker_boost: true, speed: 1.15 },
     }),
   });
   if (!res.ok) {
@@ -65,7 +68,12 @@ for (const [i, shot] of script.shots.entries()) {
   const wordsFile = join(dir, `shot-${String(i + 1).padStart(2, "0")}.words.json`);
   let words;
   let duration;
-  if (!process.env.FORCE && existsSync(wordsFile) && existsSync(join(dir, "..", "..", audio))) {
+  if (voiceOff) {
+    // ~2.8 words per second, like a fast reel narrator
+    const toks = shot.vo.split(/\s+/).filter(Boolean);
+    words = toks.map((text, k) => ({ text, start: k / 2.8, end: (k + 1) / 2.8 }));
+    duration = toks.length / 2.8;
+  } else if (!process.env.FORCE && existsSync(wordsFile) && existsSync(join(dir, "..", "..", audio))) {
     ({ words, duration } = JSON.parse(readFileSync(wordsFile, "utf8")));
   } else {
     const data = await tts(shot.vo, script.shots[i - 1]?.vo, script.shots[i + 1]?.vo);
@@ -75,7 +83,7 @@ for (const [i, shot] of script.shots.entries()) {
     writeFileSync(wordsFile, JSON.stringify({ words, duration }, null, 2));
   }
   const frames = Math.max(MIN_FRAMES, Math.ceil(duration * FPS) + PAD_FRAMES);
-  shots.push({ from, frames, audio, words });
+  shots.push({ from, frames, audio: voiceOff ? null : audio, words });
   console.log(`shot ${i + 1}: ${duration.toFixed(2)}s -> ${frames} frames  ${shot.vo}`);
   from += frames;
 }

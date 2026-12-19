@@ -1,5 +1,7 @@
 import { relations } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 const ts = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -52,7 +54,8 @@ export const offerType = pgEnum("offer_type", ["product", "lead_magnet", "app_in
 export const planStatus = pgEnum("plan_status", ["planned", "scripted", "rendered", "approved", "published", "failed", "skipped"]);
 export const renderStatus = pgEnum("render_status", ["pending", "voicing", "rendering", "done", "failed"]);
 export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse"]);
-export const scriptProvider = pgEnum("script_provider", ["anthropic", "gemini", "openai", "openrouter"]);
+export const scriptProvider = pgEnum("script_provider", ["auto", "anthropic", "gemini", "openai", "openrouter", "template"]);
+export const connectorProvider = pgEnum("connector_provider", ["anthropic", "gemini", "openai", "openrouter", "elevenlabs"]);
 
 // ---------- instagram + strategy ----------
 export const igAccounts = pgTable("ig_accounts", {
@@ -81,7 +84,7 @@ export const accountStrategy = pgTable("account_strategy", {
   exploreRatio: real("explore_ratio").notNull().default(0.2),
   /** default video format and generation settings for this account */
   defaultFormat: videoFormat("default_format").notNull().default("3d-cartoon-story"),
-  scriptProvider: scriptProvider("script_provider").notNull().default("anthropic"),
+  scriptProvider: scriptProvider("script_provider").notNull().default("auto"),
   scriptModel: text("script_model"),
   voiceId: text("voice_id").notNull().default("FZkK3TvQ0pjyDmT8fzIW"),
   ...ts,
@@ -131,6 +134,11 @@ export const videos = pgTable("videos", {
   localPath: text("local_path"),
   durationS: real("duration_s"),
   renderStatus: renderStatus("render_status").notNull().default("pending"),
+  /** 0..1 for the dashboard loader, with a human-readable stage */
+  progress: real("progress").notNull().default(0),
+  stage: text("stage"),
+  /** which model actually wrote the script (auto routing may fall back) */
+  scriptBy: text("script_by"),
   error: text("error"),
   ...ts,
 });
@@ -224,3 +232,25 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
 export const metricSnapshotsRelations = relations(metricSnapshots, ({ one }) => ({
   post: one(posts, { fields: [metricSnapshots.postId], references: [posts.id] }),
 }));
+
+/** API keys for script models and voice, encrypted with ENCRYPTION_KEY. Never log key_enc. */
+export const connectors = pgTable("connectors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: connectorProvider("provider").notNull().unique(),
+  keyEnc: text("key_enc").notNull(),
+  /** optional model override, e.g. gemini-2.5-pro */
+  model: text("model"),
+  enabled: boolean("enabled").notNull().default(true),
+  lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  ...ts,
+});
+
+/** Rendered MP4s, so the worker and web services can share files without object storage (until R2). */
+export const videoFiles = pgTable("video_files", {
+  videoId: uuid("video_id").primaryKey().references(() => videos.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull().default("video/mp4"),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  ...ts,
+});

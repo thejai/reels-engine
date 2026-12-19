@@ -1,4 +1,8 @@
-import { AbsoluteFill, Audio, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { FlatCaption, FlatScene } from "../flat/Flat";
+import { InfoCaption, InfoScene } from "../info/Info";
+import { PixelCaption, PixelScene } from "../pixel/Pixel";
+import type { SceneFlat, SceneInfo, ScenePixel } from "../../engine/types";
 import type { CaptionColor, Shot, Timeline } from "../../engine/types";
 import { loadFonts } from "../../lib/fonts";
 import { ReelCaption } from "../../three/ReelCaption";
@@ -71,6 +75,9 @@ const Cta: React.FC<{ keyword: string; disclaimer?: string }> = ({ keyword, disc
 
 const SceneFor: React.FC<{ shot: Shot }> = ({ shot }) => {
   const s = shot.scene;
+  if (s.kind.startsWith("fv-")) return <FlatScene spec={s as SceneFlat} />;
+  if (s.kind.startsWith("ig-")) return <InfoScene spec={s as SceneInfo} />;
+  if (s.kind.startsWith("px-")) return <PixelScene spec={s as ScenePixel} />;
   switch (s.kind) {
     case "papa-table":
       return <PapaTable spec={s} />;
@@ -93,11 +100,29 @@ const SceneFor: React.FC<{ shot: Shot }> = ({ shot }) => {
       return <Plate spec={s} />;
     case "cta":
       return <PapaTable spec={{ kind: "papa-table", action: "awake", camera: "push" }} />;
+    default:
+      return null;
   }
+};
+
+/** A quick zoom-in on every cut: the reference reels never sit still. */
+const PunchIn: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const f = useCurrentFrame();
+  const scale = interpolate(f, [0, 6], [1.12, 1], { extrapolateRight: "clamp" });
+  return <AbsoluteFill style={{ transform: `scale(${scale})` }}>{children}</AbsoluteFill>;
+};
+
+const CaptionFor: React.FC<{ shot: Shot; format: string; words: { start: number }[]; punchAt: number; fps: number }> = ({ shot, format, words, punchAt, fps }) => {
+  if (format === "flat-vector-science") return <FlatCaption text={[shot.caption.top, shot.caption.punch].filter(Boolean).join(" ")} words={words} fps={fps} />;
+  if (format === "infographic-explainer") return <InfoCaption top={shot.caption.top} punch={shot.caption.punch} />;
+  if (format === "pixel-cutaway-timelapse")
+    return <PixelCaption stamp={shot.scene.kind === "px-cutaway" ? shot.scene.stamp : undefined} top={shot.caption.top} punch={shot.caption.punch} />;
+  return <ReelCaption cues={[{ from: 0, top: shot.caption.top, punch: shot.caption.punch, punchAt, color: shot.caption.color }]} />;
 };
 
 export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
   if (!timeline) return null;
+  const format = timeline.script.format;
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       {timeline.shots.map((t, i) => {
@@ -106,12 +131,22 @@ export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
         const punchAt = pw !== undefined && t.words[pw] ? Math.round(t.words[pw]!.start * timeline.fps) : Math.round(t.frames * 0.35);
         return (
           <Sequence key={i} from={t.from} durationInFrames={t.frames} name={`${i + 1}. ${shot.scene.kind}`}>
-            <SceneFor shot={shot} />
-            <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%)" }} />
-            <ReelCaption cues={[{ from: 0, top: shot.caption.top, punch: shot.caption.punch, punchAt, color: shot.caption.color }]} />
+            <PunchIn>
+              <SceneFor shot={shot} />
+            </PunchIn>
+            {format === "3d-cartoon-story" && <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%)" }} />}
+            <CaptionFor shot={shot} format={format} words={t.words} punchAt={punchAt} fps={timeline.fps} />
             {shot.badges && <Badges {...shot.badges} />}
-            {shot.scene.kind === "cta" && <Cta keyword={shot.scene.keyword} disclaimer={timeline.script.disclaimer} />}
-            <Audio src={staticFile(t.audio)} />
+            {(shot.scene.kind === "cta" || shot.scene.kind.endsWith("-cta")) && <Cta keyword={"keyword" in shot.scene ? shot.scene.keyword : "FIZZ"} disclaimer={timeline.script.disclaimer} />}
+            {t.audio && <Audio src={staticFile(t.audio)} />}
+            {/* sound design: whoosh on the cut, pop when the punch lands, fizz on product shots */}
+            {shot.sfx !== "none" && i > 0 && <Audio src={staticFile(`sfx/${shot.sfx ?? "whoosh"}.mp3`)} volume={0.35} />}
+            {shot.caption.punch && (
+              <Sequence from={punchAt} layout="none">
+                <Audio src={staticFile("sfx/pop.mp3")} volume={0.4} />
+              </Sequence>
+            )}
+            {shot.scene.kind.includes("product") && <Audio src={staticFile("sfx/fizz.mp3")} volume={0.45} />}
           </Sequence>
         );
       })}

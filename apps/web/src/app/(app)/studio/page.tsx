@@ -2,12 +2,9 @@ import { db, schema as t } from "@reels/db";
 import { FORMATS } from "@reels/ai/formats";
 import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { spawn } from "node:child_process";
-import path from "node:path";
 import { currentAccount, strategyFor } from "@/lib/account";
-import { AutoRefresh } from "./AutoRefresh";
-
-const ROOT = path.resolve(process.cwd(), "..", "..");
+import { GenerateButton } from "./GenerateButton";
+import { ReelCard } from "./ReelCard";
 
 async function setDefaults(fd: FormData) {
   "use server";
@@ -30,112 +27,136 @@ async function generate(fd: FormData) {
   const format = (String(fd.get("format")) || strategy?.defaultFormat || "3d-cartoon-story") as never;
   const [plan] = await db
     .insert(t.contentPlan)
-    .values({ accountId, scheduledFor: String(fd.get("day")), topic: String(fd.get("topic")), idea: String(fd.get("idea") || "") || null, productUrl: String(fd.get("product") || "") || null, format })
+    .values({
+      accountId,
+      scheduledFor: String(fd.get("day")),
+      topic: String(fd.get("topic")),
+      idea: String(fd.get("idea") || "") || null,
+      productUrl: String(fd.get("product") || "") || null,
+      format,
+    })
     .returning();
-  const [video] = await db
-    .insert(t.videos)
-    .values({ planId: plan!.id, format, commentKeyword: String(fd.get("keyword") || "FIZZ"), script: { provider: String(fd.get("provider") || strategy?.scriptProvider), model: String(fd.get("model") || "") || undefined } })
-    .returning();
-  // long job: detach so the request returns immediately
-  const child = spawn("npx", ["tsx", "packages/ai/src/run-job.ts", video!.id], { cwd: ROOT, detached: true, stdio: "ignore", env: process.env });
-  child.unref();
+  const provider = String(fd.get("provider") || "") || strategy?.scriptProvider || "auto";
+  // queued: the worker service picks it up within ~5 s
+  await db.insert(t.videos).values({
+    planId: plan!.id,
+    format,
+    commentKeyword: String(fd.get("keyword") || "FIZZ").toUpperCase(),
+    script: { provider, model: String(fd.get("model") || "") || undefined },
+    renderStatus: "pending",
+    stage: "Queued",
+    progress: 0.01,
+  });
   revalidatePath("/studio");
 }
 
 export default async function Studio() {
   const { account } = await currentAccount();
-  if (!account) return null;
+  if (!account) return <p className="muted">Connect an account first.</p>;
   const s = await strategyFor(account.id);
+  const connectors = await db.select({ provider: t.connectors.provider }).from(t.connectors).where(eq(t.connectors.enabled, true));
+  const hasModel = connectors.some((c) => c.provider !== "elevenlabs") || ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"].some((k) => process.env[k]);
+  const hasVoice = connectors.some((c) => c.provider === "elevenlabs") || !!process.env.ELEVENLABS_API_KEY;
   const vids = await db
     .select({ v: t.videos, p: t.contentPlan })
     .from(t.videos)
     .innerJoin(t.contentPlan, eq(t.contentPlan.id, t.videos.planId))
     .where(eq(t.contentPlan.accountId, account.id))
     .orderBy(desc(t.videos.createdAt))
-    .limit(30);
-  const reels = vids.filter(({ v }) => v.reelId);
-  const busy = reels.some(({ v }) => ["pending", "voicing", "rendering"].includes(v.renderStatus));
-  const today = new Date().toISOString().slice(0, 10);
+    .limit(24);
+  const reels = vids.filter(({ v }) => v.reelId || v.renderStatus !== "done");
+  const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+
   return (
     <div className="space-y-8">
-      {busy && <AutoRefresh />}
-      <div>
-        <h1 className="h1">Studio</h1>
-        <p className="muted">Pick how this account&apos;s videos are made, then generate a reel from an idea or a product link.</p>
+      <div className="flex items-end justify-between">
+        <div>
+          <h1 className="h1">Studio</h1>
+          <p className="muted">Choose how this account&apos;s reels look, then generate one from a topic or a product link.</p>
+        </div>
+        <div className="flex gap-2 text-xs">
+          <span className={`rounded-full px-3 py-1 ${hasModel ? "bg-green-500/15 text-green-300" : "bg-amber-500/15 text-amber-300"}`}>{hasModel ? "Script model connected" : "No script model: using built-in templates"}</span>
+          <span className={`rounded-full px-3 py-1 ${hasVoice ? "bg-green-500/15 text-green-300" : "bg-amber-500/15 text-amber-300"}`}>{hasVoice ? "Voice connected" : "No voice: captions only"}</span>
+          <a href="/settings#connectors" className="rounded-full bg-zinc-800 px-3 py-1 hover:bg-zinc-700">Connectors →</a>
+        </div>
       </div>
 
       <form action={setDefaults} className="space-y-4">
         <input type="hidden" name="accountId" value={account.id} />
         <div className="grid grid-cols-4 gap-4">
           {FORMATS.map((f) => (
-            <label key={f.id} className={`card cursor-pointer space-y-2 has-[:checked]:border-orange-500 ${f.status !== "ready" ? "opacity-60" : ""}`}>
-              <div className="flex items-center justify-between">
-                <input type="radio" name="format" value={f.id} defaultChecked={s?.defaultFormat === f.id} disabled={f.status !== "ready"} />
-                <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${f.status === "ready" ? "bg-green-500/20 text-green-300" : "bg-zinc-800 text-zinc-400"}`}>{f.status}</span>
+            <label key={f.id} className="card cursor-pointer space-y-3 p-3 transition has-[:checked]:border-orange-500 has-[:checked]:ring-2 has-[:checked]:ring-orange-500/40">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={f.preview} alt={`${f.name} preview`} className="aspect-[9/16] w-full rounded-xl object-cover" />
+              <div className="flex items-center gap-2">
+                <input type="radio" name="format" value={f.id} defaultChecked={s?.defaultFormat === f.id} className="accent-orange-500" />
+                <div className="font-semibold">{f.name}</div>
               </div>
-              <div className="font-semibold">{f.name}</div>
               <div className="text-xs text-zinc-400">{f.look}</div>
               <div className="text-xs text-zinc-500">Best for: {f.bestFor}</div>
+              <div className="text-[10px] uppercase tracking-wide text-zinc-500">{f.language === "hinglish" ? "Hinglish voice" : "English voice"}</div>
             </label>
           ))}
         </div>
         <div className="card grid grid-cols-4 items-end gap-4">
           <div>
             <label className="label">Script model</label>
-            <select name="provider" className="input" defaultValue={s?.scriptProvider}>
+            <select name="provider" className="input" defaultValue={s?.scriptProvider ?? "auto"}>
+              <option value="auto">Auto: best connected model, with fallback</option>
               <option value="anthropic">Claude (Anthropic)</option>
-              <option value="gemini">Gemini (Google)</option>
               <option value="openai">OpenAI</option>
+              <option value="gemini">Gemini (Google)</option>
               <option value="openrouter">OpenRouter (any model)</option>
+              <option value="template">Built-in templates (no AI)</option>
             </select>
           </div>
-          <div><label className="label">Model id (optional)</label><input className="input" name="model" placeholder="claude-opus-5-5" defaultValue={s?.scriptModel ?? ""} /></div>
-          <div><label className="label">ElevenLabs voice id</label><input className="input" name="voice" defaultValue={s?.voiceId} /></div>
-          <button className="btn">Save account defaults</button>
+          <div><label className="label">Model id (optional)</label><input className="input" name="model" placeholder="e.g. gemini-2.5-pro" defaultValue={s?.scriptModel ?? ""} /></div>
+          <div><label className="label">Hinglish voice (ElevenLabs id)</label><input className="input" name="voice" defaultValue={s?.voiceId} /></div>
+          <button className="btn">Save as account default</button>
         </div>
       </form>
 
       <form action={generate} className="card grid grid-cols-3 gap-4">
         <input type="hidden" name="accountId" value={account.id} />
-        <div className="col-span-3 font-semibold">Generate a reel</div>
+        <div className="col-span-3 text-lg font-semibold">Generate a reel</div>
         <div><label className="label">Topic</label><input className="input" name="topic" required placeholder="Papa roz 4 baje so jaate the" /></div>
         <div><label className="label">Product link (optional)</label><input className="input" name="product" placeholder="https://fouratoms.in/products/…" /></div>
         <div><label className="label">Day</label><input className="input" type="date" name="day" defaultValue={today} /></div>
         <div className="col-span-2"><label className="label">Idea / angle</label><input className="input" name="idea" placeholder="post-lunch sugar crash, product as one routine step" /></div>
         <div><label className="label">Comment keyword</label><input className="input" name="keyword" defaultValue="FIZZ" /></div>
         <div>
-          <label className="label">Format for this video</label>
+          <label className="label">Format</label>
           <select name="format" className="input" defaultValue="">
             <option value="">Account default</option>
-            {FORMATS.filter((f) => f.status === "ready").map((f) => (<option key={f.id} value={f.id}>{f.name}</option>))}
+            {FORMATS.map((f) => (<option key={f.id} value={f.id}>{f.name}</option>))}
           </select>
         </div>
         <div>
-          <label className="label">Model for this video</label>
+          <label className="label">Script model</label>
           <select name="provider" className="input" defaultValue="">
             <option value="">Account default</option>
-            <option value="anthropic">Claude</option><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option>
+            <option value="auto">Auto</option><option value="anthropic">Claude</option><option value="openai">OpenAI</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter</option><option value="template">Built-in template</option>
           </select>
         </div>
-        <div className="flex items-end"><button className="btn w-full">Generate reel ✦</button></div>
+        <div className="flex items-end"><GenerateButton /></div>
       </form>
 
       <div>
-        <div className="mb-3 font-semibold">Reels</div>
+        <div className="mb-3 text-lg font-semibold">Reels</div>
         <div className="grid grid-cols-4 gap-4">
           {reels.map(({ v, p }) => (
-            <div key={v.id} className="card space-y-2 p-3">
-              {v.renderStatus === "done" && v.localPath ? (
-                <video src={`/api/media/${v.localPath}`} controls preload="metadata" className="aspect-[9/16] w-full rounded-xl bg-black" />
-              ) : (
-                <div className="flex aspect-[9/16] items-center justify-center rounded-xl bg-zinc-800 text-center text-sm text-zinc-400">
-                  {v.renderStatus === "failed" ? "Failed" : `${v.renderStatus}…`}
-                </div>
-              )}
-              <div className="text-sm font-semibold">{p.topic}</div>
-              <div className="text-xs text-zinc-500">{v.format} · {v.renderStatus}</div>
-              {v.error && <div className="line-clamp-3 text-xs text-red-400" title={v.error}>{v.error}</div>}
-            </div>
+            <ReelCard
+              key={v.id}
+              id={v.id}
+              topic={p.topic}
+              format={FORMATS.find((f) => f.id === v.format)?.name ?? v.format}
+              status={v.renderStatus}
+              stage={v.stage}
+              progress={v.progress}
+              error={v.error}
+              scriptBy={v.scriptBy}
+              src={v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}` : null}
+            />
           ))}
         </div>
       </div>

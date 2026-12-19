@@ -1,0 +1,35 @@
+{
+  "words": [
+    {
+      "text": "Comment",
+      "start": 0,
+      "end": 0.325
+    },
+    {
+      "text": "FIZZ",
+      "start": 0.395,
+      "end": 0.697
+    },
+    {
+      "text": "for",
+      "start": 0.94,
+      "end": 1.08
+    },
+    {
+      "text": "the",
+      "start": 1.115,
+      "end": 1.184
+    },
+    {
+      "text": "full",
+      "start": 1.219,
+      "end": 1.37
+    },
+    {
+      "text": "routine.",
+      "start": 1.416,
+      "end": 2.043
+    }
+  ],
+  "duration": 2.043
+}

@@ -1,0 +1,131 @@
+{
+  "id": "reel-b3009105",
+  "format": "pixel-cutaway-timelapse",
+  "voiceId": "VynqN8qbEfEZNZlVOik7",
+  "language": "english",
+  "title": "Mithai ke baad neend kyun",
+  "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+  "shots": [
+    {
+      "vo": "This is your blood... right before lunch.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "before lunch",
+        "top": "Your blood"
+      },
+      "scene": {
+        "kind": "px-cutaway",
+        "stamp": "12:55 PM",
+        "level": 0.4,
+        "mood": "calm"
+      },
+      "sfx": "tick"
+    },
+    {
+      "vo": "Lunch. Roti, rice, sweets.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "roti, rice, sweets",
+        "top": "Lunch:"
+      },
+      "scene": {
+        "kind": "px-scene",
+        "object": "plate"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Thirty minutes later... sugar floods in.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "floods in",
+        "top": "Sugar"
+      },
+      "scene": {
+        "kind": "px-cutaway",
+        "stamp": "30 MIN",
+        "level": 1,
+        "mood": "rush"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Your body clears it... too fast.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "too fast",
+        "top": "Cleared"
+      },
+      "scene": {
+        "kind": "px-cutaway",
+        "stamp": "1 HR",
+        "level": 0.55,
+        "mood": "rush"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Now it dips below normal.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "below normal",
+        "top": "Now it dips"
+      },
+      "scene": {
+        "kind": "px-cutaway",
+        "stamp": "3 HR",
+        "level": 0.1,
+        "mood": "crash"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "That's your four PM crash.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "4 PM crash",
+        "top": "That's your"
+      },
+      "scene": {
+        "kind": "px-scene",
+        "object": "clock"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Fix it: fizz before lunch, walk after.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "fizz before, walk after",
+        "top": "Fix:"
+      },
+      "scene": {
+        "kind": "px-product",
+        "productImage": "products/four-atoms-sugar-support-front.png"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Comment FIZZ for the full routine.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "FIZZ",
+        "top": "Comment"
+      },
+      "scene": {
+        "kind": "px-cta",
+        "keyword": "FIZZ"
+      },
+      "sfx": "whoosh"
+    }
+  ],
+  "by": "template (no model connected)"
+}

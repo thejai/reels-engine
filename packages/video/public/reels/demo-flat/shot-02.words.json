@@ -1,0 +1,25 @@
+{
+  "words": [
+    {
+      "text": "It",
+      "start": 0,
+      "end": 0.151
+    },
+    {
+      "text": "starts",
+      "start": 0.197,
+      "end": 0.476
+    },
+    {
+      "text": "at",
+      "start": 0.511,
+      "end": 0.604
+    },
+    {
+      "text": "lunch.",
+      "start": 0.662,
+      "end": 1.347
+    }
+  ],
+  "duration": 1.347
+}

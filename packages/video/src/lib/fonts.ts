@@ -18,8 +18,12 @@ export function loadFonts(): void {
   const anton = new FontFace("Anton", `url(${staticFile("fonts/Anton-Regular.woff2")})`)
     .load()
     .then((face) => document.fonts.add(face));
+  const pixel = new FontFace("PressStart2P", `url(${staticFile("fonts/PressStart2P.woff2")})`)
+    .load()
+    .then((face) => document.fonts.add(face));
   Promise.all([
     anton,
+    pixel,
     ...WEIGHTS.map(([name, weight]) =>
       new FontFace("Inter", `url(${staticFile(`fonts/Inter-${name}.otf`)})`, {
         weight: String(weight),
