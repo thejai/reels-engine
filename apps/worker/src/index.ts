@@ -90,9 +90,12 @@ async function run(videoId: string) {
   const is3d = video.format === "3d-cartoon-story";
   // 3. render (bundle per job so the new audio is included)
   await set(videoId, { renderStatus: "rendering", stage: is3d ? "Preparing 3D renderer" : "Preparing renderer", progress: 0.32, durationS: timeline.totalFrames / 30 });
+  log("bundling");
   const serveUrl = await bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") });
   const inputProps = { reelId, lowPower: true };
+  log("selecting composition");
   const composition = await selectComposition({ serveUrl, id: "StoryReel", inputProps, browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null, chromiumOptions: { gl: "swangle" } });
+  log(`rendering ${composition.durationInFrames} frames`);
   const out = join(RENDERS, `${reelId}.mp4`);
   let last = 0;
   await renderMedia({
@@ -106,12 +109,14 @@ async function run(videoId: string) {
     inputProps,
     browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null,
     chromiumOptions: { gl: "swangle" },
-    concurrency: Math.max(1, Math.min(8, cpus().length - 1)),
+    concurrency: Math.max(1, Math.min(16, cpus().length - 2)),
     timeoutInMilliseconds: 120_000,
-    onProgress: ({ progress }) => {
+    onBrowserLog: () => undefined,
+    onProgress: ({ progress, renderedFrames }) => {
+      if (renderedFrames % 20 === 0) log(`frames ${renderedFrames}/${composition.durationInFrames}`);
       if (progress - last > 0.01) {
         last = progress;
-        void set(videoId, { stage: `Rendering ${Math.round(progress * 100)}%${is3d ? " (3D takes longer)" : ""}`, progress: 0.35 + progress * 0.6 });
+        void set(videoId, { stage: `Rendering frame ${renderedFrames}/${composition.durationInFrames}`, progress: 0.35 + progress * 0.6 });
       }
     },
   });
