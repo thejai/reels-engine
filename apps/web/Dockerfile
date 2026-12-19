@@ -8,4 +8,4 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @reels/web build
 ENV NODE_ENV=production
 EXPOSE 8080
-CMD ["sh", "-c", "pnpm db:migrate && (pnpm db:seed &) && pnpm --filter @reels/web start"]
+CMD ["sh", "-c", "cd /app/packages/db && ./node_modules/.bin/tsx src/migrate.ts && echo migrate-done && (./node_modules/.bin/tsx src/seed.ts &) ; echo starting-web && cd /app/apps/web && exec ./node_modules/.bin/next start -H :: -p ${PORT:-8080}"]
