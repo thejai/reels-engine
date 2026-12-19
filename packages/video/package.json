@@ -6,7 +6,8 @@
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts",
     "typecheck": "tsc --noEmit",
-    "tts": "node scripts/tts.mjs"
+    "tts": "NODE_USE_ENV_PROXY=1 node scripts/tts.mjs",
+    "voice": "NODE_USE_ENV_PROXY=1 node scripts/voice.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -1,5 +1,6 @@
 import { Composition } from "remotion";
 import { ProofHook } from "./compositions/proof3d/ProofHook";
+import { StoryReel, calculateStoryMetadata } from "./formats/cartoon3d/StoryReel";
 import { Placeholder } from "./compositions/placeholder/Placeholder";
 import { SugarCrashReel } from "./compositions/sugar-crash/SugarCrashReel";
 import { sugarCrashDuration } from "./compositions/sugar-crash/script";
@@ -14,6 +15,14 @@ export const RemotionRoot: React.FC = () => (
       {...REEL}
     />
     <Composition id="ProofHook3D" component={ProofHook} durationInFrames={150} {...REEL} />
+    <Composition
+      id="StoryReel"
+      component={StoryReel}
+      durationInFrames={300}
+      defaultProps={{ reelId: "sugar-crash-3d" }}
+      calculateMetadata={calculateStoryMetadata}
+      {...REEL}
+    />
     <Composition
       id="Placeholder"
       component={Placeholder}

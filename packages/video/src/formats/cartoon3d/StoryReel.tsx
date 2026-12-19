@@ -1,0 +1,126 @@
+import { AbsoluteFill, Audio, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import type { CaptionColor, Shot, Timeline } from "../../engine/types";
+import { loadFonts } from "../../lib/fonts";
+import { ReelCaption } from "../../three/ReelCaption";
+import { Anatomy, SugarMeter } from "../../three/scenes/Anatomy";
+import { Brain, DaughterPhone, Plate, ProductFizz, Walk } from "../../three/scenes/More";
+import { PapaTable } from "../../three/scenes/PapaTable";
+
+loadFonts();
+
+export type StoryReelProps = { reelId: string; timeline?: Timeline };
+
+const BADGE: Record<CaptionColor, string> = { orange: "#ff5a1f", yellow: "#ffc531", green: "#3fd75c" };
+
+const Badges: React.FC<{ items: string[]; active: number; color?: CaptionColor }> = ({ items, active, color = "orange" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame, fps, config: { damping: 10 } });
+  return (
+    <div style={{ position: "absolute", bottom: 380, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 26 }}>
+      {items.map((label, i) => {
+        const on = i <= active;
+        const cur = i === active;
+        return (
+          <div
+            key={i}
+            style={{
+              width: 190,
+              height: 190,
+              borderRadius: 26,
+              background: on ? BADGE[color] : "rgba(30,20,16,0.75)",
+              border: `4px solid ${on ? "#fff3" : "rgba(255,255,255,0.15)"}`,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: "Anton",
+              color: on ? "#1a0d08" : "rgba(255,255,255,0.5)",
+              transform: `scale(${cur ? 0.85 + pop * 0.2 : 1})`,
+              boxShadow: cur ? `0 0 40px ${BADGE[color]}` : "none",
+            }}
+          >
+            <div style={{ fontSize: 86, lineHeight: 1 }}>{i + 1}</div>
+            <div style={{ fontSize: 26, textTransform: "uppercase", textAlign: "center", padding: "0 8px" }}>{label}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const Cta: React.FC<{ keyword: string; disclaimer?: string }> = ({ keyword, disclaimer }) => {
+  const frame = useCurrentFrame();
+  const typed = keyword.slice(0, Math.max(0, Math.floor((frame - 6) / 3)));
+  return (
+    <>
+      <div style={{ position: "absolute", bottom: 560, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+        <div style={{ background: "rgba(255,255,255,0.95)", borderRadius: 40, padding: "18px 44px", fontFamily: "Anton", fontSize: 84, color: "#1a0d08", boxShadow: "0 10px 40px rgba(0,0,0,0.5)" }}>
+          COMMENT: {typed}
+          <span style={{ opacity: frame % 16 < 8 ? 1 : 0 }}>|</span>
+        </div>
+      </div>
+      {disclaimer && (
+        <div style={{ position: "absolute", bottom: 400, left: 90, right: 90, textAlign: "center", fontFamily: "Inter", fontWeight: 600, fontSize: 30, color: "rgba(255,255,255,0.8)", background: "rgba(0,0,0,0.45)", borderRadius: 18, padding: "14px 20px" }}>
+          {disclaimer}
+        </div>
+      )}
+    </>
+  );
+};
+
+const SceneFor: React.FC<{ shot: Shot }> = ({ shot }) => {
+  const s = shot.scene;
+  switch (s.kind) {
+    case "papa-table":
+      return <PapaTable spec={s} />;
+    case "anatomy":
+      return (
+        <>
+          <Anatomy spec={s} />
+          {s.meter !== false && <SugarMeter mode={s.mode} />}
+        </>
+      );
+    case "brain":
+      return <Brain spec={s} />;
+    case "daughter-phone":
+      return <DaughterPhone />;
+    case "product-fizz":
+      return <ProductFizz spec={s} />;
+    case "walk":
+      return <Walk />;
+    case "plate":
+      return <Plate spec={s} />;
+    case "cta":
+      return <PapaTable spec={{ kind: "papa-table", action: "awake", camera: "push" }} />;
+  }
+};
+
+export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
+  if (!timeline) return null;
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#000" }}>
+      {timeline.shots.map((t, i) => {
+        const shot = timeline.script.shots[i]!;
+        const pw = shot.caption.punchWord;
+        const punchAt = pw !== undefined && t.words[pw] ? Math.round(t.words[pw]!.start * timeline.fps) : Math.round(t.frames * 0.35);
+        return (
+          <Sequence key={i} from={t.from} durationInFrames={t.frames} name={`${i + 1}. ${shot.scene.kind}`}>
+            <SceneFor shot={shot} />
+            <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%)" }} />
+            <ReelCaption cues={[{ from: 0, top: shot.caption.top, punch: shot.caption.punch, punchAt, color: shot.caption.color }]} />
+            {shot.badges && <Badges {...shot.badges} />}
+            {shot.scene.kind === "cta" && <Cta keyword={shot.scene.keyword} disclaimer={timeline.script.disclaimer} />}
+            <Audio src={staticFile(t.audio)} />
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export const calculateStoryMetadata: CalculateMetadataFunction<StoryReelProps> = async ({ props }) => {
+  const res = await fetch(staticFile(`reels/${props.reelId}/timeline.json`));
+  const timeline = (await res.json()) as Timeline;
+  return { durationInFrames: timeline.totalFrames, fps: timeline.fps, props: { ...props, timeline } };
+};

@@ -1,0 +1,776 @@
+{
+  "script": {
+    "id": "sugar-crash-3d",
+    "format": "3d-cartoon-story",
+    "title": "Papa roz 4 baje so jaate the",
+    "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+    "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+    "shots": [
+      {
+        "vo": "पापा रोज़ चार बजे... सो जाते थे।",
+        "caption": {
+          "top": "Papa roz 4 baje",
+          "punch": "So jaate the",
+          "color": "orange",
+          "punchWord": 4
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "doze",
+          "camera": "push"
+        }
+      },
+      {
+        "vo": "हमने सोचा, बुढ़ापा है।",
+        "caption": {
+          "top": "Humne socha",
+          "punch": "Budhapa hai",
+          "color": "yellow",
+          "punchWord": 2
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "doze",
+          "camera": "face"
+        }
+      },
+      {
+        "vo": "नींद भगाने के लिए... चाय और दो बिस्किट।",
+        "caption": {
+          "top": "Neend bhagane ko",
+          "punch": "Chai + biscuit",
+          "color": "orange",
+          "punchWord": 4
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "chai",
+          "camera": "push"
+        }
+      },
+      {
+        "vo": "पर अंदर क्या हो रहा था?",
+        "caption": {
+          "top": "Par andar",
+          "punch": "Kya ho raha tha?",
+          "color": "yellow",
+          "punchWord": 2
+        },
+        "scene": {
+          "kind": "anatomy",
+          "mode": "steady",
+          "meter": false
+        }
+      },
+      {
+        "vo": "भारी लंच के बाद... शुगर एकदम ऊपर।",
+        "caption": {
+          "top": "Heavy lunch ke baad",
+          "punch": "Sugar spike",
+          "color": "orange",
+          "punchWord": 4
+        },
+        "scene": {
+          "kind": "anatomy",
+          "mode": "spike"
+        }
+      },
+      {
+        "vo": "और फिर... धड़ाम से नीचे।",
+        "caption": {
+          "top": "Aur phir",
+          "punch": "Sugar crash",
+          "color": "orange",
+          "punchWord": 2
+        },
+        "scene": {
+          "kind": "anatomy",
+          "mode": "crash"
+        }
+      },
+      {
+        "vo": "दिमाग का खाना कम, तो नींद।",
+        "caption": {
+          "top": "Dimaag ka fuel kam",
+          "punch": "Toh neend",
+          "color": "yellow",
+          "punchWord": 4
+        },
+        "scene": {
+          "kind": "brain",
+          "mode": "low"
+        },
+        "badges": {
+          "items": [
+            "Neend",
+            "Craving",
+            "Chidchida"
+          ],
+          "active": 0
+        }
+      },
+      {
+        "vo": "फिर मीठे की क्रेविंग... और चिड़चिड़ापन।",
+        "caption": {
+          "top": "Phir craving",
+          "punch": "Aur chidchidapan",
+          "color": "orange",
+          "punchWord": 3
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "sweat",
+          "camera": "face"
+        },
+        "badges": {
+          "items": [
+            "Neend",
+            "Craving",
+            "Chidchida"
+          ],
+          "active": 2
+        }
+      },
+      {
+        "vo": "फिर बेटी ने एक रील देखी।",
+        "caption": {
+          "top": "Beti ne",
+          "punch": "Ek reel dekhi",
+          "color": "yellow",
+          "punchWord": 2
+        },
+        "scene": {
+          "kind": "daughter-phone"
+        }
+      },
+      {
+        "vo": "लंच से पहले... एक गिलास फ़िज़।",
+        "caption": {
+          "top": "Lunch se pehle",
+          "punch": "1 glass fizz",
+          "color": "green",
+          "punchWord": 3
+        },
+        "scene": {
+          "kind": "product-fizz",
+          "productImage": "products/four-atoms-sugar-support-front.png"
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 0,
+          "color": "green"
+        }
+      },
+      {
+        "vo": "खाने के बाद, दस मिनट वॉक।",
+        "caption": {
+          "top": "Khaane ke baad",
+          "punch": "10 min walk",
+          "color": "green",
+          "punchWord": 3
+        },
+        "scene": {
+          "kind": "walk"
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 1,
+          "color": "green"
+        }
+      },
+      {
+        "vo": "और रोटी से पहले... सब्ज़ी और दाल।",
+        "caption": {
+          "top": "Roti se pehle",
+          "punch": "Sabzi + dal",
+          "color": "green",
+          "punchWord": 4
+        },
+        "scene": {
+          "kind": "plate",
+          "order": [
+            "sabzi",
+            "dal",
+            "roti"
+          ]
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 2,
+          "color": "green"
+        }
+      },
+      {
+        "vo": "अब चार बजे... पापा जागे हुए हैं।",
+        "caption": {
+          "top": "Ab 4 baje",
+          "punch": "Papa fresh!",
+          "color": "green",
+          "punchWord": 3
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "awake",
+          "camera": "push"
+        }
+      },
+      {
+        "vo": "रूटीन चाहिए? कमेंट करो, फ़िज़।",
+        "caption": {
+          "top": "Routine chahiye?",
+          "punch": "Comment FIZZ",
+          "color": "yellow",
+          "punchWord": 3
+        },
+        "scene": {
+          "kind": "cta",
+          "keyword": "FIZZ"
+        }
+      }
+    ]
+  },
+  "fps": 30,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 78,
+      "audio": "reels/sugar-crash-3d/shot-01.mp3",
+      "words": [
+        {
+          "text": "पापा",
+          "start": 0,
+          "end": 0.29
+        },
+        {
+          "text": "रोज़",
+          "start": 0.325,
+          "end": 0.511
+        },
+        {
+          "text": "चार",
+          "start": 0.557,
+          "end": 0.708
+        },
+        {
+          "text": "बजे...",
+          "start": 0.743,
+          "end": 1.161
+        },
+        {
+          "text": "सो",
+          "start": 1.428,
+          "end": 1.579
+        },
+        {
+          "text": "जाते",
+          "start": 1.649,
+          "end": 1.846
+        },
+        {
+          "text": "थे।",
+          "start": 1.904,
+          "end": 2.322
+        }
+      ]
+    },
+    {
+      "from": 78,
+      "frames": 70,
+      "audio": "reels/sugar-crash-3d/shot-02.mp3",
+      "words": [
+        {
+          "text": "हमने",
+          "start": 0,
+          "end": 0.313
+        },
+        {
+          "text": "सोचा,",
+          "start": 0.348,
+          "end": 0.72
+        },
+        {
+          "text": "बुढ़ापा",
+          "start": 0.882,
+          "end": 1.382
+        },
+        {
+          "text": "है।",
+          "start": 1.428,
+          "end": 2.043
+        }
+      ]
+    },
+    {
+      "from": 148,
+      "frames": 89,
+      "audio": "reels/sugar-crash-3d/shot-03.mp3",
+      "words": [
+        {
+          "text": "नींद",
+          "start": 0,
+          "end": 0.279
+        },
+        {
+          "text": "भगाने",
+          "start": 0.325,
+          "end": 0.639
+        },
+        {
+          "text": "के",
+          "start": 0.685,
+          "end": 0.755
+        },
+        {
+          "text": "लिए...",
+          "start": 0.789,
+          "end": 1.08
+        },
+        {
+          "text": "चाय",
+          "start": 1.277,
+          "end": 1.591
+        },
+        {
+          "text": "और",
+          "start": 1.683,
+          "end": 1.811
+        },
+        {
+          "text": "दो",
+          "start": 1.858,
+          "end": 1.962
+        },
+        {
+          "text": "बिस्किट।",
+          "start": 2.009,
+          "end": 2.694
+        }
+      ]
+    },
+    {
+      "from": 237,
+      "frames": 45,
+      "audio": "reels/sugar-crash-3d/shot-04.mp3",
+      "words": [
+        {
+          "text": "पर",
+          "start": 0,
+          "end": 0.163
+        },
+        {
+          "text": "अंदर",
+          "start": 0.221,
+          "end": 0.43
+        },
+        {
+          "text": "क्या",
+          "start": 0.488,
+          "end": 0.627
+        },
+        {
+          "text": "हो",
+          "start": 0.662,
+          "end": 0.743
+        },
+        {
+          "text": "रहा",
+          "start": 0.789,
+          "end": 0.859
+        },
+        {
+          "text": "था?",
+          "start": 0.917,
+          "end": 1.115
+        }
+      ]
+    },
+    {
+      "from": 282,
+      "frames": 89,
+      "audio": "reels/sugar-crash-3d/shot-05.mp3",
+      "words": [
+        {
+          "text": "भारी",
+          "start": 0,
+          "end": 0.383
+        },
+        {
+          "text": "लंच",
+          "start": 0.43,
+          "end": 0.58
+        },
+        {
+          "text": "के",
+          "start": 0.627,
+          "end": 0.673
+        },
+        {
+          "text": "बाद...",
+          "start": 0.72,
+          "end": 0.975
+        },
+        {
+          "text": "शुगर",
+          "start": 1.115,
+          "end": 1.463
+        },
+        {
+          "text": "एकदम",
+          "start": 1.602,
+          "end": 2.09
+        },
+        {
+          "text": "ऊपर।",
+          "start": 2.159,
+          "end": 2.694
+        }
+      ]
+    },
+    {
+      "from": 371,
+      "frames": 70,
+      "audio": "reels/sugar-crash-3d/shot-06.mp3",
+      "words": [
+        {
+          "text": "और",
+          "start": 0,
+          "end": 0.174
+        },
+        {
+          "text": "फिर...",
+          "start": 0.232,
+          "end": 0.534
+        },
+        {
+          "text": "धड़ाम",
+          "start": 0.848,
+          "end": 1.231
+        },
+        {
+          "text": "से",
+          "start": 1.312,
+          "end": 1.37
+        },
+        {
+          "text": "नीचे।",
+          "start": 1.416,
+          "end": 2.043
+        }
+      ]
+    },
+    {
+      "from": 441,
+      "frames": 75,
+      "audio": "reels/sugar-crash-3d/shot-07.mp3",
+      "words": [
+        {
+          "text": "दिमाग",
+          "start": 0,
+          "end": 0.383
+        },
+        {
+          "text": "का",
+          "start": 0.418,
+          "end": 0.488
+        },
+        {
+          "text": "खाना",
+          "start": 0.546,
+          "end": 0.778
+        },
+        {
+          "text": "कम,",
+          "start": 0.836,
+          "end": 1.126
+        },
+        {
+          "text": "तो",
+          "start": 1.219,
+          "end": 1.347
+        },
+        {
+          "text": "नींद।",
+          "start": 1.463,
+          "end": 2.229
+        }
+      ]
+    },
+    {
+      "from": 516,
+      "frames": 131,
+      "audio": "reels/sugar-crash-3d/shot-08.mp3",
+      "words": [
+        {
+          "text": "फिर",
+          "start": 0,
+          "end": 0.302
+        },
+        {
+          "text": "मीठे",
+          "start": 0.395,
+          "end": 0.836
+        },
+        {
+          "text": "की",
+          "start": 0.906,
+          "end": 1.033
+        },
+        {
+          "text": "क्रेविंग...",
+          "start": 1.126,
+          "end": 1.776
+        },
+        {
+          "text": "और",
+          "start": 2.264,
+          "end": 2.519
+        },
+        {
+          "text": "चिड़चिड़ापन।",
+          "start": 2.635,
+          "end": 4.087
+        }
+      ]
+    },
+    {
+      "from": 647,
+      "frames": 61,
+      "audio": "reels/sugar-crash-3d/shot-09.mp3",
+      "words": [
+        {
+          "text": "फिर",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "बेटी",
+          "start": 0.279,
+          "end": 0.557
+        },
+        {
+          "text": "ने",
+          "start": 0.615,
+          "end": 0.708
+        },
+        {
+          "text": "एक",
+          "start": 0.743,
+          "end": 0.836
+        },
+        {
+          "text": "रील",
+          "start": 0.917,
+          "end": 1.091
+        },
+        {
+          "text": "देखी।",
+          "start": 1.149,
+          "end": 1.765
+        }
+      ]
+    },
+    {
+      "from": 708,
+      "frames": 73,
+      "audio": "reels/sugar-crash-3d/shot-10.mp3",
+      "words": [
+        {
+          "text": "लंच",
+          "start": 0,
+          "end": 0.279
+        },
+        {
+          "text": "से",
+          "start": 0.313,
+          "end": 0.383
+        },
+        {
+          "text": "पहले...",
+          "start": 0.43,
+          "end": 0.859
+        },
+        {
+          "text": "एक",
+          "start": 0.998,
+          "end": 1.149
+        },
+        {
+          "text": "गिलास",
+          "start": 1.184,
+          "end": 1.416
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.486,
+          "end": 2.136
+        }
+      ]
+    },
+    {
+      "from": 781,
+      "frames": 64,
+      "audio": "reels/sugar-crash-3d/shot-11.mp3",
+      "words": [
+        {
+          "text": "खाने",
+          "start": 0,
+          "end": 0.337
+        },
+        {
+          "text": "के",
+          "start": 0.372,
+          "end": 0.441
+        },
+        {
+          "text": "बाद,",
+          "start": 0.488,
+          "end": 0.72
+        },
+        {
+          "text": "दस",
+          "start": 0.755,
+          "end": 0.952
+        },
+        {
+          "text": "मिनट",
+          "start": 0.998,
+          "end": 1.184
+        },
+        {
+          "text": "वॉक।",
+          "start": 1.231,
+          "end": 1.858
+        }
+      ]
+    },
+    {
+      "from": 845,
+      "frames": 98,
+      "audio": "reels/sugar-crash-3d/shot-12.mp3",
+      "words": [
+        {
+          "text": "और",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "रोटी",
+          "start": 0.255,
+          "end": 0.476
+        },
+        {
+          "text": "से",
+          "start": 0.522,
+          "end": 0.592
+        },
+        {
+          "text": "पहले...",
+          "start": 0.627,
+          "end": 1.103
+        },
+        {
+          "text": "सब्ज़ी",
+          "start": 1.416,
+          "end": 1.776
+        },
+        {
+          "text": "और",
+          "start": 1.858,
+          "end": 1.939
+        },
+        {
+          "text": "दाल।",
+          "start": 1.985,
+          "end": 2.972
+        }
+      ]
+    },
+    {
+      "from": 943,
+      "frames": 85,
+      "audio": "reels/sugar-crash-3d/shot-13.mp3",
+      "words": [
+        {
+          "text": "अब",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "चार",
+          "start": 0.29,
+          "end": 0.488
+        },
+        {
+          "text": "बजे...",
+          "start": 0.522,
+          "end": 0.975
+        },
+        {
+          "text": "पापा",
+          "start": 1.335,
+          "end": 1.591
+        },
+        {
+          "text": "जागे",
+          "start": 1.649,
+          "end": 1.869
+        },
+        {
+          "text": "हुए",
+          "start": 1.892,
+          "end": 2.032
+        },
+        {
+          "text": "हैं।",
+          "start": 2.055,
+          "end": 2.554
+        }
+      ]
+    },
+    {
+      "from": 1028,
+      "frames": 84,
+      "audio": "reels/sugar-crash-3d/shot-14.mp3",
+      "words": [
+        {
+          "text": "रूटीन",
+          "start": 0,
+          "end": 0.348
+        },
+        {
+          "text": "चाहिए?",
+          "start": 0.418,
+          "end": 0.848
+        },
+        {
+          "text": "कमेंट",
+          "start": 1.265,
+          "end": 1.544
+        },
+        {
+          "text": "करो,",
+          "start": 1.579,
+          "end": 1.8
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.834,
+          "end": 2.508
+        }
+      ]
+    }
+  ],
+  "totalFrames": 1112
+}

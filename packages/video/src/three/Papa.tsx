@@ -2,6 +2,15 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { vestTexture } from "./textures";
 
+export type PersonLook = {
+  skin?: string;
+  outfit?: "vest" | "kurti";
+  outfitColor?: string;
+  hair?: "grey-short" | "long-dark";
+  glasses?: boolean;
+  moustache?: boolean;
+};
+
 export type PapaPose = {
   /** 0 = eyes open, 1 = shut */
   eyesClosed: number;
@@ -21,9 +30,8 @@ const SKIN = "#c77f52";
 const SHIRT = "#f1ece4";
 const HAIR = "#a7a29c";
 
-const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.55 });
+const defaultSkin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.55 });
 const shirt = new THREE.MeshStandardMaterial({ color: SHIRT, roughness: 0.8 });
-const hair = new THREE.MeshStandardMaterial({ color: HAIR, roughness: 0.9 });
 const dark = new THREE.MeshStandardMaterial({ color: "#2a1a12", roughness: 0.5 });
 const eyeWhite = new THREE.MeshStandardMaterial({ color: "#fbf8f2", roughness: 0.25 });
 const frameMat = new THREE.MeshStandardMaterial({ color: "#3b2416", roughness: 0.4, metalness: 0.2 });
@@ -61,7 +69,7 @@ const Limb: React.FC<{ from: THREE.Vector3; to: THREE.Vector3; radius: number; m
   );
 };
 
-const Hand: React.FC<{ position: THREE.Vector3; mirror?: boolean; shake?: number }> = ({ position, mirror = false, shake = 0 }) => (
+const Hand: React.FC<{ position: THREE.Vector3; mirror?: boolean; shake?: number; material?: THREE.Material }> = ({ position, mirror = false, shake = 0, material: skin = defaultSkin }) => (
   <group position={[position.x + shake, position.y, position.z]} scale={[mirror ? -1 : 1, 1, 1]}>
     <mesh material={skin} scale={[1.15, 0.55, 1]} castShadow>
       <sphereGeometry args={[0.075, 24, 16]} />
@@ -77,7 +85,7 @@ const Hand: React.FC<{ position: THREE.Vector3; mirror?: boolean; shake?: number
   </group>
 );
 
-const Eye: React.FC<{ x: number; closed: number }> = ({ x, closed }) => (
+const Eye: React.FC<{ x: number; closed: number; material?: THREE.Material }> = ({ x, closed, material: skin = defaultSkin }) => (
   <group position={[x, 0.03, 0.195]}>
     <mesh material={eyeWhite} scale={[1, 0.85, 0.6]}>
       <sphereGeometry args={[0.042, 24, 16]} />
@@ -92,7 +100,7 @@ const Eye: React.FC<{ x: number; closed: number }> = ({ x, closed }) => (
   </group>
 );
 
-export const Papa: React.FC<PapaPose & { position?: [number, number, number] }> = ({
+export const Papa: React.FC<PapaPose & { position?: [number, number, number]; look?: PersonLook; rightHand?: [number, number, number] }> = ({
   eyesClosed,
   headPitch,
   headRoll,
@@ -101,9 +109,15 @@ export const Papa: React.FC<PapaPose & { position?: [number, number, number] }> 
   tremble = 0,
   frame,
   position = [0, 0, 0],
+  look = {},
+  rightHand,
 }) => {
+  const L = { skin: SKIN, outfit: "vest", outfitColor: "#8b3a22", hair: "grey-short", glasses: true, moustache: true, ...look } as Required<PersonLook>;
+  const skinMat = useMemo(() => new THREE.MeshStandardMaterial({ color: L.skin, roughness: 0.55 }), [L.skin]);
+  const hairMat = useMemo(() => new THREE.MeshStandardMaterial({ color: L.hair === "long-dark" ? "#1c120d" : HAIR, roughness: 0.85 }), [L.hair]);
   const torso = useTorsoGeometry();
-  const vest = useMemo(() => new THREE.MeshStandardMaterial({ map: vestTexture(), roughness: 0.85 }), []);
+  const vest = useMemo(() => (L.outfit === "vest" ? new THREE.MeshStandardMaterial({ map: vestTexture(), roughness: 0.85 }) : new THREE.MeshStandardMaterial({ color: L.outfitColor, roughness: 0.8 })), [L.outfit, L.outfitColor]);
+  const sleeve = L.outfit === "vest" ? shirt : vest;
   const breathe = Math.sin(frame / 22) * 0.008;
   const shake = tremble * Math.sin(frame * 2.7) * 0.012;
 
@@ -123,51 +137,57 @@ export const Papa: React.FC<PapaPose & { position?: [number, number, number] }> 
         <torusGeometry args={[0.1, 0.035, 12, 24]} />
       </mesh>
       {/* arms */}
-      <Limb from={shoulderL} to={elbowL} radius={0.085} material={shirt} />
-      <Limb from={elbowL} to={wristL} radius={0.075} material={shirt} />
-      <Limb from={shoulderR} to={elbowR} radius={0.085} material={shirt} />
-      <Limb from={elbowR} to={wristR} radius={0.075} material={shirt} />
-      <mesh material={shirt} position={shoulderL}>
+      <Limb from={shoulderL} to={elbowL} radius={0.085} material={sleeve} />
+      <Limb from={elbowL} to={wristL} radius={0.075} material={sleeve} />
+      <Limb from={shoulderR} to={elbowR} radius={0.085} material={sleeve} />
+      <Limb from={elbowR} to={wristR} radius={0.075} material={sleeve} />
+      <mesh material={sleeve} position={shoulderL}>
         <sphereGeometry args={[0.1, 16, 12]} />
       </mesh>
-      <mesh material={shirt} position={shoulderR}>
+      <mesh material={sleeve} position={shoulderR}>
         <sphereGeometry args={[0.1, 16, 12]} />
       </mesh>
-      <Hand position={new THREE.Vector3(-0.24, 0.83, 0.62)} mirror />
-      <Hand position={new THREE.Vector3(0.3, 0.83, 0.62)} shake={shake} />
+      <Hand material={skinMat} position={new THREE.Vector3(-0.24, 0.83, 0.62)} mirror />
+      <Hand material={skinMat} position={rightHand ? new THREE.Vector3(...rightHand) : new THREE.Vector3(0.3, 0.83, 0.62)} shake={shake} />
 
       {/* neck + head, pivoting at the neck */}
       <group position={[0, 1.38, 0.02]} rotation={[headPitch, 0, headRoll]}>
-        <mesh material={skin} position={[0, 0.05, 0]}>
+        <mesh material={skinMat} position={[0, 0.05, 0]}>
           <cylinderGeometry args={[0.075, 0.085, 0.14, 16]} />
         </mesh>
         <group position={[0, 0.27, 0.02]}>
-          <mesh material={skin} scale={[0.9, 1.08, 0.92]} castShadow>
+          <mesh material={skinMat} scale={[0.9, 1.08, 0.92]} castShadow>
             <sphereGeometry args={[0.22, 48, 32]} />
           </mesh>
-          {/* grey hair cap, combed back */}
-          <mesh material={hair} position={[0, 0.03, -0.015]} rotation={[-0.6, 0, 0]} scale={[0.94, 1.06, 0.98]}>
+          {L.hair === "long-dark" && (
+            <mesh material={hairMat} position={[0, -0.12, -0.06]} scale={[1.05, 1.5, 0.9]}>
+              <sphereGeometry args={[0.23, 32, 24]} />
+            </mesh>
+          )}
+          {/* hair cap, combed back */}
+          <mesh material={hairMat} position={[0, 0.03, -0.015]} rotation={[-0.6, 0, 0]} scale={[0.94, 1.06, 0.98]}>
             <sphereGeometry args={[0.226, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.4]} />
           </mesh>
           {[-1, 1].map((s) => (
             <group key={s}>
-              <mesh material={skin} position={[s * 0.198, 0.0, -0.01]} scale={[0.45, 1, 0.75]}>
+              <mesh material={skinMat} position={[s * 0.198, 0.0, -0.01]} scale={[0.45, 1, 0.75]}>
                 <sphereGeometry args={[0.05, 16, 12]} />
               </mesh>
-              <mesh material={hair} position={[s * 0.18, 0.06, -0.04]} scale={[0.4, 1, 0.8]}>
+              <mesh material={hairMat} position={[s * 0.18, 0.06, -0.04]} scale={[0.4, 1, 0.8]}>
                 <sphereGeometry args={[0.06, 16, 12]} />
               </mesh>
             </group>
           ))}
-          <Eye x={-0.075} closed={eyesClosed} />
-          <Eye x={0.075} closed={eyesClosed} />
+          <Eye material={skinMat} x={-0.075} closed={eyesClosed} />
+          <Eye material={skinMat} x={0.075} closed={eyesClosed} />
           {/* tired brows */}
           {[-1, 1].map((s) => (
-            <mesh key={s} material={hair} position={[s * 0.078, 0.1 - eyesClosed * 0.012, 0.19]} rotation={[0, 0, Math.PI / 2 - s * (0.18 + eyesClosed * 0.22)]}>
+            <mesh key={s} material={hairMat} position={[s * 0.078, 0.1 - eyesClosed * 0.012, 0.19]} rotation={[0, 0, Math.PI / 2 - s * (0.18 + eyesClosed * 0.22)]}>
               <capsuleGeometry args={[0.013, 0.065, 4, 8]} />
             </mesh>
           ))}
           {/* reading glasses */}
+          {L.glasses && (<>
           {[-1, 1].map((s) => (
             <mesh key={s} material={frameMat} position={[s * 0.075, 0.028, 0.222]}>
               <torusGeometry args={[0.052, 0.006, 8, 32]} />
@@ -176,13 +196,14 @@ export const Papa: React.FC<PapaPose & { position?: [number, number, number] }> 
           <mesh material={frameMat} position={[0, 0.035, 0.228]} rotation={[0, 0, Math.PI / 2]}>
             <capsuleGeometry args={[0.005, 0.03, 4, 8]} />
           </mesh>
+          </>)}
           {/* nose */}
-          <mesh material={skin} position={[0, -0.025, 0.215]} scale={[0.8, 1.2, 1]}>
+          <mesh material={skinMat} position={[0, -0.025, 0.215]} scale={[0.8, 1.2, 1]}>
             <sphereGeometry args={[0.038, 20, 16]} />
           </mesh>
           {/* moustache */}
-          {[-1, 1].map((s) => (
-            <mesh key={s} material={hair} position={[s * 0.035, -0.082, 0.2]} rotation={[0, s * 0.35, Math.PI / 2 + s * 0.38]}>
+          {L.moustache && [-1, 1].map((s) => (
+            <mesh key={s} material={hairMat} position={[s * 0.035, -0.082, 0.2]} rotation={[0, s * 0.35, Math.PI / 2 + s * 0.38]}>
               <capsuleGeometry args={[0.018, 0.05, 4, 8]} />
             </mesh>
           ))}
