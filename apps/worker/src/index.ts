@@ -87,10 +87,11 @@ async function run(videoId: string) {
   if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
   const timeline = JSON.parse(readFileSync(join(dir, "timeline.json"), "utf8")) as { totalFrames: number };
 
+  const is3d = video.format === "3d-cartoon-story";
   // 3. render (bundle per job so the new audio is included)
-  await set(videoId, { renderStatus: "rendering", stage: "Preparing renderer", progress: 0.32, durationS: timeline.totalFrames / 30 });
+  await set(videoId, { renderStatus: "rendering", stage: is3d ? "Preparing 3D renderer" : "Preparing renderer", progress: 0.32, durationS: timeline.totalFrames / 30 });
   const serveUrl = await bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") });
-  const inputProps = { reelId };
+  const inputProps = { reelId, lowPower: true };
   const composition = await selectComposition({ serveUrl, id: "StoryReel", inputProps, browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null, chromiumOptions: { gl: "swangle" } });
   const out = join(RENDERS, `${reelId}.mp4`);
   let last = 0;
@@ -99,6 +100,8 @@ async function run(videoId: string) {
     serveUrl,
     codec: "h264",
     crf: 23,
+    // 3D on CPU is the slow path: render at 720x1280 (Instagram plays it fine) to cut time ~2.3x
+    scale: is3d ? 2 / 3 : 1,
     outputLocation: out,
     inputProps,
     browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null,
@@ -106,9 +109,9 @@ async function run(videoId: string) {
     concurrency: Math.max(1, Math.min(8, cpus().length - 1)),
     timeoutInMilliseconds: 120_000,
     onProgress: ({ progress }) => {
-      if (progress - last > 0.03) {
+      if (progress - last > 0.01) {
         last = progress;
-        void set(videoId, { stage: `Rendering ${Math.round(progress * 100)}%`, progress: 0.35 + progress * 0.6 });
+        void set(videoId, { stage: `Rendering ${Math.round(progress * 100)}%${is3d ? " (3D takes longer)" : ""}`, progress: 0.35 + progress * 0.6 });
       }
     },
   });
