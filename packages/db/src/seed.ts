@@ -1,5 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { encryptToken } from "./crypto";
 import { db, pool } from "./index";
@@ -23,6 +23,8 @@ if (!existing) {
 }
 
 // fake account (wipe + recreate so re-seeding is clean)
+await db.delete(t.conversions).where(like(t.conversions.providerRef, "pay_seed_%"));
+await db.delete(t.shortLinks).where(like(t.shortLinks.code, "fz%"));
 await db.delete(t.igAccounts).where(eq(t.igAccounts.igUserId, "17841400000000001"));
 const [acc] = await db
   .insert(t.igAccounts)
