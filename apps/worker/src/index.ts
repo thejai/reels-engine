@@ -67,7 +67,7 @@ async function run(videoId: string) {
     idea: [plan.topic, plan.idea].filter(Boolean).join(" — "),
     product,
     keyword: video.commentKeyword ?? "FIZZ",
-    onAttempt: (label) => void set(videoId, { stage: `Writing script (${label})`, progress: 0.1 }),
+    onAttempt: (label) => void set(videoId, { stage: `Writing script (${label})`, progress: 0.1 }).then(undefined, () => undefined),
   });
   const voiceId = strategy?.voiceId && fmt.language === "hinglish" ? strategy.voiceId : fmt.defaultVoice;
   const full = { id: reelId, format: video.format, voiceId, language: fmt.language, ...script, shots: script.shots.map((s) => ({ ...s, badges: s.badges ?? undefined })) };
@@ -116,7 +116,7 @@ async function run(videoId: string) {
       if (renderedFrames % 20 === 0) log(`frames ${renderedFrames}/${composition.durationInFrames}`);
       if (progress - last > 0.01) {
         last = progress;
-        void set(videoId, { stage: `Rendering frame ${renderedFrames}/${composition.durationInFrames}`, progress: 0.35 + progress * 0.6 });
+        set(videoId, { stage: `Rendering frame ${renderedFrames}/${composition.durationInFrames}`, progress: 0.35 + progress * 0.6 }).then(undefined, () => undefined);
       }
     },
   });
