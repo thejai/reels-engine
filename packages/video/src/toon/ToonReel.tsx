@@ -79,14 +79,16 @@ const ShotStage: React.FC<{ shot: ToonShot; script: ToonScript; style: ToonStyle
   let cy = H / 2;
   switch (sc.camera) {
     case "medium":
-      zoom = 1.45 + t * 0.05;
+      // waist-up framing
+      zoom = 1.32 + t * 0.05;
       cx = fxp;
-      cy = gy - charH * 0.6;
+      cy = gy - charH * 0.62;
       break;
     case "close":
-      zoom = 2.3 + t * 0.08;
+      // head-and-shoulders, the whole face always in frame
+      zoom = 1.75 + t * 0.06;
       cx = fxp;
-      cy = gy - charH * 0.82;
+      cy = gy - charH * 0.74;
       break;
     case "push":
       zoom = interpolate(t, [0, 1], [1.05, 1.4], { easing: ease });
