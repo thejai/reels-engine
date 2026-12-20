@@ -96,13 +96,16 @@ async function run(videoId: string) {
   await set(videoId, { stage: "Reading product page", progress: 0.04, reelId });
   let brief: ProductBrief | null = null;
   let productRef: RefImage | null = null;
+  let productTitle = "";
   if (plan.productUrl) {
     const cached = await db.query.products.findFirst({ where: eq(t.products.url, plan.productUrl) });
     if (cached) {
+      productTitle = cached.title;
       brief = cached.brief as ProductBrief;
       if (cached.imageData) productRef = { data: cached.imageData, mime: cached.imageMime ?? "image/png" };
     } else {
       const facts = await readProduct(plan.productUrl);
+      productTitle = facts.title;
       productRef = await downloadProductImage(facts);
       await progress("Researching the product", 0.08);
       brief = await researchProduct(facts, keys, idea);
@@ -131,7 +134,10 @@ async function run(videoId: string) {
   };
 
   // comment keyword: the one typed in Studio, else the product's first word (ISABGOL, BIOTIN…)
-  if (!keyword) keyword = (brief.productName.split(/[^A-Za-z]+/).find((w) => w.length > 2) ?? "LINK").toUpperCase();
+  // the product title (Shopify title has no brand prefix), skipping generic words
+  const generic = new Set(["THE", "AND", "FOR", "WITH", "FOUR", "ATOMS", "PACK", "NEW"]);
+  if (!keyword)
+    keyword = ((productTitle || brief.productName).split(/[^A-Za-z]+/).map((w) => w.toUpperCase()).find((w) => w.length > 2 && !generic.has(w)) ?? "LINK");
   if (keyword !== video.commentKeyword) await set(videoId, { commentKeyword: keyword });
 
   let full: Record<string, unknown>;
