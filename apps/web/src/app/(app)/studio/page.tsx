@@ -48,7 +48,7 @@ async function generate(fd: FormData) {
   await db.insert(t.videos).values({
     planId: plan!.id,
     format,
-    commentKeyword: String(fd.get("keyword") || "FIZZ").toUpperCase(),
+    commentKeyword: String(fd.get("keyword") || "").toUpperCase() || null,
     script: { provider, model: String(fd.get("model") || "") || undefined },
     renderStatus: "pending",
     stage: "Queued",
@@ -150,7 +150,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <div><label className="label">Product link (optional)</label><input className="input" name="product" placeholder="https://fouratoms.in/products/…" /></div>
         <div><label className="label">Day</label><input className="input" type="date" name="day" defaultValue={today} /></div>
         <div className="col-span-2"><label className="label">Idea / angle</label><input className="input" name="idea" placeholder="post-lunch sugar crash, product as one routine step" /></div>
-        <div><label className="label">Comment keyword</label><input className="input" name="keyword" defaultValue="FIZZ" /></div>
+        <div><label className="label">Comment keyword</label><input className="input" name="keyword" placeholder="auto: product name" /></div>
         <div>
           <label className="label">Format</label>
           <select name="format" className="input" defaultValue="">

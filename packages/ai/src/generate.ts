@@ -61,7 +61,7 @@ export async function generateScript(input: GenerateInput): Promise<GeneratedScr
     `LANGUAGE: ${format.language === "hinglish" ? "Hinglish. VO in Devanagari Hindi (English words allowed), captions in Latin-script Hinglish." : "English, simple and punchy, Indian context."}`,
     HOOK_RULES,
     `FORMAT GUIDE: ${format.writingGuide}`,
-    `SCENES YOU MAY USE (only these kinds): ${format.scenes}. Product scenes use productImage="${productImage}". CTA keyword: "${keyword}".`,
+    `SCENES YOU MAY USE (only these kinds): ${format.scenes}. ${productImage ? `Exactly one product shot is REQUIRED, with productImage="${productImage}".` : "No product shot."} Lists (stages/items/order) need 2-4 entries. CTA keyword: "${keyword}".`,
     input.idea ? `TOPIC / IDEA: ${input.idea}` : "",
     input.product ? `PRODUCT PAGE FACTS: ${JSON.stringify(input.product).slice(0, 4000)}` : "",
   ]
@@ -83,6 +83,9 @@ export async function generateScript(input: GenerateInput): Promise<GeneratedScr
       }
       const script = ScriptSchema.parse(JSON.parse(raw));
       if (script.shots.length < 6 || script.shots.length > 16) throw new Error(`wrote ${script.shots.length} shots (need 6-16)`);
+      if (productImage && !script.shots.some((s) => s.scene.kind.includes("product"))) throw new Error("no product shot (the product must appear once)");
+      const empty = script.shots.find((s) => ["stages", "items", "order"].some((k) => k in s.scene && ((s.scene as Record<string, unknown>)[k] as unknown[]).length < 2));
+      if (empty) throw new Error(`scene ${empty.scene.kind} has an empty list`);
       const bad = script.shots.find((s) => !PREFIX[input.format](s.scene.kind));
       if (bad) throw new Error(`used scene "${bad.scene.kind}" which this format can't draw`);
       return { ...script, by: `${model.id}/${model.model}` };

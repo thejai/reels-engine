@@ -74,6 +74,7 @@ export async function generateVisualScript(input: {
       const raw = await model.generateJson({ system: SYSTEM, prompt, schema });
       const script = VisualScriptSchema.parse(JSON.parse(raw));
       if (script.shots.length < 6 || script.shots.length > 16) throw new Error(`wrote ${script.shots.length} shots (need 6-16)`);
+      if (input.brief.productName && !script.shots.some((x) => x.visual.showsProduct)) throw new Error("no shot shows the product");
       return { ...script, by: `${model.id}/${model.model}` };
     } catch (e) {
       errors.push(`${model.id}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));

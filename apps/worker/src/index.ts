@@ -88,7 +88,7 @@ async function run(videoId: string) {
   const progress = (stage: string, p: number) => set(videoId, { stage, progress: p }).then(undefined, () => undefined);
   const provider = opts.provider ?? strategy?.scriptProvider ?? "auto";
   const model = opts.model ?? strategy?.scriptModel;
-  const keyword = video.commentKeyword ?? "FIZZ";
+  let keyword = (video.commentKeyword ?? "").trim().toUpperCase();
   const idea = [plan.topic, plan.idea].filter(Boolean).join(" — ");
   const voiceId = strategy?.voiceId && fmt.language === "hinglish" ? strategy.voiceId : fmt.defaultVoice;
 
@@ -129,6 +129,10 @@ async function run(videoId: string) {
     avoidClaims: ["cures", "treats", "replaces medicine"],
     disclaimer: "Supplement hai, dawai nahi. Koi bimari ho to doctor se poochein.",
   };
+
+  // comment keyword: the one typed in Studio, else the product's first word (ISABGOL, BIOTIN…)
+  if (!keyword) keyword = (brief.productName.split(/[^A-Za-z]+/).find((w) => w.length > 2) ?? "LINK").toUpperCase();
+  if (keyword !== video.commentKeyword) await set(videoId, { commentKeyword: keyword });
 
   let full: Record<string, unknown>;
   let scriptBy: string;
