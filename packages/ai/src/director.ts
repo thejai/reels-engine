@@ -169,9 +169,9 @@ Return only JSON.`;
 const pickFormat = (b: VideoBrief, product: ProductBrief | null, topic: TopicBrief | null): VideoFormatId => {
   if (b.format !== "auto") return b.format;
   if (product) return "story";
-  if (topic && ["place", "history", "culture", "news", "person"].includes(topic.kind)) return "documentary";
   if (topic && ["science", "how-to", "business"].includes(topic.kind)) return "explainer";
-  return "story";
+  // places, history, culture, people, news, or anything else that isn't a product
+  return "documentary";
 };
 export const resolveStyle = (b: VideoBrief, format: VideoFormatId): StyleId => (b.style === "auto" ? FORMAT_GRAMMAR[format].defaultStyle : b.style);
 
@@ -182,7 +182,9 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   const format = pickFormat(b, product, topic);
   const g = FORMAT_GRAMMAR[format];
   const long = b.platform === "youtube" || b.lengthSec > 75;
-  const shotCount = Math.max(6, Math.min(long ? 70 : 22, Math.round(b.lengthSec / (long ? 3.2 : 2.3))));
+  const shotCount = Math.max(6, Math.min(long ? 70 : 24, Math.round(b.lengthSec / (long ? 3.2 : 2.4))));
+  // spoken at ~1.15x: about 2.7 words/s in English, a little fewer in Hindi
+  const words = Math.round(b.lengthSec * (b.language === "english" ? 2.7 : 2.4));
   const lang =
     b.language === "english"
       ? "English VO and captions."
@@ -192,11 +194,11 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   const prompt = [
     `BRIEF: ${b.hook}. ${b.message ? `Message: ${b.message}.` : ""} Audience: ${b.audience || "Indian viewers"}. ${b.cta ? `CTA: ${b.cta}.` : ""}`,
     `FORMAT: ${g.name}. ${g.mix}`,
-    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so about ${shotCount} shots (one VO line of 4-12 words each).`,
+    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so EXACTLY ${shotCount} shots, and about ${words} words of voice-over in total (${Math.round(words / shotCount)} words per shot on average). Do not write a shorter video.`,
     `LANGUAGE: ${lang} Place names, map pins, labels, kinetic lines and collage text in English/Latin script.`,
     long ? "LONG FORM: build a full arc (hook, setup, 2-3 acts that teach, payoff, CTA). Shots can run 2-5 s." : HOOK_RULES,
     `ENGINE VALUES: scene kinds ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")} (real-place sets: ${PLACE_SETS.join(", ")}); poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,
-    `RULES: toon actor x 0.2-0.8 and at least 0.3 apart; held prop uses inHand=<actor id>; placed props x 0..1, y 0.3..0.75; set focus to an actor in the shot; map pins need real coordinates (from research); diagram items 2-6, labels 1-3 words; kinetic lines 1-3 words each; collage highlightText must be an exact substring of quote. Fields not used by a scene kind can be omitted.`,
+    `RULES: toon actors: one actor x 0.5, two actors x 0.28 and 0.72, three at 0.2 / 0.5 / 0.8; use camera medium or close only for a single-actor shot or when the focus actor speaks; held prop uses inHand=<actor id>; placed props x 0..1, y 0.3..0.75; set focus to an actor in the shot; a map needs 2-5 pins with real coordinates spanning a readable region (the place plus 1-3 well-known reference cities or sites), plus the river polyline when a river matters; for each real place use the set the research gave it (e.g. Varanasi/Kashi = ghats, cremation-ghat, aarti); numbers: kinetic number values stay readable (8.4 with suffix " million", not 8400000); diagram items 2-6, labels 1-3 words; kinetic lines 1-3 words each; collage highlightText must be an exact substring of quote. Fields not used by a scene kind can be omitted.`,
     product ? `PRODUCT (researched): ${JSON.stringify(product).slice(0, 5000)}` : "No product: skip product-hero; keyword can be a topic word.",
     topic ? `RESEARCH (use these facts, places and coordinates; show the places): ${JSON.stringify(topic).slice(0, 7000)}` : "",
   ]
@@ -233,7 +235,7 @@ function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
     case "place":
       return { kind: "place", set: sc.set, time: sc.time, camera: sc.move, label: sc.label || undefined, sublabel: sc.sublabel || undefined, crowd: sc.crowd };
     case "map":
-      if (!sc.pins.length) return { kind: "place", set: placeOf(sc), time: sc.time, camera: "zoom-in", label: sc.title || undefined };
+      if (sc.pins.length < 2) return { kind: "place", set: placeOf(sc), time: sc.time, camera: "zoom-in", label: sc.pins[0]?.name || sc.title || undefined, sublabel: sc.pins[0]?.note || undefined };
       return { kind: "map", title: sc.title || undefined, pins: sc.pins.slice(0, 6).map((p) => ({ ...p, note: p.note || undefined })), river: sc.river.length > 1 ? sc.river : undefined, riverName: sc.riverName || undefined, focus: sc.mapFocus >= 0 && sc.mapFocus < sc.pins.length ? sc.mapFocus : undefined, route: sc.route };
     case "diagram":
       if (sc.items.length < 2) return { kind: "kinetic", lines: [sc.title || sc.items[0]?.label || "…"], accent: 0 };
