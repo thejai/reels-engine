@@ -580,7 +580,7 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
               const by = (sc.devotee === "sleep" ? gy - 160 * u : gy - 300 * u) - i * 50 * u;
               return <circle key={i} cx={bx} cy={by} r={(10 + i * 6) * u * p} fill={C.cream} />;
             })}
-            <Bubble x={W * (sc.devotee === "sleep" ? 0.5 : 0.68)} y={H * (sc.devotee === "sleep" ? 0.38 : 0.42)} r={W * 0.2} pop={spring({ frame: frame - 14, fps, config: { damping: 12 } })}>
+            <Bubble x={W * (sc.devotee === "sleep" ? 0.5 : 0.66)} y={H * (sc.devotee === "sleep" ? 0.42 : 0.47)} r={W * 0.18} pop={spring({ frame: frame - 14, fps, config: { damping: 12 } })}>
               <Deity id={deity} x={0} y={W * 0.16} s={u * 0.62} frame={frame} />
             </Bubble>
           </g>
@@ -747,6 +747,9 @@ export const BhaktiCaption: React.FC<{ vo: string; emphasis: string; words: { te
   const emph = emphasis.replace(/[,।.!?"“”]/g, "").trim();
   const size = Math.round((W > H ? 0.032 : 0.052) * Math.min(W, H * 0.5625) * (W > H ? 1.6 : 1));
   return (
+    <>
+    {/* soft shade at the top so the line always reads, whatever is behind it */}
+    <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: H * 0.3, background: "linear-gradient(rgba(20,10,30,0.55), rgba(20,10,30,0))", pointerEvents: "none" }} />
     <div style={{ position: "absolute", left: W * 0.09, right: W * 0.09, top: H * (W > H ? 0.08 : 0.135), textAlign: "center", opacity: op, transform: `translateY(${(1 - op) * 8}px)` }}>
       <span style={{ fontFamily: "'Noto Sans Devanagari', 'Mukta', Inter, sans-serif", fontWeight: 600, fontSize: size, lineHeight: 1.45, color: "#FFF6E3", textShadow: "0 3px 12px rgba(0,0,0,0.45)" }}>
         {phrase.map((i) => {
@@ -760,5 +763,6 @@ export const BhaktiCaption: React.FC<{ vo: string; emphasis: string; words: { te
         })}
       </span>
     </div>
+    </>
   );
 };
