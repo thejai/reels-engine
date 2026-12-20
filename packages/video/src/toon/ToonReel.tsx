@@ -15,6 +15,8 @@ loadFonts();
 export type ToonTimeline = {
   script: ToonScript;
   fps: number;
+  /** one continuous voice take for the whole reel (newer timelines); older ones carry audio per shot */
+  audio?: string | null;
   shots: { from: number; frames: number; audio: string | null; words: { text: string; start: number; end: number }[] }[];
   totalFrames: number;
 };
@@ -294,6 +296,7 @@ export const ToonReel: React.FC<ToonReelProps> = ({ timeline, assetBase, stageOn
         // pass 2: lossless low-res frames scaled up with hard pixel edges
         <PixelFrames dir={src(pixelSource)} W={W} H={H} total={timeline.totalFrames} />
       )}
+      {!stageOnly && timeline.audio && <Audio src={src(timeline.audio)} />}
       {timeline.shots.map((t, i) => {
         const shot = script.shots[i]!;
         const last = i === timeline.shots.length - 1;

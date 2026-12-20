@@ -19,6 +19,7 @@ export const BriefSchema2 = z.object({
   platform: z.enum(["instagram-reel", "youtube-shorts", "youtube", "square-feed"]).default("instagram-reel"),
   lengthSec: z.number().default(30),
   format: z.enum(FORMAT_IDS).default("auto"),
+  voiceId: z.string().default("").describe("ElevenLabs voice; empty = default for the language"),
   style: z.enum([...STYLE_IDS, "auto"]).default("auto"),
 });
 export type VideoBrief = z.infer<typeof BriefSchema2>;
@@ -37,17 +38,17 @@ export const FORMAT_GRAMMAR: Record<VideoFormatId, { name: string; defaultStyle:
   story: {
     name: "Cartoon story",
     defaultStyle: "chibi",
-    mix: "Character-led mini story (3D-cartoon-reel grammar): 70% toon scenes with recurring characters acting it out IN the real location (use place sets when the story happens somewhere real), 1-2 body/diagram cutaways to explain the mechanism, 1 kinetic shot for the twist or number, product-hero once if there is a product.",
+    mix: "Character-led story (the joykingraj / zhscience grammar): ONE named protagonist (plus 1-2 family members) living the topic in ONE main location, 70% toon shots that act out exactly what the voice says, short body/diagram cutaways that come straight back to the character, at most 1 kinetic shot for the key number, product-hero once only if there is a product. If the topic is a real place, the story happens THERE (use its place sets).",
   },
   documentary: {
     name: "Documentary / Vox-style",
     defaultStyle: "collage",
-    mix: "Documentary explainer (paper-collage / map-explainer / news-package grammar): open on a place establishing shot or a collage headline; use a map to locate places (real lat/lon); collage shots for quotes, facts and dates with a highlighted phrase; a timeline diagram for history; a kinetic shot for the most striking number; place establishing shots to SHOW what the location looks like; only a few toon shots for human moments.",
+    mix: "Documentary (Vox / map-explainer grammar), still told through one person: open on the place itself, follow one character (a pilgrim, a priest, a trader) through it, use at most ONE map to locate it, 2-3 collage shots for a quote or date, one timeline diagram if history matters, one kinetic shot for the striking number, and many place establishing shots so the viewer SEES the location.",
   },
   explainer: {
     name: "Science explainer",
     defaultStyle: "chalk",
-    mix: "Concept explainer (Manim / 3Blue1Brown / flat-science grammar): diagrams carry the idea (cycle, flow, compare, bars, timeline) and build step by step with the voice; body cutaways for anything inside the body; kinetic shots for key numbers or the one-line takeaway; a few toon shots with a curious character reacting; place shots only where a real place matters.",
+    mix: "Science explainer (zhscience / Manim grammar): ONE character in ONE everyday setting experiences the phenomenon (the leg bouncing at the desk); the camera keeps returning to them; body cutaways and diagrams that build step by step show the mechanism; one kinetic shot for the study number; no maps unless geography is the point.",
   },
   kinetic: {
     name: "Kinetic launch",
@@ -138,6 +139,7 @@ const Scene = z.object({
 
 export const ToonPlanSchema = z.object({
   title: z.string(),
+  narration: z.string().default("").describe("the full voice-over as one continuous spoken script, written BEFORE the shots"),
   cast: z.array(z.object({ id: z.string(), name: z.string(), look: Look })).default([]).describe("0-3 recurring characters"),
   disclaimer: z.string().default(""),
   keyword: z.string().default("").describe("one-word comment keyword, uppercase"),
@@ -162,6 +164,17 @@ Scene kinds:
 - collage: documentary paper collage: headline clipping + date + a quote with a highlighted phrase; with a real-place set it adds a torn photo of that place.
 - body: inside-the-body cutaway (organ, state bad|fixing|good, and label: a 1-2 word pill that fits the topic, e.g. COLD, ACTIVE, CALM; product videos can use BLOCKED/HEALTHY).
 - product-hero: the product reveal (only when there is a product).
+SCRIPT (this matters most; write the narration first, then cut it into shots):
+1. Hook, first 2 seconds: a direct question or a startling claim about the exact topic, aimed at "you" or at a relatable person. e.g. "Why does your leg start bouncing when you sit, without you even noticing?" / "Sugar वाले पापा के हाथ कांपे, तो एक और गोली मत देना।"
+2. The relatable moment or the common belief: "It looks like nerves, but..." / show the person in the situation.
+3. Open a loop to hold attention: "And the strangest part?" / "पर रुको..." / "So who's moving it?"
+4. The mechanism, step by step, in plain words; every step is something we can SEE.
+5. One concrete proof from the research (a study, a number), said simply and naturally.
+6. The payoff that closes the loop, then a practical takeaway if there is one.
+7. A share CTA that names a person: "Send this to the friend whose leg never stops." / "जिस घर में sugar की गोली है, वहाँ ये reel भेजो।"
+Voice: talk like a friend telling a gripping story. Full, flowing sentences joined with but / so / and then / that's why / लेकिन / तो / इसीलिए. NEVER telegraphic fragments, labels or lists of nouns ("Hindu मान्यता: जन्म, मृत्यु, फिर जन्म" is wrong). Never read out years, citations or names that are hard to pronounce; say "a study of 500 people" instead of naming the journal. Numbers in words the narrator would say.
+Characters: one named protagonist (Papa, Dadi, Riya, Arjun) the viewer follows from start to end, in one main place.
+Cutting: each shot.vo is the NEXT consecutive piece of the narration (a phrase or short sentence, 5-14 words); all shot.vo joined with spaces must equal the narration exactly. The picture of each shot shows literally what its words say.
 Craft: show, don't tell. If the subject is a place, the viewer must SEE that place: establishing shots, the map, its landmarks, its people and rituals. Every line of voice-over has a matching picture. Vary scene kinds and camera; never two identical shots in a row. Facts come only from the research; never invent numbers.
 Safety: respectful with religion, death and culture; for health only modest claims and a short disclaimer (max 110 chars); otherwise disclaimer can be empty.
 Return only JSON.`;
@@ -169,10 +182,9 @@ Return only JSON.`;
 const pickFormat = (b: VideoBrief, product: ProductBrief | null, topic: TopicBrief | null): VideoFormatId => {
   if (b.format !== "auto") return b.format;
   if (product) return "story";
-  // places, history, culture, people, news -> documentary; science, how things work, money -> explainer
-  if (topic && ["place", "history", "culture", "news", "person"].includes(topic.kind)) return "documentary";
-  if (topic && topic.kind === "other" && topic.places.length > 0) return "documentary";
-  return topic ? "explainer" : "documentary";
+  // the reference reels are all character-led: a story by default, an explainer for pure science
+  if (topic && ["science", "how-to"].includes(topic.kind)) return "explainer";
+  return "story";
 };
 export const resolveStyle = (b: VideoBrief, format: VideoFormatId): StyleId => (b.style === "auto" ? FORMAT_GRAMMAR[format].defaultStyle : b.style);
 
@@ -191,11 +203,11 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
       ? "English VO and captions."
       : b.language === "hindi"
         ? "Hindi VO in Devanagari; captions in Devanagari, short."
-        : "Hinglish: VO in Devanagari Hindi (English words allowed); captions in Latin-script Hinglish.";
+        : "Hinglish, the way Indians actually talk: Hindi words in Devanagari and everyday English words in Latin script inside the same sentence (\"Sugar वाले पापा\", \"एक reel देखी थी\", \"study कहती है\"); captions in Latin-script Hinglish.";
   const prompt = [
     `BRIEF: ${b.hook}. ${b.message ? `Message: ${b.message}.` : ""} Audience: ${b.audience || "Indian viewers"}. ${b.cta ? `CTA: ${b.cta}.` : ""}`,
     `FORMAT: ${g.name}. ${g.mix}`,
-    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so EXACTLY ${shotCount} shots, and about ${words} words of voice-over in total (${Math.round(words / shotCount)} words per shot on average). Do not write a shorter video.`,
+    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so EXACTLY ${shotCount} shots, and about ${words} words of voice-over in total (${Math.round(words / shotCount)} words per shot on average). Do not write a shorter video. Scene-kind budget: at most 1 map, 2 kinetic, 3 collage; the rest toon/place/body/diagram.`,
     `LANGUAGE: ${lang} Place names, map pins, labels, kinetic lines and collage text in English/Latin script.`,
     long ? "LONG FORM: build a full arc (hook, setup, 2-3 acts that teach, payoff, CTA). Shots can run 2-5 s." : HOOK_RULES,
     `ENGINE VALUES: scene kinds ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")} (real-place sets: ${PLACE_SETS.join(", ")}); poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,

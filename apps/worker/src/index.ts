@@ -324,7 +324,7 @@ async function runToon(videoId: string) {
   const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
   const plan = await directToon({ brief, product, topic, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
   const style = resolveStyle(brief, plan.format);
-  const voiceId = brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW";
+  const voiceId = brief.voiceId || (brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW");
   const aspect = PLATFORM[brief.platform].aspect;
   const script = planToToonScript(plan, { id: reelId, style, aspect, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
   if (brief.cta) script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();

@@ -1,6 +1,7 @@
 import { db, schema as t } from "@reels/db";
 import { redirect } from "next/navigation";
 import { currentAccount } from "@/lib/account";
+import { listVoices } from "@/lib/voices";
 import { CreateForm } from "./CreateForm";
 
 async function createVideo(fd: FormData) {
@@ -18,6 +19,7 @@ async function createVideo(fd: FormData) {
     lengthSec: Number(fd.get("lengthSec") ?? 30),
     style: String(fd.get("style") ?? "auto"),
     format: String(fd.get("format") ?? "auto"),
+    voiceId: String(fd.get("voiceId") ?? ""),
   };
   const [plan] = await db
     .insert(t.contentPlan)
@@ -30,7 +32,8 @@ async function createVideo(fd: FormData) {
   redirect(`/library/${video!.id}`);
 }
 
-export default function CreatePage() {
+export default async function CreatePage() {
+  const voices = await listVoices();
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-8">
@@ -40,7 +43,7 @@ export default function CreatePage() {
         </h1>
         <p className="mt-2 max-w-2xl text-zinc-400">Give it any topic, place or product. It researches the subject, picks a format, and draws every frame in code: real places, maps, diagrams, characters. No stock footage, no image generators.</p>
       </div>
-      <CreateForm action={createVideo} />
+      <CreateForm action={createVideo} voices={voices} />
     </div>
   );
 }

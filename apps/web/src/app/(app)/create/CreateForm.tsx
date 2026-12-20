@@ -1,6 +1,7 @@
 "use client";
 import { FORMAT_CATALOG, LENGTHS, PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { VoiceOption } from "@/lib/voices";
 import { useFormStatus } from "react-dom";
 
 const LANGS = [
@@ -37,7 +38,7 @@ const Step: React.FC<{ n: number; title: string; sub: string; children: React.Re
   </section>
 );
 
-export function CreateForm({ action }: { action: (fd: FormData) => Promise<void> }) {
+export function CreateForm({ action, voices }: { action: (fd: FormData) => Promise<void>; voices: VoiceOption[] }) {
   const [hook, setHook] = useState("");
   const [platform, setPlatform] = useState<(typeof PLATFORM_CATALOG)[number]["id"]>("instagram-reel");
   const plat = PLATFORM_CATALOG.find((p) => p.id === platform)!;
@@ -45,6 +46,15 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
   const [format, setFormat] = useState<(typeof FORMAT_CATALOG)[number]["id"]>("auto");
   const [style, setStyle] = useState<(typeof STYLE_CATALOG)[number]["id"] | "auto">("auto");
   const [language, setLanguage] = useState("hinglish");
+  const [voiceId, setVoiceId] = useState("");
+  const player = useRef<HTMLAudioElement | null>(null);
+  const voiceList = voices.filter((v) => (language === "english" ? true : v.lang === "hi" || v.mine));
+  const play = (url: string | null) => {
+    if (!url) return;
+    player.current?.pause();
+    player.current = new Audio(url);
+    void player.current.play();
+  };
   const lengths = LENGTHS[plat.form];
   const len = (lengths as readonly number[]).includes(lengthSec) ? lengthSec : lengths[1];
   const fm = FORMAT_CATALOG.find((f) => f.id === format)!;
@@ -58,6 +68,7 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
       <input type="hidden" name="lengthSec" value={len} />
       <input type="hidden" name="style" value={style} />
       <input type="hidden" name="format" value={format} />
+      <input type="hidden" name="voiceId" value={voiceId} />
       <input type="hidden" name="language" value={language} />
       <div className="space-y-6">
         <Step n={1} title="The brief" sub="What should this video say?">
@@ -95,6 +106,29 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
                 ))}
               </div>
             </div>
+            {voiceList.length > 0 && (
+              <div>
+                <label className="label">Narrator voice</label>
+                <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto pr-1">
+                  <button type="button" onClick={() => setVoiceId("")} className={`chip ${voiceId === "" ? "chip-on" : ""}`}>
+                    Auto
+                  </button>
+                  {voiceList.map((v) => (
+                    <span key={v.id} className={`chip gap-2 ${voiceId === v.id ? "chip-on" : ""}`}>
+                      <button type="button" onClick={() => setVoiceId(v.id)} title={v.note}>
+                        {v.name}
+                        <span className="ml-1 text-[10px] text-zinc-500">{v.mine ? "yours" : v.lang === "hi" ? "हिं" : "EN"}</span>
+                      </button>
+                      {v.preview && (
+                        <button type="button" onClick={() => play(v.preview)} className="text-zinc-400 hover:text-white" aria-label={`Play ${v.name}`}>
+                          ▶
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </Step>
 
@@ -199,6 +233,8 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
               <dd className="text-right">{plat.aspect}</dd>
               <dt className="text-zinc-500">Length</dt>
               <dd className="text-right">{fmtLen(len)}</dd>
+              <dt className="text-zinc-500">Voice</dt>
+              <dd className="text-right">{voices.find((v) => v.id === voiceId)?.name ?? "Auto"}</dd>
               <dt className="text-zinc-500">Language</dt>
               <dd className="text-right">{LANGS.find(([id]) => id === language)?.[1]}</dd>
             </dl>
