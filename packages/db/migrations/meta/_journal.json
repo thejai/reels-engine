@@ -15,6 +15,13 @@
       "when": 1797712837955,
       "tag": "0001_formats_connectors",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797768544824,
+      "tag": "0002_products",
+      "breakpoints": true
     }
   ]
 }

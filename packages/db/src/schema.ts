@@ -254,3 +254,14 @@ export const videoFiles = pgTable("video_files", {
   data: bytea("data").notNull(),
   ...ts,
 });
+
+/** Researched product briefs + the real product photo, cached per product URL. */
+export const products = pgTable("products", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  url: text("url").notNull().unique(),
+  title: text("title").notNull(),
+  brief: jsonb("brief").$type<Record<string, unknown>>().notNull(),
+  imageData: bytea("image_data"),
+  imageMime: text("image_mime"),
+  ...ts,
+});

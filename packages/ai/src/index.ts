@@ -5,3 +5,6 @@ export * from "./generate";
 export * from "./product";
 export * from "./test-connector";
 export * from "./template";
+export * from "./research";
+export * from "./images";
+export * from "./visual";

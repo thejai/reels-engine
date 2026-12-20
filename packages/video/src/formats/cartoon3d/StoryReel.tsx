@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import { CLIP_FRAMES, clipKey } from "../../clips/clips";
-import type { Scene3D } from "../../engine/types";
+import type { Scene3D, SceneImage } from "../../engine/types";
+import { Easing } from "remotion";
 import { FlatCaption, FlatScene } from "../flat/Flat";
 import { InfoCaption, InfoScene } from "../info/Info";
 import { PixelCaption, PixelScene } from "../pixel/Pixel";
@@ -23,8 +24,51 @@ export type StoryReelProps = {
   assetBase?: string;
 };
 
+/** A generated still that never sits still: Ken Burns move + slow drift, eased. */
+const ImageScene: React.FC<{ scene: SceneImage; src: (p: string) => string }> = ({ scene, src }) => {
+  const f = useCurrentFrame();
+  const { durationInFrames: d } = useVideoConfig();
+  const t = interpolate(f, [0, d], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  let scale = 1.08;
+  let x = 0;
+  let y = 0;
+  let rot = 0;
+  switch (scene.camera) {
+    case "zoom-in":
+      scale = 1.04 + t * 0.16;
+      break;
+    case "zoom-out":
+      scale = 1.22 - t * 0.16;
+      break;
+    case "pan-left":
+      scale = 1.16;
+      x = 40 - t * 80;
+      break;
+    case "pan-right":
+      scale = 1.16;
+      x = -40 + t * 80;
+      break;
+    case "pan-up":
+      scale = 1.16;
+      y = 50 - t * 100;
+      break;
+    case "shake":
+      scale = 1.12 + t * 0.06;
+      x = Math.sin(f * 1.7) * 6 * (1 - t);
+      rot = Math.sin(f * 1.3) * 0.6 * (1 - t);
+      break;
+  }
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
+      <Img src={src(scene.src)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${rot}deg)` }} />
+      {/* top scrim so captions stay readable on any image */}
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.35) 100%)" }} />
+    </AbsoluteFill>
+  );
+};
+
 /** Fast path: a pre-rendered 3D clip, time-stretched to the shot's length. */
-const ClipScene: React.FC<{ scene: Scene3D }> = ({ scene }) => {
+const ClipScene: React.FC<{ scene: Scene3D; src: (p: string) => string }> = ({ scene, src }) => {
   const { durationInFrames } = useVideoConfig();
   const key = clipKey(scene);
   const rate = Math.min(2, Math.max(0.5, CLIP_FRAMES / durationInFrames));
@@ -33,7 +77,7 @@ const ClipScene: React.FC<{ scene: Scene3D }> = ({ scene }) => {
       <OffthreadVideo src={staticFile(`clips/${key}.mp4`)} playbackRate={rate} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       {scene.kind === "product-fizz" && scene.productImage && (
         // product overlaid in 2D so one clip works for every product
-        <Img src={staticFile(scene.productImage)} style={{ position: "absolute", left: 150, top: 760, height: 560, transform: "rotate(-4deg)", filter: "drop-shadow(0 24px 30px rgba(0,0,0,0.5))" }} />
+        <Img src={/^https?:/.test(scene.productImage) ? scene.productImage : src(scene.productImage)} style={{ position: "absolute", left: 150, top: 760, height: 560, transform: "rotate(-4deg)", filter: "drop-shadow(0 24px 30px rgba(0,0,0,0.5))" }} />
       )}
       {scene.kind === "anatomy" && scene.meter !== false && <SugarMeter mode={scene.mode} />}
     </AbsoluteFill>
@@ -99,9 +143,10 @@ const Cta: React.FC<{ keyword: string; disclaimer?: string }> = ({ keyword, disc
   );
 };
 
-const SceneFor: React.FC<{ shot: Shot; useClips?: boolean }> = ({ shot, useClips }) => {
+const SceneFor: React.FC<{ shot: Shot; useClips?: boolean; src: (p: string) => string }> = ({ shot, useClips, src }) => {
   const s = shot.scene;
-  if (useClips && !/^(fv|ig|px)-/.test(s.kind)) return <ClipScene scene={s as Scene3D} />;
+  if (s.kind === "image") return <ImageScene scene={s} src={src} />;
+  if (useClips && !/^(fv|ig|px)-/.test(s.kind)) return <ClipScene scene={s as Scene3D} src={src} />;
   if (s.kind.startsWith("fv-")) return <FlatScene spec={s as SceneFlat} />;
   if (s.kind.startsWith("ig-")) return <InfoScene spec={s as SceneInfo} />;
   if (s.kind.startsWith("px-")) return <PixelScene spec={s as ScenePixel} />;
@@ -154,18 +199,24 @@ export const StoryReel: React.FC<StoryReelProps> = ({ timeline, useClips, assetB
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       {timeline.shots.map((t, i) => {
-        const shot = timeline.script.shots[i]!;
+        const raw = timeline.script.shots[i]!;
+        const shot: Shot =
+          assetBase && "productImage" in raw.scene && raw.scene.productImage && !/^https?:/.test(raw.scene.productImage)
+            ? { ...raw, scene: { ...raw.scene, productImage: `${assetBase}/${raw.scene.productImage}` } as Shot["scene"] }
+            : raw;
         const pw = shot.caption.punchWord;
         const punchAt = pw !== undefined && t.words[pw] ? Math.round(t.words[pw]!.start * timeline.fps) : Math.round(t.frames * 0.35);
         return (
           <Sequence key={i} from={t.from} durationInFrames={t.frames} name={`${i + 1}. ${shot.scene.kind}`}>
             <PunchIn>
-              <SceneFor shot={shot} useClips={useClips} />
+              <SceneFor shot={shot} useClips={useClips} src={src} />
             </PunchIn>
             {format === "3d-cartoon-story" && <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%)" }} />}
             <CaptionFor shot={shot} format={format} words={t.words} punchAt={punchAt} fps={timeline.fps} />
             {shot.badges && <Badges {...shot.badges} />}
-            {(shot.scene.kind === "cta" || shot.scene.kind.endsWith("-cta")) && <Cta keyword={"keyword" in shot.scene ? shot.scene.keyword : "FIZZ"} disclaimer={timeline.script.disclaimer} />}
+            {(shot.scene.kind === "cta" || shot.scene.kind.endsWith("-cta") || (shot.scene.kind === "image" && i === timeline.shots.length - 1 && timeline.script.keyword)) && (
+              <Cta keyword={"keyword" in shot.scene ? shot.scene.keyword : timeline.script.keyword ?? "FIZZ"} disclaimer={timeline.script.disclaimer} />
+            )}
             {t.audio && <Audio src={src(t.audio)} />}
             {/* sound design: whoosh on the cut, pop when the punch lands, fizz on product shots */}
             {shot.sfx !== "none" && i > 0 && <Audio src={staticFile(`sfx/${shot.sfx ?? "whoosh"}.mp3`)} volume={0.35} />}
@@ -174,7 +225,7 @@ export const StoryReel: React.FC<StoryReelProps> = ({ timeline, useClips, assetB
                 <Audio src={staticFile("sfx/pop.mp3")} volume={0.4} />
               </Sequence>
             )}
-            {shot.scene.kind.includes("product") && <Audio src={staticFile("sfx/fizz.mp3")} volume={0.45} />}
+            {(shot.scene.kind.includes("product") || shot.sfx === "fizz") && <Audio src={staticFile("sfx/fizz.mp3")} volume={0.45} />}
           </Sequence>
         );
       })}

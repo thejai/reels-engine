@@ -54,7 +54,7 @@ function extractJson(text: string): string {
 export async function generateScript(input: GenerateInput): Promise<GeneratedScript & { by: string }> {
   const format = formatById(input.format);
   if (!format) throw new Error(`Unknown format ${input.format}`);
-  const productImage = input.productImage ?? "products/four-atoms-sugar-support-front.png";
+  const productImage = input.productImage ?? "";
   const keyword = input.keyword ?? "FIZZ";
   const prompt = [
     `FORMAT: ${format.name}. Look: ${format.look}`,

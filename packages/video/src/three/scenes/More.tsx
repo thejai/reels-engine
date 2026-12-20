@@ -1,3 +1,4 @@
+import { asset } from "../../lib/asset";
 import { useMemo } from "react";
 import { Easing, interpolate, interpolateColors, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { useTexture } from "@react-three/drei";
@@ -84,7 +85,7 @@ export const DaughterPhone: React.FC = () => {
 
 /** The product moment: tube on the table, a tablet drops into a steel glass and fizzes purple. */
 const ProductTube: React.FC<{ image: string }> = ({ image }) => {
-  const tex = useTexture(staticFile(image));
+  const tex = useTexture(asset(image));
   tex.colorSpace = THREE.SRGBColorSpace;
   const img = tex.image as HTMLImageElement | undefined;
   const aspect = img ? img.width / img.height : 0.31;

@@ -65,6 +65,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const connectors = await db.select({ provider: t.connectors.provider }).from(t.connectors).where(eq(t.connectors.enabled, true));
   const hasModel = connectors.some((c) => c.provider !== "elevenlabs") || ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"].some((k) => process.env[k]);
   const hasVoice = connectors.some((c) => c.provider === "elevenlabs") || !!process.env.ELEVENLABS_API_KEY;
+  const hasImages = connectors.some((c) => c.provider === "gemini" || c.provider === "openai");
   const vids = await db
     .select({ v: t.videos, p: t.contentPlan })
     .from(t.videos)
@@ -84,11 +85,20 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         </div>
         <div className="flex gap-2 text-xs">
           <span className={`rounded-full px-3 py-1 ${hasModel ? "bg-green-500/15 text-green-300" : "bg-amber-500/15 text-amber-300"}`}>{hasModel ? "Script model connected" : "No script model: using built-in templates"}</span>
+          <span className={`rounded-full px-3 py-1 ${hasImages ? "bg-green-500/15 text-green-300" : "bg-amber-500/15 text-amber-300"}`} title="Gemini or OpenAI draws a fresh image for every shot">{hasImages ? "AI images on" : "No image model: built-in scenes only"}</span>
           <span className={`rounded-full px-3 py-1 ${hasVoice ? "bg-green-500/15 text-green-300" : "bg-amber-500/15 text-amber-300"}`}>{hasVoice ? "Voice connected" : "No voice: captions only"}</span>
           <a href="/settings#connectors" className="rounded-full bg-zinc-800 px-3 py-1 hover:bg-zinc-700">Connectors →</a>
         </div>
       </div>
 
+      {hasModel && !hasImages && (
+        <div className="rounded-2xl border border-sky-500/40 bg-sky-500/10 p-4 text-sm text-sky-100">
+          <div className="font-semibold">Turn on AI images for product-specific visuals</div>
+          <div className="mt-1 text-sky-200/80">
+            Add a Google Gemini key (or OpenAI) in <a className="underline" href="/settings#connectors">Settings → Connectors</a>. Every shot then gets a freshly generated image in your chosen style, with your real product photo used as reference.
+          </div>
+        </div>
+      )}
       {(needs === "model" || !hasModel) && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">
           <div className="font-semibold">{needs === "model" ? "Can't write your reel yet: no AI model is connected." : "Connect an AI model so reels are written about your topic."}</div>

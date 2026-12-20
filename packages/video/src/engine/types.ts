@@ -11,6 +11,8 @@ export type ReelScript = {
   language?: "hinglish" | "english";
   shots: Shot[];
   disclaimer?: string;
+  /** comment keyword shown on the last shot of generated-image reels */
+  keyword?: string;
 };
 
 export type Shot = {
@@ -60,7 +62,10 @@ export type ScenePixel =
   | { kind: "px-product"; productImage: string }
   | { kind: "px-cta"; keyword: string };
 
-export type SceneSpec = Scene3D | SceneFlat | SceneInfo | ScenePixel;
+/** AI-generated still for this shot, animated with a camera move */
+export type SceneImage = { kind: "image"; src: string; camera: "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "pan-up" | "shake" };
+
+export type SceneSpec = Scene3D | SceneFlat | SceneInfo | ScenePixel | SceneImage;
 
 /** Produced by scripts/voice.mjs after TTS; consumed by the renderer. */
 export type Timeline = {

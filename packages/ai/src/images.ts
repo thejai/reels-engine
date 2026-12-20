@@ -1,0 +1,80 @@
+import type { Keys } from "./providers";
+
+export type RefImage = { data: Buffer; mime: string };
+export type ImageResult = { data: Buffer; mime: string; by: string };
+
+/** Newest first; the first one the key can use is remembered for the process. */
+const GEMINI_IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-3.1-flash-image-preview", "gemini-3-pro-image", "gemini-3-pro-image-preview", "gemini-2.5-flash-image"];
+let geminiModel: string | null = null;
+
+async function geminiImage(key: string, prompt: string, refs: RefImage[], preferred?: string | null): Promise<ImageResult> {
+  const candidates = [preferred, geminiModel, ...GEMINI_IMAGE_MODELS].filter((m, i, a): m is string => !!m && a.indexOf(m) === i && /image|banana/.test(m));
+  let lastErr = "";
+  for (const model of candidates) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [...refs.map((r) => ({ inline_data: { mime_type: r.mime, data: r.data.toString("base64") } })), { text: prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
+      }),
+    });
+    if (res.status === 404 || res.status === 400) {
+      lastErr = `${model} ${res.status}: ${(await res.text()).slice(0, 200)}`;
+      if (res.status === 404 || /not found|not supported|unknown model/i.test(lastErr)) continue;
+      throw new Error(lastErr);
+    }
+    if (!res.ok) throw new Error(`Gemini image ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } }[] } }[] };
+    const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
+    const inline = part?.inlineData ?? (part?.inline_data ? { mimeType: part.inline_data.mime_type, data: part.inline_data.data } : undefined);
+    if (!inline) throw new Error(`Gemini returned no image (${model})`);
+    geminiModel = model;
+    return { data: Buffer.from(inline.data, "base64"), mime: inline.mimeType, by: `gemini/${model}` };
+  }
+  throw new Error(`No Gemini image model available: ${lastErr}`);
+}
+
+async function openaiImage(key: string, prompt: string, refs: RefImage[], model?: string | null): Promise<ImageResult> {
+  const m = model && /image/.test(model) ? model : "gpt-image-1";
+  let res: Response;
+  if (refs.length) {
+    const form = new FormData();
+    form.set("model", m);
+    form.set("prompt", prompt);
+    form.set("size", "1024x1536");
+    refs.forEach((r, i) => form.append("image[]", new Blob([new Uint8Array(r.data)], { type: r.mime }), `ref${i}.png`));
+    res = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { authorization: `Bearer ${key}` }, body: form });
+  } else {
+    res = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model: m, prompt, size: "1024x1536" }),
+    });
+  }
+  if (!res.ok) throw new Error(`OpenAI image ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = (await res.json()) as { data?: { b64_json?: string }[] };
+  const b64 = data.data?.[0]?.b64_json;
+  if (!b64) throw new Error("OpenAI returned no image");
+  return { data: Buffer.from(b64, "base64"), mime: "image/png", by: `openai/${m}` };
+}
+
+export const hasImageModel = (keys: Keys) => !!(keys.gemini || keys.openai);
+
+/** Generate one 9:16 image with whichever image model is connected (Gemini first), retrying once. */
+export async function generateImage(keys: Keys, prompt: string, refs: RefImage[] = []): Promise<ImageResult> {
+  const tries: (() => Promise<ImageResult>)[] = [];
+  if (keys.gemini) tries.push(() => geminiImage(keys.gemini!.key, prompt, refs, keys.gemini!.model));
+  if (keys.openai) tries.push(() => openaiImage(keys.openai!.key, prompt, refs, keys.openai!.model));
+  const errors: string[] = [];
+  for (const t of tries) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await t();
+      } catch (e) {
+        errors.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+  }
+  throw new Error(`Image generation failed: ${errors.join(" | ").slice(0, 600)}`);
+}

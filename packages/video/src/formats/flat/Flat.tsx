@@ -1,3 +1,4 @@
+import { asset } from "../../lib/asset";
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneFlat } from "../../engine/types";
 import { seeded } from "../../lib/random";
@@ -196,7 +197,7 @@ export const FlatScene: React.FC<{ spec: SceneFlat }> = ({ spec }) => {
         <Room zoom={push}>
           <rect x="0" y="1180" width="1080" height="26" fill={C.desk} />
           <foreignObject x="300" y={560 + (1 - s) * 300} width="280" height="640">
-            <Img src={staticFile(spec.productImage)} style={{ height: 620, filter: "drop-shadow(0 30px 30px rgba(0,0,0,0.45))" }} />
+            <Img src={asset(spec.productImage)} style={{ height: 620, filter: "drop-shadow(0 30px 30px rgba(0,0,0,0.45))" }} />
           </foreignObject>
           <g transform="translate(700 930)">
             <rect width="180" height="250" rx="14" fill={C.glass} opacity="0.7" />

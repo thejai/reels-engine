@@ -1,3 +1,4 @@
+import { asset } from "../../lib/asset";
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { SceneInfo } from "../../engine/types";
 import { seeded } from "../../lib/random";
@@ -135,7 +136,7 @@ export const InfoScene: React.FC<{ spec: SceneInfo }> = ({ spec }) => {
       return (
         <Paper tint="#efe0f7">
           <div style={{ position: "absolute", left: 0, right: 0, top: 560 + (1 - s) * 200, display: "flex", justifyContent: "center" }}>
-            <Img src={staticFile(spec.productImage)} style={{ height: 760, filter: "drop-shadow(0 30px 40px rgba(80,30,120,0.35))", transform: `rotate(${(1 - s) * -12}deg)` }} />
+            <Img src={asset(spec.productImage)} style={{ height: 760, filter: "drop-shadow(0 30px 40px rgba(80,30,120,0.35))", transform: `rotate(${(1 - s) * -12}deg)` }} />
           </div>
           <Label text="1 glass · roz" x={540} y={1420} delay={10} />
         </Paper>

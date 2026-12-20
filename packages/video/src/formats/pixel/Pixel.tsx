@@ -1,3 +1,4 @@
+import { asset } from "../../lib/asset";
 import { useLayoutEffect, useRef } from "react";
 import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame } from "remotion";
 import type { ScenePixel } from "../../engine/types";
@@ -119,7 +120,7 @@ export const PixelScene: React.FC<{ spec: ScenePixel }> = ({ spec }) => {
           <Px draw={(c) => drawObject(c, frame, "glass")} deps={[frame]} />
           <div style={{ position: "absolute", left: 120, top: 640 + (1 - s) * 400, imageRendering: "pixelated" }}>
             {/* product drawn at low res then upscaled so it matches the pixel look */}
-            <Img src={staticFile(spec.productImage)} style={{ height: 600, filter: "drop-shadow(8px 8px 0 rgba(0,0,0,0.35))" }} />
+            <Img src={asset(spec.productImage)} style={{ height: 600, filter: "drop-shadow(8px 8px 0 rgba(0,0,0,0.35))" }} />
           </div>
         </AbsoluteFill>
       );

@@ -5,7 +5,23 @@
  */
 import { decryptToken } from "@reels/db/crypto";
 import { db, pool, schema as t } from "@reels/db";
-import { envKeys, formatById, generateScript, readProduct, type Keys, type ProviderChoice } from "@reels/ai";
+import {
+  characterSheetPrompt,
+  downloadProductImage,
+  envKeys,
+  formatById,
+  generateImage,
+  generateScript,
+  generateVisualScript,
+  hasImageModel,
+  imagePrompt,
+  readProduct,
+  researchProduct,
+  type Keys,
+  type ProductBrief,
+  type ProviderChoice,
+  type RefImage,
+} from "@reels/ai";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -67,25 +83,116 @@ async function run(videoId: string) {
   const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
   const keys = await loadKeys();
 
-  // 1. script
-  await set(videoId, { stage: "Reading product page", progress: 0.05, reelId });
-  const product = plan.productUrl ? await readProduct(plan.productUrl).catch(() => undefined) : undefined;
-  const script = await generateScript({
-    format: video.format,
-    provider: opts.provider ?? strategy?.scriptProvider ?? "auto",
-    model: opts.model ?? strategy?.scriptModel,
-    keys,
-    idea: [plan.topic, plan.idea].filter(Boolean).join(" — "),
-    product,
-    keyword: video.commentKeyword ?? "FIZZ",
-    onAttempt: (label) => void set(videoId, { stage: `Writing script (${label})`, progress: 0.1 }).then(undefined, () => undefined),
-  });
-  const voiceId = strategy?.voiceId && fmt.language === "hinglish" ? strategy.voiceId : fmt.defaultVoice;
-  const full = { id: reelId, format: video.format, voiceId, language: fmt.language, ...script, shots: script.shots.map((s) => ({ ...s, badges: s.badges ?? undefined })) };
   const dir = join(VIDEO, "public", "reels", reelId);
   mkdirSync(dir, { recursive: true });
+  const progress = (stage: string, p: number) => set(videoId, { stage, progress: p }).then(undefined, () => undefined);
+  const provider = opts.provider ?? strategy?.scriptProvider ?? "auto";
+  const model = opts.model ?? strategy?.scriptModel;
+  const keyword = video.commentKeyword ?? "FIZZ";
+  const idea = [plan.topic, plan.idea].filter(Boolean).join(" — ");
+  const voiceId = strategy?.voiceId && fmt.language === "hinglish" ? strategy.voiceId : fmt.defaultVoice;
+
+  // 1. understand the product: real photo + researched brief (cached per URL)
+  await set(videoId, { stage: "Reading product page", progress: 0.04, reelId });
+  let brief: ProductBrief | null = null;
+  let productRef: RefImage | null = null;
+  if (plan.productUrl) {
+    const cached = await db.query.products.findFirst({ where: eq(t.products.url, plan.productUrl) });
+    if (cached) {
+      brief = cached.brief as ProductBrief;
+      if (cached.imageData) productRef = { data: cached.imageData, mime: cached.imageMime ?? "image/png" };
+    } else {
+      const facts = await readProduct(plan.productUrl);
+      productRef = await downloadProductImage(facts);
+      await progress("Researching the product", 0.08);
+      brief = await researchProduct(facts, keys, idea);
+      await db
+        .insert(t.products)
+        .values({ url: plan.productUrl, title: facts.title, brief, imageData: productRef?.data ?? null, imageMime: productRef?.mime ?? null })
+        .onConflictDoNothing();
+    }
+    if (productRef) writeFileSync(join(dir, "product.png"), productRef.data);
+  }
+  brief ??= {
+    productName: "",
+    category: "",
+    whatItIs: "",
+    problemItSolves: idea,
+    keyIngredientsOrFeatures: [],
+    howToUse: "",
+    audience: strategy?.audience ?? "Indian adults",
+    audiencePains: [],
+    mechanism: "",
+    hookIdeas: [],
+    packagingLook: "",
+    allowedClaims: [],
+    avoidClaims: ["cures", "treats", "replaces medicine"],
+    disclaimer: "Supplement hai, dawai nahi. Koi bimari ho to doctor se poochein.",
+  };
+
+  let full: Record<string, unknown>;
+  let scriptBy: string;
+  if (hasImageModel(keys)) {
+    // 2a. AI visuals: script with per-shot image prompts, then every image generated in parallel
+    await progress("Writing script", 0.14);
+    const vs = await generateVisualScript({ format: video.format, brief, idea, keyword, provider, model, keys, onAttempt: (l) => void progress(`Writing script (${l})`, 0.14) });
+    scriptBy = vs.by;
+    let characterRef: RefImage | null = null;
+    if (vs.character && vs.shots.some((x) => x.visual.showsCharacter)) {
+      await progress("Designing the character", 0.24);
+      const c = await generateImage(keys, characterSheetPrompt(video.format, vs.character));
+      characterRef = { data: c.data, mime: c.mime };
+      writeFileSync(join(dir, "character.png"), c.data);
+    }
+    let done = 0;
+    await progress(`Drawing images 0/${vs.shots.length}`, 0.28);
+    const paths: string[] = new Array(vs.shots.length);
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(6, vs.shots.length) }, async () => {
+        while (next < vs.shots.length) {
+          const i = next++;
+          const shot = vs.shots[i]!;
+          const refs: RefImage[] = [];
+          if (shot.visual.showsCharacter && characterRef) refs.push(characterRef);
+          if (shot.visual.showsProduct && productRef) refs.push(productRef);
+          const img = await generateImage(keys, imagePrompt(video.format, vs, shot, brief!), refs);
+          const name = `img-${String(i + 1).padStart(2, "0")}.${img.mime.includes("jpeg") ? "jpg" : "png"}`;
+          writeFileSync(join(dir, name), img.data);
+          paths[i] = `reels/${reelId}/${name}`;
+          done++;
+          void progress(`Drawing images ${done}/${vs.shots.length}`, 0.28 + (done / vs.shots.length) * 0.14);
+        }
+      }),
+    );
+    full = {
+      id: reelId,
+      format: video.format,
+      voiceId,
+      language: fmt.language,
+      title: vs.title,
+      disclaimer: vs.disclaimer || brief.disclaimer,
+      keyword,
+      shots: vs.shots.map((x, i) => ({ vo: x.vo, caption: x.caption, badges: x.badges ?? undefined, sfx: x.sfx, scene: { kind: "image", src: paths[i], camera: x.visual.camera }, visual: x.visual })),
+    };
+  } else {
+    // 2b. no image model: built-in scenes, but always with THIS product's photo
+    await progress("Writing script", 0.14);
+    const script = await generateScript({
+      format: video.format,
+      provider,
+      model,
+      keys,
+      idea: `${idea}${brief.productName ? ` | PRODUCT: ${JSON.stringify(brief)}` : ""}`,
+      productImage: productRef ? `reels/${reelId}/product.png` : undefined,
+      keyword,
+      onAttempt: (l) => void progress(`Writing script (${l})`, 0.14),
+    });
+    scriptBy = script.by;
+    full = { id: reelId, format: video.format, voiceId, language: fmt.language, ...script, keyword, shots: script.shots.map((x) => ({ ...x, badges: x.badges ?? undefined })) };
+  }
   writeFileSync(join(dir, "script.json"), JSON.stringify(full, null, 2));
-  await set(videoId, { script: full, scriptBy: script.by, caption: script.title, stage: "Recording voiceover", progress: 0.25 });
+  await set(videoId, { script: full, scriptBy, caption: String(full.title ?? ""), stage: "Recording voiceover", progress: 0.44 });
   await db.update(t.contentPlan).set({ status: "scripted" }).where(eq(t.contentPlan.id, plan.id));
 
   // 2. voice
@@ -99,7 +206,7 @@ async function run(videoId: string) {
   const timeline = JSON.parse(readFileSync(join(dir, "timeline.json"), "utf8")) as { totalFrames: number };
 
   // 3. render: 3D shots composite pre-rendered clips, so every format renders in about a minute
-  await set(videoId, { renderStatus: "rendering", stage: "Rendering", progress: 0.35, durationS: timeline.totalFrames / 30 });
+  await set(videoId, { renderStatus: "rendering", stage: "Rendering", progress: 0.5, durationS: timeline.totalFrames / 30 });
   const serveUrl = await getServeUrl();
   const inputProps = { reelId, timeline, useClips: true, assetBase: ASSET_BASE, lowPower: true };
   const composition = await selectComposition({ serveUrl, id: "StoryReel", inputProps, browserExecutable, chromiumOptions });
@@ -124,7 +231,7 @@ async function run(videoId: string) {
     onProgress: ({ progress, renderedFrames }) => {
       if (progress - last > 0.02) {
         last = progress;
-        set(videoId, { stage: `Rendering ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, progress: 0.35 + progress * 0.6 }).then(undefined, () => undefined);
+        set(videoId, { stage: `Rendering ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, progress: 0.5 + progress * 0.48 }).then(undefined, () => undefined);
       }
     },
   });
@@ -135,7 +242,7 @@ async function run(videoId: string) {
   await db.insert(t.videoFiles).values({ videoId, size: data.length, data }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data } });
   await set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, localPath: `${reelId}.mp4`, error: null });
   await db.update(t.contentPlan).set({ status: "rendered" }).where(eq(t.contentPlan.id, plan.id));
-  log(`done ${videoId} (${(data.length / 1e6).toFixed(1)} MB, script by ${script.by})`);
+  log(`done ${videoId} (${(data.length / 1e6).toFixed(1)} MB, script by ${scriptBy})`);
 }
 
 let busy = false;
