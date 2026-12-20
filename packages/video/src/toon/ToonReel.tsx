@@ -48,7 +48,7 @@ const ShotStage: React.FC<{ shot: ToonShot; script: ToonScript; style: ToonStyle
   if (sc.kind === "body") {
     return (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-        <BodyScene organ={sc.organ} state={sc.state} style={style} W={W} H={H} frame={frame} />
+        <BodyScene organ={sc.organ} state={sc.state} label={sc.label} style={style} W={W} H={H} frame={frame} />
       </svg>
     );
   }

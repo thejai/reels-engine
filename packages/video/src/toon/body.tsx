@@ -6,7 +6,7 @@ export type Organ = "gut" | "stomach" | "brain" | "blood" | "skin" | "hair" | "l
 export type OrganState = "bad" | "fixing" | "good";
 
 /** Full-frame "inside the body" explainer, in the style's palette. */
-export const BodyScene: React.FC<{ organ: Organ; state: OrganState; style: ToonStyle; W: number; H: number; frame: number; particle?: string }> = ({ organ, state, style, W, H, frame }) => {
+export const BodyScene: React.FC<{ organ: Organ; state: OrganState; style: ToonStyle; W: number; H: number; frame: number; particle?: string; label?: string }> = ({ organ, state, style, W, H, frame, label }) => {
   const pal = style.palette;
   const ink = style.outline;
   const sw = Math.max(3, style.outlineWidth * 0.8);
@@ -87,7 +87,7 @@ export const BodyScene: React.FC<{ organ: Organ; state: OrganState; style: ToonS
   }
 
   const n = good ? 34 : bad ? 22 : 30;
-  const labelText = { bad: "BLOCKED", fixing: "FIXING", good: "HEALTHY" }[state];
+  const labelText = label ? label.toUpperCase() : { bad: "BLOCKED", fixing: "FIXING", good: "HEALTHY" }[state];
   return (
     <g>
       <rect width={W} height={H} fill={shade(pal.sky[1], -0.55)} />

@@ -103,7 +103,7 @@ const Scene = z.object({
   thought: z.object({ of: z.string(), prop: z.enum(PROPS) }).nullable().default(null),
   camera: z.enum(["wide", "medium", "close", "push", "pan", "shake"]).default("wide"),
   focus: z.string().default(""),
-  // body
+  // body (label = 1-2 word pill, e.g. COLD, ACTIVE, CALM)
   organ: z.enum(ORGANS).default("gut"),
   state: z.enum(["bad", "fixing", "good"]).default("bad"),
   // product-hero
@@ -159,8 +159,8 @@ Scene kinds:
 - map: schematic map with real pins (lat/lon), optional river polyline and route; mapFocus zooms to one pin.
 - diagram: Manim-style build-up: cycle (with optional breakAt), flow (steps), timeline (items with value = year), compare (2 items), bars (items with numeric value).
 - kinetic: big kinetic type: 1-4 short lines, optional accent line index and a counting number.
-- collage: documentary paper collage: a torn photo of a place set + headline clipping + date + a quote with a highlighted phrase.
-- body: inside-the-body cutaway (organ, state bad|fixing|good).
+- collage: documentary paper collage: headline clipping + date + a quote with a highlighted phrase; with a real-place set it adds a torn photo of that place.
+- body: inside-the-body cutaway (organ, state bad|fixing|good, and label: a 1-2 word pill that fits the topic, e.g. COLD, ACTIVE, CALM; product videos can use BLOCKED/HEALTHY).
 - product-hero: the product reveal (only when there is a product).
 Craft: show, don't tell. If the subject is a place, the viewer must SEE that place: establishing shots, the map, its landmarks, its people and rituals. Every line of voice-over has a matching picture. Vary scene kinds and camera; never two identical shots in a row. Facts come only from the research; never invent numbers.
 Safety: respectful with religion, death and culture; for health only modest claims and a short disclaimer (max 110 chars); otherwise disclaimer can be empty.
@@ -169,9 +169,10 @@ Return only JSON.`;
 const pickFormat = (b: VideoBrief, product: ProductBrief | null, topic: TopicBrief | null): VideoFormatId => {
   if (b.format !== "auto") return b.format;
   if (product) return "story";
-  if (topic && ["science", "how-to", "business"].includes(topic.kind)) return "explainer";
-  // places, history, culture, people, news, or anything else that isn't a product
-  return "documentary";
+  // places, history, culture, people, news -> documentary; science, how things work, money -> explainer
+  if (topic && ["place", "history", "culture", "news", "person"].includes(topic.kind)) return "documentary";
+  if (topic && topic.kind === "other" && topic.places.length > 0) return "documentary";
+  return topic ? "explainer" : "documentary";
 };
 export const resolveStyle = (b: VideoBrief, format: VideoFormatId): StyleId => (b.style === "auto" ? FORMAT_GRAMMAR[format].defaultStyle : b.style);
 
@@ -198,7 +199,7 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
     `LANGUAGE: ${lang} Place names, map pins, labels, kinetic lines and collage text in English/Latin script.`,
     long ? "LONG FORM: build a full arc (hook, setup, 2-3 acts that teach, payoff, CTA). Shots can run 2-5 s." : HOOK_RULES,
     `ENGINE VALUES: scene kinds ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")} (real-place sets: ${PLACE_SETS.join(", ")}); poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,
-    `RULES: toon actors: one actor x 0.5, two actors x 0.28 and 0.72, three at 0.2 / 0.5 / 0.8; use camera medium or close only for a single-actor shot or when the focus actor speaks; held prop uses inHand=<actor id>; placed props x 0..1, y 0.3..0.75; set focus to an actor in the shot; a map needs 2-5 pins with real coordinates spanning a readable region (the place plus 1-3 well-known reference cities or sites), plus the river polyline when a river matters; for each real place use the set the research gave it (e.g. Varanasi/Kashi = ghats, cremation-ghat, aarti); numbers: kinetic number values stay readable (8.4 with suffix " million", not 8400000); diagram items 2-6, labels 1-3 words; kinetic lines 1-3 words each; collage highlightText must be an exact substring of quote. Fields not used by a scene kind can be omitted.`,
+    `RULES: toon actors: one actor x 0.5, two actors x 0.28 and 0.72, three at 0.2 / 0.5 / 0.8; use camera medium or close only for a single-actor shot or when the focus actor speaks; held prop uses inHand=<actor id>; placed props x 0..1, y 0.3..0.75; set focus to an actor in the shot; use a map only when geography matters to the story (never just to show where a study was done); a map needs 2-5 pins with real coordinates spanning a readable region (the place plus 1-3 well-known reference cities or sites), plus the river polyline when a river matters; for each real place use the set the research gave it (e.g. Varanasi/Kashi = ghats, cremation-ghat, aarti); numbers: kinetic number values stay readable (8.4 with suffix " million", not 8400000); diagram items 2-6, labels 1-3 words; kinetic lines 1-3 words each; collage highlightText must be an exact substring of quote. Fields not used by a scene kind can be omitted.`,
     product ? `PRODUCT (researched): ${JSON.stringify(product).slice(0, 5000)}` : "No product: skip product-hero; keyword can be a topic word.",
     topic ? `RESEARCH (use these facts, places and coordinates; show the places): ${JSON.stringify(topic).slice(0, 7000)}` : "",
   ]
@@ -228,7 +229,7 @@ const placeOf = (sc: Sc) => ((PLACE_SETS as readonly string[]).includes(sc.set) 
 function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
   switch (sc.kind) {
     case "body":
-      return { kind: "body", organ: sc.organ, state: sc.state };
+      return { kind: "body", organ: sc.organ, state: sc.state, label: sc.label || undefined };
     case "product-hero":
       if (!hasProduct) return { kind: "place", set: sc.set, time: sc.time, camera: "zoom-in" };
       return { kind: "product-hero", set: (PLACE_SETS as readonly string[]).includes(sc.set) ? "abstract" : sc.set, presenter: sc.presenter || null };

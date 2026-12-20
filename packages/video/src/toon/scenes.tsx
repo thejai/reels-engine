@@ -11,7 +11,7 @@
 import { interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { seeded } from "../lib/random";
 import { shade } from "./color";
-import { Crowd } from "./places";
+import { Crowd, PLACES } from "./places";
 import { SetBackdrop, type SetId, type TimeOfDay } from "./sets";
 import type { ToonStyle } from "./styles";
 
@@ -370,6 +370,40 @@ export const CollageShot: React.FC<Ctx & { sc: CollageScene }> = ({ sc, style, W
   const hiP = draw(frame, d * 0.5, d * 0.2);
   const t = frame / d;
   const scale = photoW / W;
+  const hasPhoto = (PLACES as readonly string[]).includes(sc.set);
+  if (!hasPhoto) {
+    // no real place to show: a big newspaper clipping + the quote card
+    return (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <defs>
+          <pattern id="paperTex" width={256} height={256} patternUnits="userSpaceOnUse"><image href={staticFile("textures/paper.png")} width={256} height={256} /></pattern>
+          <pattern id="halftone" width={12} height={12} patternUnits="userSpaceOnUse"><circle cx={6} cy={6} r={2.6} fill="#000" opacity={0.14} /></pattern>
+        </defs>
+        <rect width={W} height={H} fill={paper} />
+        <rect width={W} height={H} fill="url(#paperTex)" opacity={0.16} style={{ mixBlendMode: "multiply" }} />
+        <g transform={`translate(${W * 0.08} ${H * (vertical ? 0.26 : 0.16)}) rotate(-1.5) scale(${0.9 + slide * 0.1})`} opacity={slide}>
+          <rect x={8} y={10} width={W * 0.84} height={vertical ? H * 0.2 : H * 0.42} fill="#000" opacity={0.18} />
+          <rect width={W * 0.84} height={vertical ? H * 0.2 : H * 0.42} fill="#FFFDF7" />
+          <rect width={W * 0.84} height={vertical ? H * 0.2 : H * 0.42} fill="url(#halftone)" />
+          {sc.date && <text x={36} y={64} fontFamily="Georgia, serif" fontStyle="italic" fontSize={34} fill="#666">{sc.date}</text>}
+          <path d={`M36 ${sc.date ? 84 : 40} H${W * 0.84 - 36}`} stroke="#111" strokeWidth={3} />
+          <foreignObject x={36} y={sc.date ? 100 : 56} width={W * 0.84 - 72} height={(vertical ? H * 0.2 : H * 0.42) - 120}>
+            <div style={{ fontFamily: "Georgia, 'Noto Serif Devanagari', serif", fontWeight: 700, fontSize: vertical ? 72 : 64, lineHeight: 1.05, color: "#111" }}>{sc.headline}</div>
+          </foreignObject>
+        </g>
+        <path d={`M${W * 0.12} ${H * (vertical ? 0.5 : 0.62)} q${W * 0.3} 14 ${W * 0.62} -4`} fill="none" stroke={red} strokeWidth={9} strokeLinecap="round" {...dash(draw(frame, 10, 10))} />
+        {sc.quote && (
+          <g transform={`translate(${W * 0.12} ${H * (vertical ? 0.54 : 0.68)}) rotate(1)`} opacity={draw(frame, d * 0.2, 8)}>
+            <rect x={6} y={8} width={W * 0.76} height={vertical ? 230 : 220} fill="#000" opacity={0.18} />
+            <rect width={W * 0.76} height={vertical ? 230 : 220} fill="#fff" />
+            <foreignObject x={30} y={26} width={W * 0.76 - 60} height={vertical ? 260 : 180}>
+              <div style={{ fontFamily: "Georgia, 'Noto Serif Devanagari', serif", fontSize: vertical ? 46 : 40, lineHeight: 1.3, color: "#222" }}>{highlightText(sc.quote, sc.highlight, hiP)}</div>
+            </foreignObject>
+          </g>
+        )}
+      </svg>
+    );
+  }
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       <defs>
