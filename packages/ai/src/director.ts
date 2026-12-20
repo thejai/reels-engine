@@ -63,7 +63,7 @@ SCRIPT BEATS (in this order):
 6. One rule or caution ("सपने में जो भी संकेत मिले, वो किसी को भी नहीं बताना है।").
 7. Share + comment: "<कथा / उपाय> की ये बात जिसे नहीं पता, उसे ज़रूर भेजिए। Comment में लिखिए, <जय ...>।"
 LANGUAGE: pure, simple Hindi in Devanagari (only "reel", "save", "comment" in Latin). Never invent a mantra: if the research has no authentic text, use the deity's well-known naam-jap instead.
-VISUAL GRAMMAR (devotional fields): dreams/night practice -> backdrop village-night + devotee sleep + deity in bubble; the deity's presence -> deity on cloud (attendant for "दूत"); "save this reel" -> scroll hand, "खो जाएगी" -> scroll fly; preparation/ध्यान/mantra -> backdrop shrine with devotee wash / kneel / meditate (props murtis while the mantra is recited, deity in bubble while meditating on Him); asking -> devotee pray-close with diya; sleeping after -> shrine + sleep; result/morning -> backdrop sunrise, deity on cloud, devotee kneel; caution -> shrine with light sun; share -> scroll two-hands; final comment -> moon-cloud with deity at moon and flowers. caption.punch = the ONE key word of that line (shown in saffron).
+VISUAL GRAMMAR (devotional fields): dreams/night practice -> backdrop village-night + devotee sleep + deity in bubble; the deity's presence -> deity on cloud (attendant for "दूत"); "save this reel" -> scroll hand, "खो जाएगी" -> scroll fly; preparation/ध्यान/mantra -> backdrop shrine with devotee wash / kneel / meditate (props murtis while the mantra is recited, deity in bubble while meditating on Him); asking -> devotee pray-close with diya; sleeping after -> shrine + sleep; result/morning -> backdrop sunrise, deity on cloud, devotee kneel; caution -> shrine with light sun; share -> scroll two-hands; final comment -> moon-cloud with deity at moon and flowers. Topic objects: Shiv topics show the shivling (with jal while water is offered), Tulsi topics the tulsi pot, aarti the bell + diya, puja the kalash. caption.punch = the ONE key word of that line (shown in saffron).
 SAFETY: always "मान्यता है"; no promises about health, money or cures; no fear; deeply respectful.`,
   },
   kinetic: {
@@ -154,7 +154,7 @@ const Scene = z.object({
   deityAt: z.enum(["cloud", "bubble", "arch", "moon"]).default("cloud"),
   attendant: z.boolean().default(false),
   scroll: z.enum(["none", "hand", "fly", "two-hands"]).default("none"),
-  bhaktiProps: z.array(z.enum(["diya", "kalash", "mala", "bell", "lotus", "murtis", "flowers"])).default([]),
+  bhaktiProps: z.array(z.enum(["diya", "kalash", "mala", "bell", "lotus", "murtis", "flowers", "shivling", "jal", "tulsi", "shankh"])).default([]),
   light: z.enum(["moon", "sun"]).default("moon"),
   // collage
   headline: z.string().default(""),

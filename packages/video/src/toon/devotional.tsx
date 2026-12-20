@@ -29,7 +29,7 @@ export type DevotionalScene = {
   attendant?: boolean;
   /** the "save this reel" scroll held up by a hand, or flying away, or held in both hands */
   scroll?: "none" | "hand" | "fly" | "two-hands";
-  props?: ("diya" | "kalash" | "lota" | "mala" | "bell" | "lotus" | "murtis" | "flowers")[];
+  props?: ("diya" | "kalash" | "lota" | "mala" | "bell" | "lotus" | "murtis" | "flowers" | "shivling" | "jal" | "tulsi" | "shankh")[];
   /** sun or moon in the arch / sky */
   light?: "moon" | "sun";
 };
@@ -575,6 +575,42 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
         )}
 
         {/* props on the ground */}
+        {props.includes("shivling") && (
+          <g transform={`translate(${W * 0.62} ${gy - 4}) scale(${u * 1.1})`}>
+            {/* jalhari (base with spout) */}
+            <path d="M-130 0 Q-140 -40 -100 -46 H100 Q150 -50 210 -40 Q220 -30 200 -24 H110 Q130 -6 120 0 Z" fill="#3A3A44" stroke="#22222A" strokeWidth={4} />
+            <ellipse cx={0} cy={-46} rx={100} ry={18} fill="#4A4A56" />
+            {/* lingam */}
+            <path d="M-46 -46 V-150 Q-46 -200 0 -200 Q46 -200 46 -150 V-46 Z" fill="#2E2E38" stroke="#1C1C24" strokeWidth={4} />
+            {[0, 1, 2].map((i) => <path key={i} d={`M-30 ${-150 + i * 12} Q0 ${-158 + i * 12} 30 ${-150 + i * 12}`} stroke="#F4F1EA" strokeWidth={5} fill="none" />)}
+            <circle cx={0} cy={-138} r={6} fill={C.red} />
+            {/* bel leaves + flowers */}
+            {[-40, 0, 40].map((a, i) => <path key={i} transform={`translate(${-10 + i * 12} -196) rotate(${a})`} d="M0 0 Q-12 -22 0 -40 Q12 -22 0 0" fill="#4E8A52" stroke="#2F5E34" strokeWidth={2} />)}
+            <circle cx={-60} cy={-52} r={10} fill="#F2A93B" />
+            <circle cx={60} cy={-52} r={10} fill="#E2483A" />
+          </g>
+        )}
+        {props.includes("jal") && (
+          <g>
+            <g transform={`translate(${W * 0.62 + 70 * u} ${gy - 330 * u}) rotate(-35) scale(${u})`}>
+              <path d="M-40 0 Q-50 60 0 70 Q50 60 40 0 Z" fill="#C9783A" stroke="#8E4E22" strokeWidth={3} />
+              <ellipse cx={0} cy={0} rx={42} ry={10} fill="#B06A30" />
+            </g>
+            <path d={`M${W * 0.62 + 40 * u} ${gy - 300 * u} Q${W * 0.62 + 10 * u} ${gy - 260 * u} ${W * 0.62} ${gy - 205 * u}`} stroke="#9FD3F0" strokeWidth={8 * u} fill="none" strokeDasharray={`${18 * u} ${8 * u}`} strokeDashoffset={-frame * 3} opacity={0.9} />
+          </g>
+        )}
+        {props.includes("tulsi") && (
+          <g transform={`translate(${W * 0.84} ${gy - 4}) scale(${u})`}>
+            <path d="M-60 0 L-70 -90 H70 L60 0 Z" fill="#C0612B" stroke="#7A3A1E" strokeWidth={4} />
+            {Array.from({ length: 9 }, (_, i) => <ellipse key={i} cx={-40 + (i % 3) * 40} cy={-110 - Math.floor(i / 3) * 28} rx={16} ry={10} fill="#4E8A52" />)}
+          </g>
+        )}
+        {props.includes("shankh") && (
+          <g transform={`translate(${W * 0.16} ${gy - 20 * u}) scale(${u})`}>
+            <path d="M-60 0 Q-70 -50 -10 -60 Q60 -60 70 -20 Q40 -10 20 10 Q-20 20 -60 0 Z" fill="#F6EEDC" stroke="#C9B48A" strokeWidth={4} />
+            <path d="M-30 -30 Q10 -44 40 -24" stroke="#C9B48A" strokeWidth={4} fill="none" />
+          </g>
+        )}
         {props.includes("diya") && <Diya x={W * 0.84} y={gy - 4} s={u * 0.7} frame={frame} />}
         {props.includes("kalash") && (
           <g transform={`translate(${W * 0.52} ${gy - 6}) scale(${u})`}>
