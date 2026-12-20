@@ -10,15 +10,26 @@ let geminiModel: string | null = null;
 async function geminiImage(key: string, prompt: string, refs: RefImage[], preferred?: string | null): Promise<ImageResult> {
   const candidates = [preferred, geminiModel, ...GEMINI_IMAGE_MODELS].filter((m, i, a): m is string => !!m && a.indexOf(m) === i && /image|banana/.test(m));
   let lastErr = "";
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: [...refs.map((r) => ({ inline_data: { mime_type: r.mime, data: r.data.toString("base64") } })), { text: prompt }] }],
+    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
+  });
   for (const model of candidates) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [...refs.map((r) => ({ inline_data: { mime_type: r.mime, data: r.data.toString("base64") } })), { text: prompt }] }],
-        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
-      }),
-    });
+    let res!: Response;
+    // overloaded (503) or rate-limited (429): back off, then try the next model
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body,
+      });
+      if (res.status !== 503 && res.status !== 429) break;
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+    }
+    if (res.status === 503 || res.status === 429) {
+      lastErr = `${model} busy (${res.status})`;
+      continue;
+    }
     if (res.status === 404 || res.status === 400) {
       lastErr = `${model} ${res.status}: ${(await res.text()).slice(0, 200)}`;
       if (res.status === 404 || /not found|not supported|unknown model/i.test(lastErr)) continue;

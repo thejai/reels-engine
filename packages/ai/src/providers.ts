@@ -49,13 +49,20 @@ class GeminiModel implements ScriptModel {
     const models = [this.model, ...GEMINI_TEXT_MODELS].filter((m, i, a) => a.indexOf(m) === i);
     let last = "";
     for (const m of models) {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": this.key },
-        body: JSON.stringify(body),
-      });
-      if (res.status === 404) {
-        last = `Gemini 404 for ${m}`;
+      let res: Response | null = null;
+      // overloaded (503) or rate-limited (429): wait and retry, then move to the next model
+      for (let attempt = 0; attempt < 3; attempt++) {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": this.key },
+          body: JSON.stringify(body),
+        });
+        if (res.status !== 503 && res.status !== 429) break;
+        last = `Gemini ${res.status} (busy) for ${m}`;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+      if (!res || res.status === 404 || res.status === 503 || res.status === 429) {
+        if (res?.status === 404) last = `Gemini 404 for ${m}`;
         continue;
       }
       if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
