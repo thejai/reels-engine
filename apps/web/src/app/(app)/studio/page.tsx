@@ -2,6 +2,7 @@ import { db, schema as t } from "@reels/db";
 import { FORMATS } from "@reels/ai/formats";
 import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAccount, strategyFor } from "@/lib/account";
 import { GenerateButton } from "./GenerateButton";
 import { ReelCard } from "./ReelCard";
@@ -37,6 +38,12 @@ async function generate(fd: FormData) {
     })
     .returning();
   const provider = String(fd.get("provider") || "") || strategy?.scriptProvider || "auto";
+  // no model connected: refuse instead of silently reusing the example script
+  if (provider !== "template") {
+    const models = await db.select({ p: t.connectors.provider }).from(t.connectors).where(eq(t.connectors.enabled, true));
+    const envModel = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"].some((k) => process.env[k]);
+    if (!envModel && !models.some((m) => m.p !== "elevenlabs")) redirect("/studio?needs=model");
+  }
   // queued: the worker service picks it up within ~5 s
   await db.insert(t.videos).values({
     planId: plan!.id,
@@ -50,7 +57,8 @@ async function generate(fd: FormData) {
   revalidatePath("/studio");
 }
 
-export default async function Studio() {
+export default async function Studio({ searchParams }: { searchParams: Promise<{ needs?: string }> }) {
+  const needs = (await searchParams).needs;
   const { account } = await currentAccount();
   if (!account) return <p className="muted">Connect an account first.</p>;
   const s = await strategyFor(account.id);
@@ -80,6 +88,15 @@ export default async function Studio() {
           <a href="/settings#connectors" className="rounded-full bg-zinc-800 px-3 py-1 hover:bg-zinc-700">Connectors →</a>
         </div>
       </div>
+
+      {(needs === "model" || !hasModel) && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">
+          <div className="font-semibold">{needs === "model" ? "Can't write your reel yet: no AI model is connected." : "Connect an AI model so reels are written about your topic."}</div>
+          <div className="mt-1 text-amber-200/80">
+            Add one key in <a className="underline" href="/settings#connectors">Settings → Connectors</a>. Quickest free option: Google Gemini (aistudio.google.com → Get API key). Add an ElevenLabs key there too for the voiceover.
+          </div>
+        </div>
+      )}
 
       <form action={setDefaults} className="space-y-4">
         <input type="hidden" name="accountId" value={account.id} />
