@@ -9,6 +9,8 @@ export interface ScriptModel {
   id: ProviderId;
   model: string;
   generateJson(args: GenerateArgs): Promise<string>;
+  /** plain completion, used when a provider rejects the JSON schema */
+  generateText(system: string, prompt: string): Promise<string>;
 }
 
 /** Best-first order for writing reel scripts (quality of Hinglish + instruction following). */
@@ -36,6 +38,11 @@ class AnthropicModel implements ScriptModel {
     if (msg.stop_reason === "refusal") throw new Error(`Claude declined: ${msg.stop_details?.explanation ?? "refusal"}`);
     return msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   }
+  async generateText(system: string, prompt: string) {
+    const client = new Anthropic({ apiKey: this.key });
+    const msg = await client.messages.stream({ model: this.model, max_tokens: 32000, output_config: { effort: "low" }, system, messages: [{ role: "user", content: prompt }] }).finalMessage();
+    return msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  }
 }
 
 class GeminiModel implements ScriptModel {
@@ -50,6 +57,16 @@ class GeminiModel implements ScriptModel {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
       }),
+    });
+    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  }
+  async generateText(system: string, prompt: string) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": this.key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
     });
     if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
@@ -77,6 +94,16 @@ class OpenAICompatModel implements ScriptModel {
         ],
         response_format: { type: "json_schema", json_schema: { name: "reel_script", schema } },
       }),
+    });
+    if (!res.ok) throw new Error(`${this.id} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    return data.choices?.[0]?.message?.content ?? "";
+  }
+  async generateText(system: string, prompt: string) {
+    const res = await fetch(`${this.base}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${this.key}` },
+      body: JSON.stringify({ model: this.model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }], response_format: { type: "json_object" } }),
     });
     if (!res.ok) throw new Error(`${this.id} ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };

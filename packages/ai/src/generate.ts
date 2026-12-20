@@ -29,6 +29,28 @@ const PREFIX: Record<FormatId, (k: string) => boolean> = {
   "pixel-cutaway-timelapse": (k) => k.startsWith("px-"),
 };
 
+/** Keywords every structured-output API accepts; everything else (bounds, formats, oneOf…) is checked in code instead. */
+const KEEP = new Set(["type", "properties", "required", "items", "enum", "const", "anyOf", "additionalProperties", "description"]);
+export function portableSchema(node: unknown): Record<string, unknown> {
+  if (Array.isArray(node)) return node.map(portableSchema) as never;
+  if (!node || typeof node !== "object") return node as never;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    const key = k === "oneOf" ? "anyOf" : k;
+    if (!KEEP.has(key)) continue;
+    if (key === "properties") out[key] = Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([pk, pv]) => [pk, portableSchema(pv)]));
+    else out[key] = typeof v === "object" ? portableSchema(v) : v;
+  }
+  return out;
+}
+
+/** Pull the first JSON object out of a reply (for the plain-JSON retry). */
+function extractJson(text: string): string {
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  return a >= 0 && b > a ? text.slice(a, b + 1) : text;
+}
+
 export async function generateScript(input: GenerateInput): Promise<GeneratedScript & { by: string }> {
   const format = formatById(input.format);
   if (!format) throw new Error(`Unknown format ${input.format}`);
@@ -45,14 +67,21 @@ export async function generateScript(input: GenerateInput): Promise<GeneratedScr
   ]
     .filter(Boolean)
     .join("\n\n");
-  // portable subset: Claude/OpenAI/Gemini all accept anyOf; oneOf and $schema are not universally supported
-  const schema = JSON.parse(JSON.stringify(z.toJSONSchema(ScriptSchema)).replace(/"oneOf"/g, '"anyOf"')) as Record<string, unknown>;
-  delete schema.$schema;
+  const schema = portableSchema(z.toJSONSchema(ScriptSchema));
   const errors: string[] = [];
   for (const model of routeFor(input.provider, input.keys, input.model)) {
     input.onAttempt?.(`${model.id}/${model.model}`);
     try {
-      const script = ScriptSchema.parse(JSON.parse(await model.generateJson({ system: SYSTEM, prompt, schema })));
+      let raw: string;
+      try {
+        raw = await model.generateJson({ system: SYSTEM, prompt, schema });
+      } catch (e) {
+        // provider rejected the schema itself: retry once asking for plain JSON, validated below
+        if (!/schema|response_format|json_schema|400/i.test(String(e))) throw e;
+        input.onAttempt?.(`${model.id}/${model.model} (plain JSON)`);
+        raw = extractJson(await model.generateText(SYSTEM, `${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema, no prose:\n${JSON.stringify(schema)}`));
+      }
+      const script = ScriptSchema.parse(JSON.parse(raw));
       if (script.shots.length < 6 || script.shots.length > 16) throw new Error(`wrote ${script.shots.length} shots (need 6-16)`);
       const bad = script.shots.find((s) => !PREFIX[input.format](s.scene.kind));
       if (bad) throw new Error(`used scene "${bad.scene.kind}" which this format can't draw`);
@@ -61,8 +90,10 @@ export async function generateScript(input: GenerateInput): Promise<GeneratedScr
       errors.push(`${model.id}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
     }
   }
-  // no model connected (or all failed): proven template so the pipeline still produces a reel
+  // a connected model failed: say so, never silently swap in an unrelated example script
+  if (errors.length) throw new Error(`Script model failed: ${errors.join(" | ")}`);
+  if (input.provider !== "template") throw new Error("No script model is connected. Add a key in Settings → Connectors.");
   input.onAttempt?.("template");
   const t = templateScript(input.format, productImage, keyword, input.idea ?? "");
-  return { ...t, by: errors.length ? `template (models failed: ${errors.join(" | ")})` : "template (no model connected)" };
+  return { ...t, by: "template (chosen)" };
 }
