@@ -253,7 +253,7 @@ async function run(videoId: string) {
     browserExecutable,
     chromiumOptions,
     // more tabs than ~8 thrashes Railway's shared vCPUs (measured: 16 tabs was half the speed)
-    concurrency: Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 20), cpus().length)),
+    concurrency: Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 10), cpus().length)),
     timeoutInMilliseconds: 240_000,
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
@@ -342,7 +342,7 @@ async function runToon(videoId: string) {
 
   await set(videoId, { renderStatus: "rendering", stage: "Animating", progress: 0.42, durationS: timeline.totalFrames / 30 });
   const serveUrl = await getServeUrl();
-  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 20), cpus().length));
+  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 10), cpus().length));
   const baseProps = { reelId, timeline, assetBase: ASSET_BASE };
   let inputProps: Record<string, unknown> = baseProps;
   if (style === "pixel") {
@@ -358,6 +358,16 @@ async function runToon(videoId: string) {
   const t0 = Date.now();
   await renderMedia({
     composition, serveUrl, codec: "h264", crf: 20, x264Preset: "veryfast", outputLocation: out, inputProps, browserExecutable, chromiumOptions, concurrency,
+    // vector frames are drawn at 2/3 size (~2x faster) and upscaled to full HD with lanczos in the same encode;
+    // pixel art is already a hard-edged upscale, so it stays at full size
+    scale: style === "pixel" ? 1 : 2 / 3,
+    ffmpegOverride: ({ type, args }) => {
+      if (type !== "pre-stitcher" || style === "pixel") return args;
+      const vf = args.indexOf("-vf");
+      const filter = `scale=${composition.width}:${composition.height}:flags=lanczos`;
+      if (vf >= 0) return args.map((a, i) => (i === vf + 1 ? filter : a));
+      return [...args.slice(0, -1), "-vf", filter, args[args.length - 1]!];
+    },
     timeoutInMilliseconds: 240_000,
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
