@@ -19,7 +19,7 @@ export default function LoginPage() {
           const { error } = await authClient.signIn.email({ email: String(f.get("email")), password: String(f.get("password")) });
           setBusy(false);
           if (error) setError(error.message ?? "Login failed");
-          else router.push("/overview");
+          else router.push("/create");
         }}
       >
         <div>

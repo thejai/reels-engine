@@ -53,7 +53,7 @@ export const igStatus = pgEnum("ig_status", ["active", "token_expired", "disconn
 export const offerType = pgEnum("offer_type", ["product", "lead_magnet", "app_install"]);
 export const planStatus = pgEnum("plan_status", ["planned", "scripted", "rendered", "approved", "published", "failed", "skipped"]);
 export const renderStatus = pgEnum("render_status", ["pending", "voicing", "rendering", "done", "failed"]);
-export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse"]);
+export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse", "toon"]);
 export const scriptProvider = pgEnum("script_provider", ["auto", "anthropic", "gemini", "openai", "openrouter", "template"]);
 export const connectorProvider = pgEnum("connector_provider", ["anthropic", "gemini", "openai", "openrouter", "elevenlabs", "kie"]);
 
@@ -126,6 +126,8 @@ export const videos = pgTable("videos", {
   reelId: text("reel_id"),
   format: videoFormat("format").notNull().default("3d-cartoon-story"),
   script: jsonb("script").$type<Record<string, unknown>>(),
+  /** the brief this video was made from (code-drawn "toon" videos) */
+  brief: jsonb("brief").$type<Record<string, unknown>>(),
   caption: text("caption"),
   hashtags: text("hashtags"),
   commentKeyword: text("comment_keyword"),

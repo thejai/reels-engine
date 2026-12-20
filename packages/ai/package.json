@@ -19,6 +19,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./formats": "./src/formats.ts"
+    "./formats": "./src/formats.ts",
+    "./catalog": "./src/catalog.ts"
   }
 }

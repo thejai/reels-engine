@@ -1,28 +1,26 @@
-import { AccountSwitcher } from "@/components/AccountSwitcher";
 import { Sidebar } from "@/components/Sidebar";
-import { currentAccount } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const { accounts, account } = await currentAccount();
   return (
     <div className="flex min-h-screen">
-      <aside className="w-56 shrink-0 border-r border-zinc-800 p-4">
-        <div className="mb-6 px-3 text-lg font-black tracking-tight">
-          reels<span className="text-orange-500">engine</span>
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-white/[0.06] bg-black/20 px-3 py-5 backdrop-blur">
+        <div className="mb-8 flex items-center gap-2.5 px-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-orange-500 text-lg font-black shadow-lg shadow-violet-900/40">R</div>
+          <div>
+            <div className="text-sm font-bold leading-tight">Reels Engine</div>
+            <div className="text-[11px] text-zinc-500">AI video studio</div>
+          </div>
         </div>
-        <Sidebar />
+        <div className="flex-1">
+          <Sidebar />
+        </div>
+        <div className="truncate px-3 text-[11px] text-zinc-600">{user.email}</div>
       </aside>
-      <div className="flex-1">
-        <header className="flex items-center justify-between border-b border-zinc-800 px-8 py-3">
-          <AccountSwitcher accounts={accounts.map((a) => ({ id: a.id, username: a.username }))} current={account?.id} />
-          <span className="muted">{user.email}</span>
-        </header>
-        <main className="p-8">{children}</main>
-      </div>
+      <main className="min-w-0 flex-1 px-10 py-8">{children}</main>
     </div>
   );
 }

@@ -21,7 +21,12 @@ import {
   type ProductBrief,
   type ProviderChoice,
   type RefImage,
+  BriefSchema2,
+  directToon,
+  planToToonScript,
+  PLATFORM,
 } from "@reels/ai";
+import { renderFrames } from "@remotion/renderer";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -74,7 +79,10 @@ async function claim() {
 
 async function run(videoId: string) {
   const video = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
-  if (!video?.planId) throw new Error("video has no plan");
+  if (!video) throw new Error("video not found");
+  if (video.format === "toon") return runToon(videoId);
+  if (!video.planId) throw new Error("video has no plan");
+  const legacyFormat = video.format; // narrowed: not "toon" (closures lose the narrowing)
   const plan = await db.query.contentPlan.findFirst({ where: eq(t.contentPlan.id, video.planId) });
   if (!plan) throw new Error("plan missing");
   const strategy = await db.query.accountStrategy.findFirst({ where: eq(t.accountStrategy.accountId, plan.accountId) });
@@ -173,7 +181,7 @@ async function run(videoId: string) {
           const refs: RefImage[] = [];
           if (shot.visual.showsCharacter && characterRef) refs.push(characterRef);
           if (shot.visual.showsProduct && productRef) refs.push(productRef);
-          const img = await generateImage(keys, imagePrompt(video.format, vs, shot, brief!), refs);
+          const img = await generateImage(keys, imagePrompt(legacyFormat, vs, shot, brief!), refs);
           const name = `img-${String(i + 1).padStart(2, "0")}.${img.mime.includes("jpeg") ? "jpg" : "png"}`;
           writeFileSync(join(dir, name), img.data);
           paths[i] = `reels/${reelId}/${name}`;
@@ -260,6 +268,95 @@ async function run(videoId: string) {
   await set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, localPath: `${reelId}.mp4`, error: null });
   await db.update(t.contentPlan).set({ status: "rendered" }).where(eq(t.contentPlan.id, plan.id));
   log(`done ${videoId} (${(data.length / 1e6).toFixed(1)} MB, script by ${scriptBy})`);
+}
+
+/** Product photo + researched brief, cached per URL. */
+async function productFor(url: string, keys: Keys, idea: string, dir: string, onStage: (s: string) => void) {
+  const cached = await db.query.products.findFirst({ where: eq(t.products.url, url) });
+  let brief: ProductBrief;
+  let photo: RefImage | null = null;
+  if (cached) {
+    brief = cached.brief as ProductBrief;
+    if (cached.imageData) photo = { data: cached.imageData, mime: cached.imageMime ?? "image/png", url: cached.imageUrl ?? undefined };
+  } else {
+    const facts = await readProduct(url);
+    photo = await downloadProductImage(facts);
+    onStage("Researching the product");
+    brief = await researchProduct(facts, keys, idea);
+    await db.insert(t.products).values({ url, title: facts.title, brief, imageData: photo?.data ?? null, imageMime: photo?.mime ?? null, imageUrl: facts.images[0] ?? null }).onConflictDoNothing();
+  }
+  if (photo) writeFileSync(join(dir, "product.png"), photo.data);
+  return { brief, hasPhoto: !!photo };
+}
+
+/** Code-drawn cartoon video from a brief: research -> direct -> voice -> render (pixel art in two passes). */
+async function runToon(videoId: string) {
+  const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
+  const brief = BriefSchema2.parse(video.brief ?? {});
+  const reelId = video.reelId ?? `toon-${videoId.slice(0, 8)}`;
+  const dir = join(VIDEO, "public", "reels", reelId);
+  mkdirSync(dir, { recursive: true });
+  const stage = (s: string, p: number) => set(videoId, { stage: s, progress: p }).then(undefined, () => undefined);
+  const keys = await loadKeys();
+  await set(videoId, { reelId, stage: "Reading the brief", progress: 0.04 });
+
+  let product: ProductBrief | null = null;
+  let hasPhoto = false;
+  if (brief.productUrl) {
+    await stage("Reading product page", 0.06);
+    ({ brief: product, hasPhoto } = await productFor(brief.productUrl, keys, brief.hook, dir, (s) => void stage(s, 0.1)));
+  }
+  await stage("Directing the shots", 0.16);
+  const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
+  const plan = await directToon({ brief, product, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
+  const voiceId = brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW";
+  const aspect = PLATFORM[brief.platform].aspect;
+  const script = planToToonScript(plan, { id: reelId, style: brief.style, aspect, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
+  if (brief.cta) script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
+  writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));
+  await set(videoId, { script, scriptBy: plan.by, caption: plan.title, commentKeyword: script.keyword, stage: "Recording voiceover", progress: 0.34 });
+
+  const el = keys.elevenlabs?.key;
+  const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
+    cwd: VIDEO,
+    encoding: "utf8",
+    env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
+  });
+  if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
+  const timeline = JSON.parse(readFileSync(join(dir, "timeline.json"), "utf8")) as { totalFrames: number };
+
+  await set(videoId, { renderStatus: "rendering", stage: "Animating", progress: 0.42, durationS: timeline.totalFrames / 30 });
+  const serveUrl = await getServeUrl();
+  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 8), cpus().length));
+  const baseProps = { reelId, timeline, assetBase: ASSET_BASE };
+  let inputProps: Record<string, unknown> = baseProps;
+  if (brief.style === "pixel") {
+    // pass 1: scenes alone at 1/6 resolution, lossless, then upscaled with hard pixel edges
+    const p1 = { ...baseProps, stageOnly: true };
+    const c1 = await selectComposition({ serveUrl, id: "ToonReel", inputProps: p1, browserExecutable, chromiumOptions });
+    await renderFrames({ composition: c1, serveUrl, inputProps: p1, browserExecutable, chromiumOptions, imageFormat: "png", scale: 1 / 6, concurrency, outputDir: join(dir, "px"), imageSequencePattern: "frame-[frame].[ext]", onStart: () => undefined, onFrameUpdate: (n) => void stage(`Drawing pixels ${Math.round((n / c1.durationInFrames) * 100)}%`, 0.42 + (n / c1.durationInFrames) * 0.2) });
+    inputProps = { ...baseProps, pixelSource: `reels/${reelId}/px` };
+  }
+  const composition = await selectComposition({ serveUrl, id: "ToonReel", inputProps, browserExecutable, chromiumOptions });
+  const out = join(RENDERS, `${reelId}.mp4`);
+  let last = 0;
+  const t0 = Date.now();
+  await renderMedia({
+    composition, serveUrl, codec: "h264", crf: 20, x264Preset: "veryfast", outputLocation: out, inputProps, browserExecutable, chromiumOptions, concurrency,
+    timeoutInMilliseconds: 240_000,
+    onBrowserLog: () => undefined,
+    onProgress: ({ progress, renderedFrames }) => {
+      if (progress - last > 0.02) {
+        last = progress;
+        void stage(`Rendering ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, 0.62 + progress * 0.36);
+      }
+    },
+  });
+  log(`toon rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  const data = readFileSync(out);
+  await db.insert(t.videoFiles).values({ videoId, size: data.length, data }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data } });
+  await set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, localPath: `${reelId}.mp4`, error: null });
+  if (video.planId) await db.update(t.contentPlan).set({ status: "rendered" }).where(eq(t.contentPlan.id, video.planId));
 }
 
 let busy = false;

@@ -1,0 +1,110 @@
+import { db, schema as t } from "@reels/db";
+import { PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
+import { eq } from "drizzle-orm";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LiveRefresh } from "../LiveRefresh";
+
+const ACTIVE = ["pending", "voicing", "rendering"];
+const STEPS = ["Reading the brief", "Directing the shots", "Recording voiceover", "Animating", "Rendering"];
+
+export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
+  if (!v) notFound();
+  const brief = (v.brief ?? {}) as { hook?: string; style?: string; platform?: string; lengthSec?: number; language?: string; productUrl?: string; message?: string };
+  const style = STYLE_CATALOG.find((s) => s.id === brief.style);
+  const plat = PLATFORM_CATALOG.find((p) => p.id === brief.platform);
+  const busy = ACTIVE.includes(v.renderStatus);
+  const pct = Math.round(v.progress * 100);
+  const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}` : null;
+  const shots = ((v.script as { shots?: { vo: string; caption: { top: string; punch: string }; scene: { kind: string; set?: string; organ?: string } }[] } | null)?.shots ?? []).filter((s) => s.vo);
+  const landscape = plat?.aspect === "16:9";
+  const stepIdx = Math.max(0, STEPS.findIndex((s) => (v.stage ?? "").startsWith(s.split(" ")[0]!)));
+
+  return (
+    <div className="mx-auto max-w-7xl">
+      <LiveRefresh active={busy} />
+      <Link href="/library" className="muted mb-4 inline-block hover:text-white">← Library</Link>
+      <div className={`grid gap-8 ${landscape ? "grid-cols-1" : "grid-cols-[420px_1fr]"}`}>
+        <div className="panel p-3">
+          <div className={`relative overflow-hidden rounded-2xl bg-black ${landscape ? "aspect-video" : plat?.aspect === "1:1" ? "aspect-square" : "aspect-[9/16]"}`}>
+            {src ? (
+              <video src={src} controls autoPlay playsInline className="h-full w-full" />
+            ) : v.renderStatus === "failed" ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+                <div className="text-4xl">⚠︎</div>
+                <div className="font-semibold text-red-300">Generation failed</div>
+                <div className="text-xs text-red-200/80">{v.error}</div>
+                <Link href="/create" className="btn mt-2">Try again</Link>
+              </div>
+            ) : (
+              <div className="relative flex h-full flex-col items-center justify-center gap-6 p-8">
+                {style && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={style.preview} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20 blur-md" />
+                )}
+                <div className="relative h-28 w-28">
+                  <svg viewBox="0 0 36 36" className="h-28 w-28 -rotate-90">
+                    <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="2.5" />
+                    <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#g)" strokeWidth="2.5" strokeDasharray={`${pct} 100`} pathLength={100} strokeLinecap="round" />
+                    <defs>
+                      <linearGradient id="g"><stop offset="0" stopColor="#8b5cf6" /><stop offset="1" stopColor="#f97316" /></linearGradient>
+                    </defs>
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center text-2xl font-bold">{pct}%</div>
+                </div>
+                <div className="relative w-full max-w-xs space-y-2">
+                  {STEPS.map((s, i) => (
+                    <div key={s} className={`flex items-center gap-3 text-sm ${i < stepIdx ? "text-zinc-400" : i === stepIdx ? "text-white" : "text-zinc-600"}`}>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${i < stepIdx ? "bg-emerald-500/80" : i === stepIdx ? "animate-pulse bg-violet-500" : "bg-white/10"}`}>{i < stepIdx ? "✓" : i + 1}</span>
+                      {i === stepIdx ? v.stage : s}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          {src && (
+            <a href={src} download={`${(v.caption || "video").replace(/[^\w-]+/g, "-")}.mp4`} className="btn mt-3 w-full">
+              ↓ Download MP4
+            </a>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
+            <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
+            {v.scriptBy && <div className="mt-1 text-xs text-zinc-500">Directed by {v.scriptBy}</div>}
+          </div>
+          <div className="card">
+            <div className="label">Brief</div>
+            <p className="text-sm text-zinc-300">{brief.hook}</p>
+            {brief.message && <p className="mt-2 text-sm text-zinc-400">{brief.message}</p>}
+            {brief.productUrl && <a href={brief.productUrl} target="_blank" className="mt-2 inline-block truncate text-xs text-violet-300">{brief.productUrl}</a>}
+          </div>
+          {shots.length > 0 && (
+            <div className="card">
+              <div className="label">Shots ({shots.length})</div>
+              <ol className="divide-y divide-white/5">
+                {shots.map((s, i) => (
+                  <li key={i} className="flex gap-4 py-3">
+                    <span className="w-6 shrink-0 text-xs text-zinc-500">{String(i + 1).padStart(2, "0")}</span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium">
+                        {s.caption.top} <span className="text-amber-300">{s.caption.punch}</span>
+                      </div>
+                      <div className="text-xs text-zinc-500">{s.vo}</div>
+                    </div>
+                    <span className="ml-auto shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">{s.scene.kind === "body" ? `inside: ${s.scene.organ}` : s.scene.kind === "product-hero" ? "product" : s.scene.set}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
