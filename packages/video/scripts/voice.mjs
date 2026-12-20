@@ -66,7 +66,29 @@ function toWords(a) {
  * sounds robotic. Very long scripts are voiced in a few chunks with previous/next-text context.
  */
 const MAX_CHARS = 4500;
-const texts = script.shots.map((s) => s.vo.trim());
+
+/**
+ * Pronunciation layer: what is SENT to the voice can differ from what is SHOWN in captions.
+ * ElevenLabs reads "ॐ" as "ए ऊं" and swallows the nasal in seed mantras (श्रीं -> श्री);
+ * respelled with a halant they come out right ("ओम् ह्रीम् श्रीम्"). A shot can also carry its own
+ * \`say\` text, edited by the user on the storyboard.
+ */
+const SPEAK = {
+  "ॐ": "ओम्", "ओं": "ओम्", "ओ३म्": "ओम्",
+  "श्रीं": "श्रीम्", "ह्रीं": "ह्रीम्", "क्लीं": "क्लीम्", "ऐं": "ऐम्", "क्रीं": "क्रीम्", "स्त्रीं": "स्त्रीम्",
+  "हूं": "हूम्", "हुं": "हुम्", "हुम": "हुम्", "गं": "गम्", "दुं": "दुम्", "ग्लौं": "ग्लौम्", "हौं": "हौम्", "क्ष्रौं": "क्ष्रौम्",
+  "भ्रां": "भ्राम्", "भ्रीं": "भ्रीम्", "भ्रौं": "भ्रौम्", "प्रां": "प्राम्", "प्रीं": "प्रीम्", "प्रौं": "प्रौम्", "बुं": "बुम्", "रां": "राम्", "रीं": "रीम्",
+};
+const speakable = (t) =>
+  t
+    .split(/(\s+)/)
+    .map((tok) => {
+      const m = tok.match(/^(["“'(]*)(.*?)([,।.!?;:"”')]*)$/u);
+      if (!m) return tok;
+      return m[1] + (SPEAK[m[2]] ?? m[2]) + m[3];
+    })
+    .join("");
+const texts = script.shots.map((s) => speakable((s.say || s.vo).trim()));
 const chunks = [];
 {
   let cur = [];
@@ -128,12 +150,71 @@ if (voiceOff) {
     offset += al.character_end_times_seconds.at(-1) ?? 0;
   }
   total = offset;
+  const raw = join(dir, "voice-raw.mp3");
   if (parts.length === 1) {
-    writeFileSync(join(dir, "voice.mp3"), readFileSync(parts[0]));
+    writeFileSync(raw, readFileSync(parts[0]));
   } else {
     writeFileSync(join(dir, "voice-list.txt"), parts.map((f) => `file '${f}'`).join("\n"));
-    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", join(dir, "voice-list.txt"), "-c", "copy", join(dir, "voice.mp3")]);
+    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", join(dir, "voice-list.txt"), "-c", "copy", raw]);
     if (r.status !== 0) throw new Error(`ffmpeg concat failed: ${r.stderr}`);
+  }
+  /**
+   * Tighten the breathing: narrators (devotional ones especially) leave 0.6-1.4 s of silence at
+   * every comma, which reads as dead air in a reel. Every gap between words is cut down to a
+   * natural breath (0.18 s inside a sentence, 0.32 s after a full stop), and all timings shift.
+   */
+  // real silences from the audio itself (the voice's word timings stretch into the pauses)
+  const sd = spawnSync("ffmpeg", ["-hide_banner", "-i", raw, "-af", "silencedetect=noise=-38dB:d=0.22", "-f", "null", "-"], { encoding: "utf8" });
+  const silences = [];
+  let s0 = null;
+  for (const line of (sd.stderr || "").split("\n")) {
+    const a = line.match(/silence_start: ([\d.]+)/);
+    const b = line.match(/silence_end: ([\d.]+)/);
+    if (a) s0 = Number(a[1]);
+    if (b && s0 !== null) {
+      silences.push([s0, Number(b[1])]);
+      s0 = null;
+    }
+  }
+  const cuts = [];
+  for (const [a0, a1] of silences) {
+    if (a0 < 0.05 || a1 > total - 0.05) continue;
+    // a breath after a full stop stays a little longer than one inside a sentence
+    const before = allWords.filter((w) => w.start < a0).at(-1);
+    const keep = before && /[।.!?]$/.test(before.text) ? 0.34 : 0.2;
+    if (a1 - a0 > keep + 0.06) cuts.push([a0 + keep / 2, a1 - keep / 2]);
+  }
+  const lead = silences[0] && silences[0][0] < 0.05 ? silences[0][1] : 0;
+  if (lead > 0.15) cuts.unshift([0.03, lead - 0.05]);
+  if (cuts.length) {
+    const keepSegs = [];
+    let cur = 0;
+    for (const [c0, c1] of cuts) {
+      keepSegs.push([cur, c0]);
+      cur = c1;
+    }
+    keepSegs.push([cur, total + 1]);
+    const filt = keepSegs.map(([x0, x1], i) => `[0:a]atrim=${x0.toFixed(3)}:${x1.toFixed(3)},asetpts=PTS-STARTPTS[s${i}]`).join(";") + `;${keepSegs.map((_, i) => `[s${i}]`).join("")}concat=n=${keepSegs.length}:v=0:a=1[out]`;
+    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", raw, "-filter_complex", filt, "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "160k", join(dir, "voice.mp3")]);
+    if (r.status !== 0) throw new Error(`ffmpeg pause trim failed: ${r.stderr}`);
+    const shift = (t) => {
+      let removed = 0;
+      for (const [c0, c1] of cuts) {
+        if (t >= c1) removed += c1 - c0;
+        else if (t > c0) removed += t - c0;
+      }
+      return t - removed;
+    };
+    for (const w of allWords) {
+      w.start = shift(w.start);
+      w.end = shift(w.end);
+    }
+    for (let i = 0; i < starts.length; i++) starts[i] = shift(starts[i]);
+    const before = total;
+    total = shift(total);
+    console.log(`pauses: removed ${(before - total).toFixed(1)} s of silence in ${cuts.length} gaps`);
+  } else {
+    writeFileSync(join(dir, "voice.mp3"), readFileSync(raw));
   }
   audio = `reels/${id}/voice.mp3`;
 }

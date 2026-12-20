@@ -1,0 +1,20 @@
+{
+  "id": "lakshmi-test", "format": "toon", "style": "bhakti", "aspect": "9:16", "title": "शुक्रवार का लक्ष्मी उपाय", "voiceId": "uuyFQegRan8rpIQCGu9K", "language": "hindi",
+  "voiceSettings": { "stability": 0.5, "style": 0.25, "speed": 1.1 }, "music": "music/devotional.mp3", "cast": [],
+  "shots": [
+    { "vo": "शुक्रवार की शाम, घर के द्वार पर एक दीपक,", "caption": { "top": "", "punch": "दीपक" }, "scene": { "kind": "devotional", "backdrop": "house-front", "devotee": "none", "deity": "none", "action": "place-diya", "camera": "push" } },
+    { "vo": "और माँ लक्ष्मी खुद आपके घर चली आती हैं।", "caption": { "top": "", "punch": "लक्ष्मी" }, "scene": { "kind": "devotional", "backdrop": "house-front", "devotee": "none", "deity": "lakshmi", "action": "deity-enter", "camera": "pull" } },
+    { "vo": "जी हाँ, मान्यता है, माँ लक्ष्मी साफ़ घर में ही वास करती हैं।", "caption": { "top": "", "punch": "साफ़" }, "scene": { "kind": "devotional", "backdrop": "house-front-day", "devotee": "none", "deity": "none", "action": "sweep", "camera": "drift" } },
+    { "vo": "पर उपाय जानने से पहले ये reel save कर लीजिए,", "caption": { "top": "", "punch": "save" }, "scene": { "kind": "devotional", "backdrop": "sky", "devotee": "none", "deity": "none", "scroll": "hand", "camera": "push" } },
+    { "vo": "और comment में लिखिए, जय माँ लक्ष्मी।", "caption": { "top": "", "punch": "लक्ष्मी" }, "scene": { "kind": "devotional", "backdrop": "sky", "devotee": "none", "deity": "none", "scroll": "fly", "camera": "drift" } },
+    { "vo": "सुबह स्नान करके,", "caption": { "top": "", "punch": "स्नान" }, "scene": { "kind": "devotional", "backdrop": "river-ghat", "devotee": "none", "deity": "none", "action": "bathe", "camera": "rise" } },
+    { "vo": "घी का दीपक जलाइए,", "caption": { "top": "", "punch": "दीपक" }, "scene": { "kind": "devotional", "backdrop": "shrine", "devotee": "none", "deity": "none", "action": "light-diya", "camera": "close" } },
+    { "vo": "और माँ को खीर का भोग लगाइए।", "caption": { "top": "", "punch": "भोग" }, "scene": { "kind": "devotional", "backdrop": "shrine", "devotee": "none", "deity": "lakshmi", "deityAt": "arch", "action": "offer-bhog", "camera": "push" } },
+    { "vo": "फिर बोलिए, ॐ श्रीं महालक्ष्म्यै नमः,", "caption": { "top": "", "punch": "श्रीं" }, "scene": { "kind": "devotional", "backdrop": "shrine", "devotee": "pray-close", "deity": "lakshmi", "deityAt": "bubble", "camera": "drift" } },
+    { "vo": "एक सौ आठ बार।", "caption": { "top": "", "punch": "आठ" }, "scene": { "kind": "devotional", "backdrop": "shrine", "devotee": "none", "deity": "none", "action": "chant-mala", "camera": "close" } },
+    { "vo": "शाम को मुख्य द्वार पर फिर दीपक जलाइए।", "caption": { "top": "", "punch": "द्वार" }, "scene": { "kind": "devotional", "backdrop": "house-front", "devotee": "none", "deity": "none", "action": "place-diya", "camera": "pull" } },
+    { "vo": "मान्यता है, घर में बरकत बनी रहती है।", "caption": { "top": "", "punch": "बरकत" }, "scene": { "kind": "devotional", "backdrop": "shrine", "devotee": "none", "deity": "none", "action": "coins", "light": "sun", "camera": "push" } },
+    { "vo": "जिसे ये उपाय नहीं पता, उसे ज़रूर भेजिए।", "caption": { "top": "", "punch": "भेजिए" }, "scene": { "kind": "devotional", "backdrop": "village-night", "devotee": "none", "deity": "none", "scroll": "two-hands", "camera": "drift" } },
+    { "vo": "Comment में लिखिए, जय माँ लक्ष्मी।", "caption": { "top": "", "punch": "लक्ष्मी।" }, "scene": { "kind": "devotional", "backdrop": "moon-cloud", "devotee": "none", "deity": "lakshmi", "deityAt": "moon", "props": ["flowers"], "camera": "pull" } }
+  ]
+}

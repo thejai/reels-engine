@@ -74,7 +74,7 @@ async function loadKeys(): Promise<Keys> {
 async function claim() {
   const r = await pool.query(
     `update videos set render_status = 'voicing', stage = 'Starting', progress = 0.02, updated_at = now()
-     where id = (select id from videos where render_status = 'pending' order by created_at for update skip locked limit 1)
+     where id = (select id from videos where render_status in ('pending', 'approved') order by created_at for update skip locked limit 1)
      returning id`,
   );
   return (r.rows[0]?.id as string | undefined) ?? null;
@@ -307,30 +307,49 @@ async function runToon(videoId: string) {
   const keys = await loadKeys();
   await set(videoId, { reelId, stage: "Reading the brief", progress: 0.04 });
 
-  let product: ProductBrief | null = null;
-  let hasPhoto = false;
-  if (brief.productUrl) {
-    await stage("Reading product page", 0.06);
-    ({ brief: product, hasPhoto } = await productFor(brief.productUrl, keys, brief.hook, dir, (s) => void stage(s, 0.1)));
+  // phase 2: an approved storyboard skips research/directing and renders exactly what the user approved
+  const approvedScript = (video.brief as { approved?: boolean } | null)?.approved ? (video.script as { shots?: unknown[] } | null) : null;
+  let style: ReturnType<typeof resolveStyle>;
+  let script: ReturnType<typeof planToToonScript>;
+  if (approvedScript?.shots?.length) {
+    script = approvedScript as ReturnType<typeof planToToonScript>;
+    style = script.style;
+    script.id = reelId;
+    await stage("Storyboard approved", 0.3);
+  } else {
+    let product: ProductBrief | null = null;
+    let hasPhoto = false;
+    if (brief.productUrl) {
+      await stage("Reading product page", 0.06);
+      ({ brief: product, hasPhoto } = await productFor(brief.productUrl, keys, brief.hook, dir, (s) => void stage(s, 0.1)));
+    }
+    let topic: TopicBrief | null = null;
+    if (!product) {
+      // not a product: research the topic itself (a place, a city, history, science...) so the video shows the real thing
+      await stage("Researching the topic", 0.06);
+      topic = await researchTopic(brief.hook, [brief.message, brief.audience].filter(Boolean).join(". "), keys);
+      if (topic) await set(videoId, { brief: { ...brief, research: topic } as never });
+    }
+    await stage("Directing the shots", 0.16);
+    const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
+    const plan = await directToon({ brief, product, topic, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
+    style = resolveStyle(brief, plan.format);
+    // devotional reels default to a calm devotional narrator (Viraj); others to the reel voices
+    const voiceId = brief.voiceId || (plan.format === "devotional" ? "uuyFQegRan8rpIQCGu9K" : brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW");
+    const aspect = PLATFORM[brief.platform].aspect;
+    script = planToToonScript(plan, { id: reelId, style, aspect, format: plan.format, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
+    if (brief.cta && plan.format !== "devotional") script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
+    const nextBrief = { ...brief, format: plan.format, style, ...(topic ? { research: topic } : {}) };
+    if (brief.review) {
+      // phase 1 ends here: the user reads/edits the script and the scene for every line, then approves
+      await set(videoId, { script, scriptBy: plan.by, brief: nextBrief as never, caption: plan.title, commentKeyword: script.keyword ?? null, renderStatus: "storyboard", stage: "Storyboard ready: review and approve", progress: 0.3 });
+      log(`${videoId.slice(0, 8)} storyboard ready`);
+      return;
+    }
+    await set(videoId, { script, scriptBy: plan.by, brief: nextBrief as never, caption: plan.title, commentKeyword: script.keyword ?? null });
   }
-  let topic: TopicBrief | null = null;
-  if (!product) {
-    // not a product: research the topic itself (a place, a city, history, science...) so the video shows the real thing
-    await stage("Researching the topic", 0.06);
-    topic = await researchTopic(brief.hook, [brief.message, brief.audience].filter(Boolean).join(". "), keys);
-    if (topic) await set(videoId, { brief: { ...brief, research: topic } as never });
-  }
-  await stage("Directing the shots", 0.16);
-  const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
-  const plan = await directToon({ brief, product, topic, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
-  const style = resolveStyle(brief, plan.format);
-  // devotional reels default to a calm devotional narrator (Viraj); others to the reel voices
-  const voiceId = brief.voiceId || (plan.format === "devotional" ? "uuyFQegRan8rpIQCGu9K" : brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW");
-  const aspect = PLATFORM[brief.platform].aspect;
-  const script = planToToonScript(plan, { id: reelId, style, aspect, format: plan.format, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
-  if (brief.cta && plan.format !== "devotional") script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
   writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));
-  await set(videoId, { script, scriptBy: plan.by, brief: { ...brief, format: plan.format, style, ...(topic ? { research: topic } : {}) } as never, caption: plan.title, commentKeyword: script.keyword, stage: "Recording voiceover", progress: 0.34 });
+  await set(videoId, { stage: "Recording voiceover", progress: 0.34 });
 
   const el = keys.elevenlabs?.key;
   const v = spawnSync("node", ["scripts/voice.mjs", reelId], {

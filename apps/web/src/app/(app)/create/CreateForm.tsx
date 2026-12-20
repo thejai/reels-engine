@@ -266,6 +266,13 @@ export function CreateForm({ action, voices }: { action: (fd: FormData) => Promi
               <dt className="text-zinc-500">Language</dt>
               <dd className="text-right">{LANGS.find(([id]) => id === language)?.[1]}</dd>
             </dl>
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-white/10 p-3 text-sm">
+              <input type="checkbox" name="review" defaultChecked className="mt-1 accent-violet-500" />
+              <span>
+                <b>Show me the storyboard first</b>
+                <span className="block text-xs text-zinc-500">Script line by line with the scene for each line. Edit, then approve to render.</span>
+              </span>
+            </label>
             <Submit disabled={hook.trim().length < 8} />
             <p className="text-center text-xs text-zinc-500">Research, script, voice, animation and captions. Usually ready in about 2 minutes.</p>
           </div>

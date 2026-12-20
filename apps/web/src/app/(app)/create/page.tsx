@@ -20,6 +20,7 @@ async function createVideo(fd: FormData) {
     style: String(fd.get("style") ?? "auto"),
     format: String(fd.get("format") ?? "auto"),
     voiceId: String(fd.get("voiceId") ?? ""),
+    review: fd.get("review") === "on",
   };
   const [plan] = await db
     .insert(t.contentPlan)

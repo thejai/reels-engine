@@ -8,10 +8,11 @@
  */
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { seeded } from "../lib/random";
+import { ActionLayer, type BhaktiAction, HouseFront, RiverGhat } from "./devotional-actions";
 
 export const DEITIES = ["hanuman", "shiva", "krishna", "ram", "ganesha", "lakshmi", "durga", "sai", "none"] as const;
 export type DeityId = (typeof DEITIES)[number];
-export const BHAKTI_BACKDROPS = ["village-night", "shrine", "sunrise", "moon-cloud", "temple-night", "sky"] as const;
+export const BHAKTI_BACKDROPS = ["village-night", "shrine", "sunrise", "moon-cloud", "temple-night", "sky", "house-front", "house-front-day", "river-ghat"] as const;
 export type BhaktiBackdrop = (typeof BHAKTI_BACKDROPS)[number];
 export const DEVOTEE_ACTIONS = ["none", "sleep", "kneel", "meditate", "pray-close", "wash", "offer", "walk"] as const;
 export type DevoteeAction = (typeof DEVOTEE_ACTIONS)[number];
@@ -32,6 +33,10 @@ export type DevotionalScene = {
   props?: ("diya" | "kalash" | "lota" | "mala" | "bell" | "lotus" | "murtis" | "flowers" | "shivling" | "jal" | "tulsi" | "shankh")[];
   /** sun or moon in the arch / sky */
   light?: "moon" | "sun";
+  /** what HAPPENS during the shot (a diya placed and lit, a mala counting to 108, the deity entering...) */
+  action?: BhaktiAction;
+  /** camera move; consecutive shots should alternate so the frame never feels still */
+  camera?: "push" | "pull" | "drift" | "close" | "rise";
 };
 
 const C = {
@@ -140,6 +145,8 @@ const Defs: React.FC = () => (
 // ------------------------------------------------------------------ backdrops
 const Backdrop: React.FC<{ b: BhaktiBackdrop; W: number; H: number; frame: number; light: "moon" | "sun" }> = ({ b, W, H, frame, light }) => {
   const gy = H * 0.78;
+  if (b === "house-front" || b === "house-front-day") return <HouseFront W={W} H={H} frame={frame} night={b === "house-front"} />;
+  if (b === "river-ghat") return <RiverGhat W={W} H={H} frame={frame} />;
   if (b === "sunrise") {
     return (
       <g>
@@ -496,10 +503,15 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
   const u = Math.min(W / 1080, H / 1920) * (W > H ? 1.4 : 1);
   const gy = H * 0.78;
   const t = frame / d;
-  const zoom = interpolate(t, [0, 1], [1.0, 1.06]);
+  // camera: every shot moves, and moves differently from its neighbour
+  const cam = sc.camera ?? "push";
+  const ease = (x: number) => 1 - Math.pow(1 - x, 2);
+  const zoom = cam === "push" ? 1 + 0.16 * ease(t) : cam === "pull" ? 1.2 - 0.18 * ease(t) : cam === "close" ? 1.34 + 0.08 * t : cam === "rise" ? 1.12 : 1.1;
+  const camX = cam === "drift" ? interpolate(t, [0, 1], [-W * 0.04, W * 0.04]) : 0;
+  const camY = cam === "rise" ? interpolate(ease(t), [0, 1], [H * 0.05, -H * 0.03]) : cam === "close" ? -H * 0.1 : 0;
   const pop = spring({ frame: frame - 8, fps, config: { damping: 13 } });
   const light = sc.light ?? (sc.backdrop === "sunrise" ? "sun" : "moon");
-  const deity = sc.deity !== "none" ? sc.deity : null;
+  const deity = sc.deity !== "none" && sc.action !== "deity-enter" ? sc.deity : null;
   const at = sc.deityAt ?? "cloud";
   const devX = sc.backdrop === "shrine" ? W * 0.3 : at === "cloud" || at === "beside" ? W * 0.3 : W * 0.24;
   const props = sc.props ?? [];
@@ -509,7 +521,7 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       <Defs />
-      <g transform={`translate(${W / 2} ${H / 2}) scale(${zoom}) translate(${-W / 2} ${-H / 2})`}>
+      <g transform={`translate(${W / 2 + camX} ${H / 2 + camY}) scale(${zoom}) translate(${-W / 2} ${-H / 2})`}>
         <Backdrop b={sc.backdrop} W={W} H={H} frame={frame} light={light} />
         {/* murtis / diya inside the shrine arch */}
         {sc.backdrop === "shrine" && props.includes("murtis") && <Murtis x={W * 0.62} y={H * 0.62} s={u * 0.9} />}
@@ -541,8 +553,8 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
           </g>
         )}
 
-        {/* devotee */}
-        {sc.devotee === "sleep" ? (
+        {/* devotee (actions with their own figure replace it) */}
+        {sc.action && ["place-diya", "offer-bhog", "sweep", "bathe", "arghya"].includes(sc.action) ? null : sc.devotee === "sleep" ? (
           <Devotee action="sleep" look={sc.devoteeLook ?? "male"} x={W * 0.32} y={gy} s={u * 0.95} frame={frame} />
         ) : sc.devotee === "pray-close" ? (
           <Devotee action="pray-close" look={sc.devoteeLook ?? "male"} x={W * 0.3} y={H * 1.02} s={u} frame={frame} />
@@ -639,6 +651,8 @@ export const DevotionalShot: React.FC<{ sc: DevotionalScene; W: number; H: numbe
             return <circle key={i} cx={seeded(i + 20) * W + Math.sin(frame / 10 + i) * 20} cy={fy} r={10 * u} fill={i % 2 ? "#F2A93B" : "#E2483A"} opacity={0.85} />;
           })}
 
+        {sc.action && sc.action !== "none" && <ActionLayer action={sc.action} deity={sc.deity} W={W} H={H} frame={frame} u={u} />}
+
         {/* the "save this reel" scroll */}
         {scrollMode === "hand" && (
           <g>
@@ -708,8 +722,9 @@ export const BhaktiBorder: React.FC<{ W: number; H: number }> = ({ W, H }) => {
 export const BhaktiCaption: React.FC<{ vo: string; emphasis: string; words: { text: string; start: number }[]; W: number; H: number }> = ({ vo, emphasis, words, W, H }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const toks = (words.length ? words.map((w) => w.text) : vo.split(/\s+/)).filter(Boolean);
-  const times = words.length ? words.map((w) => w.start) : toks.map((_, i) => i * 0.38);
+  // show what was WRITTEN (ॐ श्रीं), timed by what was SPOKEN (ओम् श्रीम्)
+  const toks = vo.split(/\s+/).filter(Boolean);
+  const times = toks.map((_, i) => (words.length ? (words[Math.min(words.length - 1, Math.floor((i * words.length) / toks.length))]?.start ?? 0) : i * 0.38));
   // break into phrases at punctuation or every ~6 words
   const phrases: number[][] = [];
   let cur: number[] = [];

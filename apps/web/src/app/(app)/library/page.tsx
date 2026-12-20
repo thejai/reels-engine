@@ -4,7 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { LiveRefresh } from "./LiveRefresh";
 
-const ACTIVE = ["pending", "voicing", "rendering"];
+const ACTIVE = ["pending", "approved", "voicing", "rendering"];
 
 export default async function Library() {
   const rows = await db.select({ v: t.videos, p: t.contentPlan }).from(t.videos).leftJoin(t.contentPlan, eq(t.contentPlan.id, t.videos.planId)).orderBy(desc(t.videos.createdAt)).limit(60);
@@ -47,6 +47,7 @@ export default async function Library() {
                       </div>
                     </div>
                   )}
+                  {v.renderStatus === "storyboard" && <div className="absolute inset-0 flex items-center justify-center bg-amber-950/50 text-sm font-semibold text-amber-200">✎ Storyboard ready: review</div>}
                   {v.renderStatus === "failed" && <div className="absolute inset-0 flex items-center justify-center bg-red-950/60 text-sm font-semibold text-red-200">Failed</div>}
                   {v.renderStatus === "done" && <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-xl text-black">▶</div></div>}
                   {v.durationS ? <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px]">{Math.round(v.durationS)}s</div> : null}

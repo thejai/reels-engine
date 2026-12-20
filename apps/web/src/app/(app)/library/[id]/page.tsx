@@ -4,9 +4,11 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../LiveRefresh";
+import { reopenStoryboard, type StoryShot } from "./actions";
+import { Storyboard } from "./Storyboard";
 
-const ACTIVE = ["pending", "voicing", "rendering"];
-const STEPS = ["Reading the brief", "Researching the topic", "Directing the shots", "Recording voiceover", "Animating", "Rendering"];
+const ACTIVE = ["pending", "approved", "voicing", "rendering"];
+const STEPS = ["Reading the brief", "Researching the topic", "Directing the shots", "Storyboard approved", "Recording voiceover", "Animating", "Rendering"];
 
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,6 +24,20 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
   const shots = ((v.script as { shots?: { vo: string; caption: { top: string; punch: string }; scene: { kind: string; set?: string; organ?: string } }[] } | null)?.shots ?? []).filter((s) => s.vo);
   const landscape = plat?.aspect === "16:9";
   const stepIdx = Math.max(0, STEPS.findIndex((s) => (v.stage ?? "").startsWith(s.split(" ")[0]!)));
+
+  if (v.renderStatus === "storyboard") {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <Link href="/library" className="muted mb-4 inline-block hover:text-white">← Library</Link>
+        <div className="mb-4">
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{fmt ? `${fmt.name} · ` : ""}{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
+          <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
+          {v.scriptBy && <div className="mt-1 text-xs text-zinc-500">Written by {v.scriptBy}</div>}
+        </div>
+        <Storyboard id={v.id} format={brief.format ?? ""} initial={((v.script as { shots?: StoryShot[] } | null)?.shots ?? []) as StoryShot[]} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -66,6 +82,11 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
           </div>
+          {src && shots.length > 0 && (
+            <form action={reopenStoryboard.bind(null, v.id)}>
+              <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm">✎ Edit storyboard & re-render</button>
+            </form>
+          )}
           {src && (
             <a href={src} download={`${(v.caption || "video").replace(/[^\w-]+/g, "-")}.mp4`} className="btn mt-3 w-full">
               ↓ Download MP4

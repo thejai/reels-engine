@@ -20,6 +20,8 @@ export const BriefSchema2 = z.object({
   lengthSec: z.number().default(30),
   format: z.enum(FORMAT_IDS).default("auto"),
   voiceId: z.string().default("").describe("ElevenLabs voice; empty = default for the language"),
+  review: z.boolean().default(false).describe("stop after the storyboard so the user can edit and approve"),
+  approved: z.boolean().default(false),
   style: z.enum([...STYLE_IDS, "auto"]).default("auto"),
 });
 export type VideoBrief = z.infer<typeof BriefSchema2>;
@@ -53,7 +55,7 @@ export const FORMAT_GRAMMAR: Record<VideoFormatId, { name: string; defaultStyle:
   devotional: {
     name: "Spiritual / Bhakti",
     defaultStyle: "bhakti",
-    mix: `Devotional reel (reverse-engineered from a viral Hanuman-ji vidhi reel). EVERY shot is kind "devotional". Calm, reverent, 4-7 s per shot, one or two sentences each.
+    mix: `Devotional reel (reverse-engineered from a viral Hanuman-ji vidhi reel). EVERY shot is kind "devotional". Calm and reverent voice, but the PICTURE changes every phrase: each shot is ONE phrase of 3-9 words (about 1.5-3 s). Never two consecutive shots with the same backdrop + action + camera.
 SCRIPT BEATS (in this order):
 1. Hook: the secret practice and its promised result in one breath, e.g. "एक ऐसी विद्या है, जिसे रात को जप कर सो जाइए, और सुबह होने से पहले हनुमान जी सपने में आकर आपके प्रश्न का उत्तर दे जाते हैं।"
 2. Affirm as belief: "जी हाँ, मान्यता है..."
@@ -63,7 +65,18 @@ SCRIPT BEATS (in this order):
 6. One rule or caution ("सपने में जो भी संकेत मिले, वो किसी को भी नहीं बताना है।").
 7. Share + comment: "<कथा / उपाय> की ये बात जिसे नहीं पता, उसे ज़रूर भेजिए। Comment में लिखिए, <जय ...>।"
 LANGUAGE: pure, simple Hindi in Devanagari (only "reel", "save", "comment" in Latin). Never invent a mantra: if the research has no authentic text, use the deity's well-known naam-jap instead.
-VISUAL GRAMMAR (devotional fields): dreams/night practice -> backdrop village-night + devotee sleep + deity in bubble; the deity's presence -> deity on cloud (attendant for "दूत"); "save this reel" -> scroll hand, "खो जाएगी" -> scroll fly; preparation/ध्यान/mantra -> backdrop shrine with devotee wash / kneel / meditate (props murtis while the mantra is recited, deity in bubble while meditating on Him); asking -> devotee pray-close with diya; sleeping after -> shrine + sleep; result/morning -> backdrop sunrise, deity on cloud, devotee kneel; caution -> shrine with light sun; share -> scroll two-hands; final comment -> moon-cloud with deity at moon and flowers. Topic objects: Shiv topics show the shivling (with jal while water is offered), Tulsi topics the tulsi pot, aarti the bell + diya, puja the kalash. caption.punch = the ONE key word of that line (shown in saffron).
+SHOW THE ACTION THE WORDS DESCRIBE (most important). Use the "action" field whenever the line describes doing something:
+- placing / lighting a diya at the door or outside -> backdrop house-front (evening) + action place-diya
+- lighting a diya / jyot inside -> action light-diya (close-up), camera close
+- bhog / prasad / kheer / naivedya -> action offer-bhog (with the deity in the arch)
+- mantra N times / jap / mala -> line with the mantra: devotee pray-close (deity in bubble); "108 बार" -> action chant-mala (counter)
+- cleaning the house / jhadu -> backdrop house-front-day + action sweep
+- bath / snan -> backdrop river-ghat + action bathe;  water to the sun / arghya -> river-ghat + action arghya
+- aarti -> action aarti;  bell -> action ring-bell;  kalava / mauli -> action tie-kalava
+- the deity coming home / blessing the house -> backdrop house-front + action deity-enter (Lakshmi leaves golden footprints + coins)
+- wealth / barkat / prosperity -> action coins
+camera: alternate push / pull / drift / rise / close between consecutive shots.
+VISUAL GRAMMAR (other devotional fields): dreams/night practice -> backdrop village-night + devotee sleep + deity in bubble; the deity's presence -> deity on cloud (attendant for "दूत"); "save this reel" -> scroll hand, "खो जाएगी" -> scroll fly; preparation/ध्यान/mantra -> backdrop shrine with devotee wash / kneel / meditate (props murtis while the mantra is recited, deity in bubble while meditating on Him); asking -> devotee pray-close with diya; sleeping after -> shrine + sleep; result/morning -> backdrop sunrise, deity on cloud, devotee kneel; caution -> shrine with light sun; share -> scroll two-hands; final comment -> moon-cloud with deity at moon and flowers. Topic objects: Shiv topics show the shivling (with jal while water is offered), Tulsi topics the tulsi pot, aarti the bell + diya, puja the kalash. caption.punch = the ONE key word of that line (shown in saffron).
 SAFETY: always "मान्यता है"; no promises about health, money or cures; no fear; deeply respectful.`,
   },
   kinetic: {
@@ -147,7 +160,9 @@ const Scene = z.object({
   accent: z.number().default(-1),
   number: z.object({ value: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label: z.string().default("") }).nullable().default(null),
   // devotional
-  backdrop: z.enum(["village-night", "shrine", "sunrise", "moon-cloud", "temple-night", "sky"]).default("village-night"),
+  backdrop: z.enum(["village-night", "shrine", "sunrise", "moon-cloud", "temple-night", "sky", "house-front", "house-front-day", "river-ghat"]).default("village-night"),
+  action: z.enum(["none", "place-diya", "light-diya", "offer-bhog", "chant-mala", "sweep", "bathe", "aarti", "arghya", "deity-enter", "coins", "ring-bell", "tie-kalava"]).default("none").describe("devotional: what happens during the shot"),
+  camera2: z.enum(["push", "pull", "drift", "close", "rise"]).default("push").describe("devotional camera move"),
   devotee: z.enum(["none", "sleep", "kneel", "meditate", "pray-close", "wash", "offer", "walk"]).default("none"),
   devoteeLook: z.enum(["male", "female", "elder"]).default("male"),
   deity: z.enum(["hanuman", "shiva", "krishna", "ram", "ganesha", "lakshmi", "durga", "sai", "none"]).default("none"),
@@ -172,6 +187,7 @@ export const ToonPlanSchema = z.object({
   shots: z.array(
     z.object({
       vo: z.string(),
+      visual: z.string().default("").describe("one plain sentence: what the viewer SEES in this shot (for the storyboard), e.g. 'A woman places a lit ghee diya on the threshold of her house at dusk'"),
       caption: z.object({ top: z.string(), punch: z.string() }),
       scene: Scene,
       sfx: z.enum(["whoosh", "pop", "ding", "boom", "tick", "fizz", "none"]).default("whoosh"),
@@ -201,6 +217,7 @@ SCRIPT (this matters most; write the narration first, then cut it into shots):
 7. A share CTA that names a person: "Send this to the friend whose leg never stops." / "जिस घर में sugar की गोली है, वहाँ ये reel भेजो।"
 Voice: talk like a friend telling a gripping story. Full, flowing sentences joined with but / so / and then / that's why / लेकिन / तो / इसीलिए. NEVER telegraphic fragments, labels or lists of nouns ("Hindu मान्यता: जन्म, मृत्यु, फिर जन्म" is wrong). Never read out years, citations or names that are hard to pronounce; say "a study of 500 people" instead of naming the journal. Numbers in words the narrator would say.
 Characters: one named protagonist (Papa, Dadi, Riya, Arjun) the viewer follows from start to end, in one main place.
+Mantras: write them correctly in Devanagari with the anusvara (ॐ ह्रीं श्रीं क्लीं ...), exactly as in the scripture; the voice layer handles pronunciation.
 Cutting: each shot.vo is the NEXT consecutive piece of the narration (a phrase or short sentence, 5-14 words); all shot.vo joined with spaces must equal the narration exactly. The picture of each shot shows literally what its words say.
 Craft: show, don't tell. If the subject is a place, the viewer must SEE that place: establishing shots, the map, its landmarks, its people and rituals. Every line of voice-over has a matching picture. Vary scene kinds and camera; never two identical shots in a row. Facts come only from the research; never invent numbers.
 Safety: respectful with religion, death and culture; for health only modest claims and a short disclaimer (max 110 chars); otherwise disclaimer can be empty.
@@ -224,7 +241,7 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   const g = FORMAT_GRAMMAR[format];
   const long = b.platform === "youtube" || b.lengthSec > 75;
   const devotional = format === "devotional";
-  const shotCount = Math.max(6, Math.min(long ? 70 : 24, Math.round(b.lengthSec / (devotional ? 5 : long ? 3.2 : 2.4))));
+  const shotCount = Math.max(6, Math.min(long ? 70 : 28, Math.round(b.lengthSec / (devotional ? 2.6 : long ? 3.2 : 2.4))));
   // spoken at ~1.15x: about 2.7 words/s in English, a little fewer in Hindi
   const words = Math.round(b.lengthSec * (devotional ? 2.5 : b.language === "english" ? 2.7 : 2.4));
   const lang = devotional
@@ -286,7 +303,7 @@ function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
     case "kinetic":
       return { kind: "kinetic", lines: (sc.lines.length ? sc.lines : [sc.title || sc.headline || "…"]).slice(0, 4), accent: sc.accent >= 0 ? sc.accent : undefined, number: sc.number ? { ...sc.number, prefix: sc.number.prefix || undefined, suffix: sc.number.suffix || undefined, label: sc.number.label || undefined } : undefined };
     case "devotional":
-      return { kind: "devotional", backdrop: sc.backdrop, devotee: sc.devotee, devoteeLook: sc.devoteeLook, deity: sc.deity, deityAt: sc.deityAt, attendant: sc.attendant, scroll: sc.scroll, props: sc.bhaktiProps, light: sc.light };
+      return { kind: "devotional", backdrop: sc.backdrop, devotee: sc.devotee, devoteeLook: sc.devoteeLook, deity: sc.deity, deityAt: sc.deityAt, attendant: sc.attendant, scroll: sc.scroll, props: sc.bhaktiProps, light: sc.light, action: sc.action, camera: sc.camera2 };
     case "collage":
       return { kind: "collage", set: sc.set, time: sc.time, headline: sc.headline || sc.title || sc.label || "", date: sc.date || undefined, quote: sc.quote || undefined, highlight: sc.highlightText || undefined };
     default:
@@ -319,6 +336,30 @@ export function planToToonScript(plan: ToonPlan, opts: { id: string; style: Styl
     keyword: devotional ? undefined : plan.keyword || undefined,
     disclaimer: plan.disclaimer || undefined,
     cast: plan.cast.map((c) => ({ ...c, look: { ...c.look, dupatta: c.look.dupatta || undefined } })),
-    shots: plan.shots.map((s) => ({ vo: s.vo, caption: s.caption, sfx: s.sfx, scene: toEngineScene(s.scene, !!opts.productImage) })),
+    shots: plan.shots.map((s) => ({ vo: s.vo, visual: s.visual, caption: s.caption, sfx: s.sfx, scene: toEngineScene(s.scene, !!opts.productImage) })),
   };
+}
+
+/** Storyboard edit: turn the user's plain-language description of a shot into engine scene fields. */
+export async function sceneFromDescription(input: { description: string; vo: string; format: string; keys: Keys }): Promise<Record<string, unknown>> {
+  const devotional = input.format === "devotional";
+  const prompt = [
+    `A video shot needs a new picture. Narration of the shot: "${input.vo}".`,
+    `What the user wants to SEE: "${input.description}".`,
+    devotional
+      ? `Pick kind "devotional" and fill: backdrop, action, devotee, devoteeLook, deity, deityAt, scroll, bhaktiProps, light, camera2. ${FORMAT_GRAMMAR.devotional.mix.split("SHOW THE ACTION")[1] ?? ""}`
+      : `Pick the best scene kind and fill only its fields. Kinds: ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")}; poses ${POSES.join(", ")}; props ${PROPS.join(", ")}.`,
+    "Return only the scene JSON object.",
+  ].join("\n");
+  const schema = portableSchema(z.toJSONSchema(Scene, { io: "input" }));
+  const errors: string[] = [];
+  for (const m of routeFor("auto", input.keys)) {
+    try {
+      const sc = Scene.parse(JSON.parse(await m.generateJson({ system: "You map a shot description to a fixed animation engine's scene fields. Use only listed values.", prompt, schema })));
+      return toEngineScene(sc, false);
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message.slice(0, 160) : String(e));
+    }
+  }
+  throw new Error(`Could not redraw the scene: ${errors.join(" | ") || "no script model connected"}`);
 }

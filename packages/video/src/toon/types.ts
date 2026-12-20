@@ -53,6 +53,10 @@ export type ToonScene =
 
 export type ToonShot = {
   vo: string;
+  /** what the viewer sees (storyboard text) */
+  visual?: string;
+  /** what the narrator SAYS, when it must differ from the caption (pronunciation fixes) */
+  say?: string;
   caption: { top: string; punch: string; punchWord?: number };
   scene: ToonScene;
   sfx?: "whoosh" | "pop" | "ding" | "boom" | "tick" | "fizz" | "none";
