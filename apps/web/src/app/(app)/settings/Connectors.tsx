@@ -10,6 +10,7 @@ const PROVIDERS = [
   { id: "openai", name: "OpenAI", hint: "platform.openai.com → API keys", model: "gpt-5" },
   { id: "gemini", name: "Google Gemini (scripts + AI images)", hint: "aistudio.google.com → Get API key", model: "gemini-3.8-flash" },
   { id: "openrouter", name: "OpenRouter (any model)", hint: "openrouter.ai → Keys", model: "anthropic/claude-opus-5-5" },
+  { id: "kie", name: "Kie.ai (AI images, recommended)", hint: "kie.ai → API key · Nano Banana 3", model: "nano-banana-3" },
   { id: "elevenlabs", name: "ElevenLabs (voice)", hint: "elevenlabs.io → Profile → API key", model: "" },
 ] as const;
 type Pid = (typeof PROVIDERS)[number]["id"];
@@ -73,7 +74,7 @@ export async function Connectors() {
               <input className="input" name="key" type="password" autoComplete="off" placeholder={row ? "•••••••• (saved, leave blank to keep)" : "paste key"} />
             </div>
             <div className="col-span-3">
-              {p.id !== "elevenlabs" && (
+              {p.id !== "elevenlabs" && p.id !== "kie" && (
                 <>
                   <label className="label">Model (optional)</label>
                   <input className="input" name="model" placeholder={p.model} defaultValue={row?.model ?? ""} />

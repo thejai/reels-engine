@@ -102,17 +102,24 @@ async function run(videoId: string) {
     if (cached) {
       productTitle = cached.title;
       brief = cached.brief as ProductBrief;
-      if (cached.imageData) productRef = { data: cached.imageData, mime: cached.imageMime ?? "image/png" };
+      if (cached.imageData) productRef = { data: cached.imageData, mime: cached.imageMime ?? "image/png", url: cached.imageUrl ?? undefined };
     } else {
       const facts = await readProduct(plan.productUrl);
       productTitle = facts.title;
       productRef = await downloadProductImage(facts);
+      if (productRef) productRef.url = facts.images[0];
       await progress("Researching the product", 0.08);
       brief = await researchProduct(facts, keys, idea);
       await db
         .insert(t.products)
-        .values({ url: plan.productUrl, title: facts.title, brief, imageData: productRef?.data ?? null, imageMime: productRef?.mime ?? null })
+        .values({ url: plan.productUrl, title: facts.title, brief, imageData: productRef?.data ?? null, imageMime: productRef?.mime ?? null, imageUrl: productRef?.url ?? null })
         .onConflictDoNothing();
+    }
+    // products cached before image URLs were stored: look the photo URL up once
+    if (productRef && !productRef.url) {
+      const facts = await readProduct(plan.productUrl).catch(() => null);
+      productRef.url = facts?.images[0];
+      if (productRef.url) await db.update(t.products).set({ imageUrl: productRef.url }).where(eq(t.products.url, plan.productUrl));
     }
     if (productRef) writeFileSync(join(dir, "product.png"), productRef.data);
   }
@@ -151,7 +158,7 @@ async function run(videoId: string) {
     if (vs.character && vs.shots.some((x) => x.visual.showsCharacter)) {
       await progress("Designing the character", 0.24);
       const c = await generateImage(keys, characterSheetPrompt(video.format, vs.character));
-      characterRef = { data: c.data, mime: c.mime };
+      characterRef = { data: c.data, mime: c.mime, url: c.url };
       writeFileSync(join(dir, "character.png"), c.data);
     }
     let done = 0;

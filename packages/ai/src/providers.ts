@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 export type ProviderId = "anthropic" | "gemini" | "openai" | "openrouter";
 export type ProviderChoice = ProviderId | "auto" | "template";
 export type GenerateArgs = { system: string; prompt: string; schema: Record<string, unknown> };
-export type Keys = Partial<Record<ProviderId | "elevenlabs", { key: string; model?: string | null }>>;
+export type Keys = Partial<Record<ProviderId | "elevenlabs" | "kie", { key: string; model?: string | null }>>;
 export interface ScriptModel {
   id: ProviderId;
   model: string;
@@ -138,7 +138,7 @@ export function getModel(id: ProviderId, key: string, model?: string | null): Sc
 /** Keys from env (local dev) merged under keys saved in the dashboard. */
 export function envKeys(): Keys {
   const k: Keys = {};
-  const add = (id: ProviderId | "elevenlabs", env: string) => {
+  const add = (id: ProviderId | "elevenlabs" | "kie", env: string) => {
     const v = process.env[env];
     if (v) k[id] = { key: v };
   };
@@ -147,6 +147,7 @@ export function envKeys(): Keys {
   add("openai", "OPENAI_API_KEY");
   add("openrouter", "OPENROUTER_API_KEY");
   add("elevenlabs", "ELEVENLABS_API_KEY");
+  add("kie", "KIE_API_KEY");
   return k;
 }
 

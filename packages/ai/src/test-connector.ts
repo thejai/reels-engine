@@ -2,8 +2,14 @@ import { generateImage } from "./images";
 import { getModel, type ProviderId } from "./providers";
 
 /** Cheapest possible live check that a key works. Returns null on success, else the error. */
-export async function testConnector(provider: ProviderId | "elevenlabs", key: string, model?: string | null, opts: { images?: boolean } = {}): Promise<string | null> {
+export async function testConnector(provider: ProviderId | "elevenlabs" | "kie", key: string, model?: string | null, opts: { images?: boolean } = {}): Promise<string | null> {
   try {
+    if (provider === "kie") {
+      // account credits endpoint: proves the key without spending credits
+      const r = await fetch("https://api.kie.ai/api/v1/chat/credit", { headers: { authorization: `Bearer ${key}` } });
+      const j = (await r.json().catch(() => ({}))) as { code?: number; msg?: string; data?: number };
+      return r.ok && j.code === 200 ? null : `Kie.ai ${r.status}/${j.code}: ${j.msg ?? "check the key"}`;
+    }
     if (provider === "elevenlabs") {
       const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key } });
       return r.ok ? null : `ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}`;

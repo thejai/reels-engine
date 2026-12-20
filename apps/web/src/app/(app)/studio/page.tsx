@@ -65,7 +65,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const connectors = await db.select({ provider: t.connectors.provider }).from(t.connectors).where(eq(t.connectors.enabled, true));
   const hasModel = connectors.some((c) => c.provider !== "elevenlabs") || ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"].some((k) => process.env[k]);
   const hasVoice = connectors.some((c) => c.provider === "elevenlabs") || !!process.env.ELEVENLABS_API_KEY;
-  const hasImages = connectors.some((c) => c.provider === "gemini" || c.provider === "openai");
+  const hasImages = connectors.some((c) => c.provider === "kie" || c.provider === "gemini" || c.provider === "openai");
   const vids = await db
     .select({ v: t.videos, p: t.contentPlan })
     .from(t.videos)
@@ -95,7 +95,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <div className="rounded-2xl border border-sky-500/40 bg-sky-500/10 p-4 text-sm text-sky-100">
           <div className="font-semibold">Turn on AI images for product-specific visuals</div>
           <div className="mt-1 text-sky-200/80">
-            Add a Google Gemini key (or OpenAI) in <a className="underline" href="/settings#connectors">Settings → Connectors</a>. Every shot then gets a freshly generated image in your chosen style, with your real product photo used as reference.
+            Add a Kie.ai key (or Gemini with billing / OpenAI) in <a className="underline" href="/settings#connectors">Settings → Connectors</a>. Every shot then gets a freshly generated image in your chosen style, with your real product photo used as reference.
           </div>
         </div>
       )}

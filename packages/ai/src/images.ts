@@ -1,7 +1,8 @@
 import type { Keys } from "./providers";
 
-export type RefImage = { data: Buffer; mime: string };
-export type ImageResult = { data: Buffer; mime: string; by: string };
+/** url: a public URL for the same image (Kie.ai takes reference images by URL) */
+export type RefImage = { data: Buffer; mime: string; url?: string };
+export type ImageResult = { data: Buffer; mime: string; by: string; url?: string };
 
 /** Newest first; the first one the key can use is remembered for the process. */
 const GEMINI_IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-3.1-flash-image-preview", "gemini-3-pro-image", "gemini-3-pro-image-preview", "gemini-2.5-flash-image"];
@@ -26,8 +27,12 @@ async function geminiImage(key: string, prompt: string, refs: RefImage[], prefer
       if (res.status !== 503 && res.status !== 429) break;
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
     }
-    if (res.status === 503 || res.status === 429) {
-      lastErr = `${model} busy (${res.status})`;
+    if (res.status === 429) {
+      lastErr = `${model}: no image quota on this Gemini key (429). Free-tier keys can't generate images; enable billing in Google AI Studio or connect Kie.ai`;
+      continue;
+    }
+    if (res.status === 503) {
+      lastErr = `${model} overloaded (503)`;
       continue;
     }
     if (res.status === 404 || res.status === 400) {
@@ -70,11 +75,45 @@ async function openaiImage(key: string, prompt: string, refs: RefImage[], model?
   return { data: Buffer.from(b64, "base64"), mime: "image/png", by: `openai/${m}` };
 }
 
-export const hasImageModel = (keys: Keys) => !!(keys.gemini || keys.openai);
+/** Kie.ai: Google's Nano Banana 3 via an async task API; reference images by public URL. */
+async function kieImage(key: string, prompt: string, refs: RefImage[], model?: string | null): Promise<ImageResult> {
+  const m = model || "nano-banana-3";
+  const headers = { authorization: `Bearer ${key}`, "content-type": "application/json" };
+  const create = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: m,
+      input: { prompt, image_input: refs.map((r) => r.url).filter(Boolean), aspect_ratio: "9:16", resolution: "1K", output_format: "png" },
+    }),
+  });
+  const created = (await create.json().catch(() => ({}))) as { code?: number; msg?: string; data?: { taskId?: string } };
+  const taskId = created.data?.taskId;
+  if (!create.ok || !taskId) throw new Error(`Kie.ai createTask ${create.status}/${created.code}: ${created.msg ?? "no taskId"}`);
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const res = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`, { headers });
+    const info = (await res.json().catch(() => ({}))) as { data?: { state?: string; resultJson?: string; failMsg?: string; failCode?: string } };
+    const st = info.data?.state;
+    if (st === "fail") throw new Error(`Kie.ai task failed: ${info.data?.failMsg ?? info.data?.failCode ?? "unknown"}`);
+    if (st === "success") {
+      const url = (JSON.parse(info.data?.resultJson || "{}") as { resultUrls?: string[] }).resultUrls?.[0];
+      if (!url) throw new Error("Kie.ai returned no image URL");
+      const img = await fetch(url);
+      if (!img.ok) throw new Error(`Kie.ai image download ${img.status}`);
+      return { data: Buffer.from(await img.arrayBuffer()), mime: img.headers.get("content-type") ?? "image/png", by: `kie/${m}`, url };
+    }
+  }
+  throw new Error("Kie.ai task timed out after 3 minutes");
+}
+
+export const hasImageModel = (keys: Keys) => !!(keys.kie || keys.gemini || keys.openai);
 
 /** Generate one 9:16 image with whichever image model is connected (Gemini first), retrying once. */
 export async function generateImage(keys: Keys, prompt: string, refs: RefImage[] = []): Promise<ImageResult> {
   const tries: (() => Promise<ImageResult>)[] = [];
+  if (keys.kie) tries.push(() => kieImage(keys.kie!.key, prompt, refs, keys.kie!.model));
   if (keys.gemini) tries.push(() => geminiImage(keys.gemini!.key, prompt, refs, keys.gemini!.model));
   if (keys.openai) tries.push(() => openaiImage(keys.openai!.key, prompt, refs, keys.openai!.model));
   const errors: string[] = [];

@@ -55,7 +55,7 @@ export const planStatus = pgEnum("plan_status", ["planned", "scripted", "rendere
 export const renderStatus = pgEnum("render_status", ["pending", "voicing", "rendering", "done", "failed"]);
 export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse"]);
 export const scriptProvider = pgEnum("script_provider", ["auto", "anthropic", "gemini", "openai", "openrouter", "template"]);
-export const connectorProvider = pgEnum("connector_provider", ["anthropic", "gemini", "openai", "openrouter", "elevenlabs"]);
+export const connectorProvider = pgEnum("connector_provider", ["anthropic", "gemini", "openai", "openrouter", "elevenlabs", "kie"]);
 
 // ---------- instagram + strategy ----------
 export const igAccounts = pgTable("ig_accounts", {
@@ -262,6 +262,8 @@ export const products = pgTable("products", {
   title: text("title").notNull(),
   brief: jsonb("brief").$type<Record<string, unknown>>().notNull(),
   imageData: bytea("image_data"),
+  /** public URL of the product photo (reference image for URL-based image models) */
+  imageUrl: text("image_url"),
   imageMime: text("image_mime"),
   ...ts,
 });
