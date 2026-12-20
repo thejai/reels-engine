@@ -25,18 +25,12 @@ export const DEFAULT_MODELS: Record<ProviderId, string> = {
 class AnthropicModel implements ScriptModel {
   id = "anthropic" as const;
   constructor(private key: string, public model: string) {}
+  /** Claude: plain JSON reply validated in code (strict-schema mode was ~4x slower for this large schema). */
   async generateJson({ system, prompt, schema }: GenerateArgs) {
-    const client = new Anthropic({ apiKey: this.key });
-    const stream = client.messages.stream({
-      model: this.model,
-      max_tokens: 32000,
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system,
-      messages: [{ role: "user", content: prompt }],
-    });
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === "refusal") throw new Error(`Claude declined: ${msg.stop_details?.explanation ?? "refusal"}`);
-    return msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    const text = await this.generateText(system, `${prompt}\n\nReturn ONLY one JSON object matching this JSON Schema. No prose, no code fences.\n${JSON.stringify(schema)}`);
+    const a = text.indexOf("{");
+    const b = text.lastIndexOf("}");
+    return a >= 0 && b > a ? text.slice(a, b + 1) : text;
   }
   async generateText(system: string, prompt: string) {
     const client = new Anthropic({ apiKey: this.key });
