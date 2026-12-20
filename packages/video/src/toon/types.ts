@@ -1,5 +1,6 @@
 import type { Organ, OrganState } from "./body";
 import type { PropKind } from "./props";
+import type { CollageScene, DiagramScene, KineticScene, MapScene, PlaceScene } from "./scenes";
 import type { Expression, Look, PoseName } from "./rig";
 import type { SetId, TimeOfDay } from "./sets";
 import type { ToonStyleId } from "./styles";
@@ -41,7 +42,12 @@ export type ToonScene =
       focus?: string | null;
     }
   | { kind: "body"; organ: Organ; state: OrganState; label?: string }
-  | { kind: "product-hero"; set: SetId; presenter?: string | null; label?: string };
+  | { kind: "product-hero"; set: SetId; presenter?: string | null; label?: string }
+  | PlaceScene
+  | MapScene
+  | DiagramScene
+  | KineticScene
+  | CollageScene;
 
 export type ToonShot = {
   vo: string;

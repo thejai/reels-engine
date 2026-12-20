@@ -1,14 +1,16 @@
 import { seeded } from "../lib/random";
 import { shade } from "./color";
+import { PLACES, PlaceBackdrop, type PlaceId } from "./places";
 import type { ToonStyle } from "./styles";
 
-export type SetId = "home" | "kitchen" | "bedroom" | "bathroom" | "office" | "clinic" | "street" | "park" | "gym" | "temple" | "palace" | "night-sky" | "abstract";
+export type SetId = "home" | "kitchen" | "bedroom" | "bathroom" | "office" | "clinic" | "street" | "park" | "gym" | "temple" | "palace" | "night-sky" | "abstract" | PlaceId;
 export type TimeOfDay = "day" | "night" | "sunset";
 
 type P = { set: SetId; time: TimeOfDay; style: ToonStyle; W: number; H: number; frame: number };
 
 /** Background for a shot, drawn in the style's palette. Ground line at 78% height. */
 export const SetBackdrop: React.FC<P> = ({ set, time, style, W, H, frame }) => {
+  if ((PLACES as readonly string[]).includes(set)) return <PlaceBackdrop place={set as PlaceId} time={time} style={style} W={W} H={H} frame={frame} />;
   const pal = style.palette;
   const gy = H * 0.78;
   const ink = style.outline;

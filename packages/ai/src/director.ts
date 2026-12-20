@@ -3,10 +3,14 @@ import { portableSchema } from "./generate";
 import { HOOK_RULES } from "./formats";
 import { routeFor, type Keys, type ProviderChoice } from "./providers";
 import type { ProductBrief } from "./research";
+import { ALL_SETS, PLACE_SETS, type TopicBrief } from "./topic";
+
+export const STYLE_IDS = ["chibi", "pixel", "folk", "puppet", "diorama", "storybook", "cel", "collage", "chalk", "kinetic"] as const;
+export const FORMAT_IDS = ["auto", "story", "documentary", "explainer", "kinetic"] as const;
 
 /** What the user fills in on the brief screen. */
 export const BriefSchema2 = z.object({
-  hook: z.string().describe("the ad angle / hook idea"),
+  hook: z.string().describe("the topic, place, product angle or hook idea"),
   message: z.string().default(""),
   audience: z.string().default(""),
   language: z.enum(["hinglish", "hindi", "english"]).default("hinglish"),
@@ -14,9 +18,12 @@ export const BriefSchema2 = z.object({
   productUrl: z.string().default(""),
   platform: z.enum(["instagram-reel", "youtube-shorts", "youtube", "square-feed"]).default("instagram-reel"),
   lengthSec: z.number().default(30),
-  style: z.enum(["chibi", "pixel", "folk", "puppet", "diorama", "storybook", "cel"]).default("chibi"),
+  format: z.enum(FORMAT_IDS).default("auto"),
+  style: z.enum([...STYLE_IDS, "auto"]).default("auto"),
 });
 export type VideoBrief = z.infer<typeof BriefSchema2>;
+export type StyleId = (typeof STYLE_IDS)[number];
+export type VideoFormatId = Exclude<(typeof FORMAT_IDS)[number], "auto">;
 
 export const PLATFORM = {
   "instagram-reel": { aspect: "9:16", label: "Instagram Reel" },
@@ -25,11 +32,35 @@ export const PLATFORM = {
   "square-feed": { aspect: "1:1", label: "Square feed post" },
 } as const;
 
-const SETS = ["home", "kitchen", "bedroom", "bathroom", "office", "clinic", "street", "park", "gym", "temple", "palace", "night-sky", "abstract"] as const;
+/** The visual grammar of each format family (summarised from the reference repos: vox-director, lemo-opuscar, huashu-art-motion, manim, brag). */
+export const FORMAT_GRAMMAR: Record<VideoFormatId, { name: string; defaultStyle: StyleId; mix: string }> = {
+  story: {
+    name: "Cartoon story",
+    defaultStyle: "chibi",
+    mix: "Character-led mini story (3D-cartoon-reel grammar): 70% toon scenes with recurring characters acting it out IN the real location (use place sets when the story happens somewhere real), 1-2 body/diagram cutaways to explain the mechanism, 1 kinetic shot for the twist or number, product-hero once if there is a product.",
+  },
+  documentary: {
+    name: "Documentary / Vox-style",
+    defaultStyle: "collage",
+    mix: "Documentary explainer (paper-collage / map-explainer / news-package grammar): open on a place establishing shot or a collage headline; use a map to locate places (real lat/lon); collage shots for quotes, facts and dates with a highlighted phrase; a timeline diagram for history; a kinetic shot for the most striking number; place establishing shots to SHOW what the location looks like; only a few toon shots for human moments.",
+  },
+  explainer: {
+    name: "Science explainer",
+    defaultStyle: "chalk",
+    mix: "Concept explainer (Manim / 3Blue1Brown / flat-science grammar): diagrams carry the idea (cycle, flow, compare, bars, timeline) and build step by step with the voice; body cutaways for anything inside the body; kinetic shots for key numbers or the one-line takeaway; a few toon shots with a curious character reacting; place shots only where a real place matters.",
+  },
+  kinetic: {
+    name: "Kinetic launch",
+    defaultStyle: "kinetic",
+    mix: "Launch-film / kinetic typography grammar: fast cuts, 50% kinetic shots (2-4 word slams, big numbers counting up), product-hero for the reveal, short toon shots for the before/after moment, a bars or compare diagram for proof. Lines are short and punchy.",
+  },
+};
+
 const POSES = ["stand", "wave", "point", "think", "worried", "happy", "shrug", "belly", "drink", "hold", "present", "facepalm", "sleepy", "cheer", "namaste", "bow", "walk"] as const;
 const EXPR = ["neutral", "happy", "sad", "worried", "surprised", "angry", "sleepy", "pain", "determined"] as const;
-const PROPS = ["product", "glass", "fizz-glass", "plate", "phone", "clock", "laptop", "bottle", "pills", "fruit", "tea", "heart", "zzz", "sparkles", "check", "cross", "arrow-up", "arrow-down", "money", "sweat", "lightning", "question", "exclaim", "table"] as const;
+const PROPS = ["product", "glass", "fizz-glass", "plate", "phone", "clock", "laptop", "bottle", "pills", "fruit", "tea", "heart", "zzz", "sparkles", "check", "cross", "arrow-up", "arrow-down", "money", "sweat", "lightning", "question", "exclaim", "table", "diya", "bell", "lotus", "om", "flag", "book", "globe", "pin", "fire", "boat", "crown", "sword", "scroll", "camera", "rocket", "atom", "dna", "brain-icon"] as const;
 const ORGANS = ["gut", "stomach", "brain", "blood", "skin", "hair", "liver", "heart", "lungs"] as const;
+const KINDS = ["toon", "place", "map", "diagram", "kinetic", "collage", "body", "product-hero"] as const;
 const hex = z.string().describe("hex colour like #C98A5E");
 
 const Look = z.object({
@@ -38,14 +69,14 @@ const Look = z.object({
   hairColor: hex,
   top: hex,
   bottom: hex,
-  pattern: z.enum(["none", "dots", "stripes"]),
-  glasses: z.boolean(),
-  moustache: z.boolean(),
-  beard: z.boolean(),
-  bindi: z.boolean(),
-  dupatta: z.string().describe("hex colour or empty string"),
-  coat: z.boolean().describe("doctor's white coat"),
-  scale: z.number().describe("1 adult, 0.86 teen, 0.7 child"),
+  pattern: z.enum(["none", "dots", "stripes"]).default("none"),
+  glasses: z.boolean().default(false),
+  moustache: z.boolean().default(false),
+  beard: z.boolean().default(false),
+  bindi: z.boolean().default(false),
+  dupatta: z.string().default("").describe("hex colour or empty string"),
+  coat: z.boolean().default(false).describe("doctor's white coat"),
+  scale: z.number().default(1).describe("1 adult, 0.86 teen, 0.7 child"),
 });
 
 const Actor = z.object({
@@ -55,50 +86,103 @@ const Actor = z.object({
   toPose: z.enum(POSES).describe("the action this character does during the shot (can equal pose)"),
   expression: z.enum(EXPR),
   toExpression: z.enum(EXPR),
-  facing: z.union([z.literal(1), z.literal(-1)]),
-  walk: z.enum(["none", "in-left", "in-right", "out-left", "out-right"]),
-  behind: z.boolean().describe("true when standing behind a table/counter"),
+  facing: z.union([z.literal(1), z.literal(-1)]).default(1),
+  walk: z.enum(["none", "in-left", "in-right", "out-left", "out-right"]).default("none"),
+  behind: z.boolean().default(false).describe("true when standing behind a table/counter"),
 });
 
+/** One flat scene object (portable across providers); only the fields of its kind are read. */
 const Scene = z.object({
-  kind: z.enum(["toon", "body", "product-hero"]),
-  set: z.enum(SETS),
-  time: z.enum(["day", "night", "sunset"]),
-  cast: z.array(Actor).describe("toon scenes: 1-3 actors; empty for body"),
-  props: z.array(z.object({ kind: z.enum(PROPS), x: z.number(), y: z.number(), size: z.number().describe("px, 80-260"), inHand: z.string().describe("actor id holding it, or empty"), appearAt: z.number() })),
-  thought: z.object({ of: z.string(), prop: z.enum(PROPS) }).nullable(),
-  camera: z.enum(["wide", "medium", "close", "push", "pan", "shake"]),
-  focus: z.string().describe("actor id the camera frames"),
-  organ: z.enum(ORGANS).describe("body scenes only"),
-  state: z.enum(["bad", "fixing", "good"]).describe("body scenes only"),
-  presenter: z.string().describe("product-hero: actor id presenting, or empty"),
+  kind: z.enum(KINDS),
+  // toon / place / collage / product-hero
+  set: z.enum(ALL_SETS).default("street"),
+  time: z.enum(["day", "night", "sunset"]).default("day"),
+  // toon
+  cast: z.array(Actor).default([]).describe("toon: 1-3 actors; empty otherwise"),
+  props: z.array(z.object({ kind: z.enum(PROPS), x: z.number(), y: z.number(), size: z.number().describe("px, 80-260"), inHand: z.string().default(""), appearAt: z.number().default(0) })).default([]),
+  thought: z.object({ of: z.string(), prop: z.enum(PROPS) }).nullable().default(null),
+  camera: z.enum(["wide", "medium", "close", "push", "pan", "shake"]).default("wide"),
+  focus: z.string().default(""),
+  // body
+  organ: z.enum(ORGANS).default("gut"),
+  state: z.enum(["bad", "fixing", "good"]).default("bad"),
+  // product-hero
+  presenter: z.string().default(""),
+  // place
+  label: z.string().default("").describe("place: big name plate, e.g. VARANASI; empty for none"),
+  sublabel: z.string().default(""),
+  move: z.enum(["drift", "rise", "zoom-in", "zoom-out"]).default("drift").describe("place: camera move"),
+  crowd: z.boolean().default(false),
+  // map
+  pins: z.array(z.object({ name: z.string(), lat: z.number(), lon: z.number(), note: z.string().default("") })).default([]),
+  river: z.array(z.object({ lat: z.number(), lon: z.number() })).default([]).describe("map: optional river polyline"),
+  riverName: z.string().default(""),
+  mapFocus: z.number().default(-1).describe("map: index of the pin to zoom to, -1 none"),
+  route: z.boolean().default(false),
+  // diagram
+  mode: z.enum(["cycle", "flow", "timeline", "compare", "bars"]).default("flow"),
+  title: z.string().default(""),
+  items: z.array(z.object({ label: z.string(), value: z.number().nullable().default(null), note: z.string().default("") })).default([]),
+  highlight: z.number().default(-1),
+  breakAt: z.number().default(-1).describe("cycle: index of the link that breaks, -1 none"),
+  // kinetic
+  lines: z.array(z.string()).default([]).describe("kinetic: 1-4 short lines (1-3 words each)"),
+  accent: z.number().default(-1),
+  number: z.object({ value: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label: z.string().default("") }).nullable().default(null),
+  // collage
+  headline: z.string().default(""),
+  date: z.string().default(""),
+  quote: z.string().default(""),
+  highlightText: z.string().default("").describe("collage: exact phrase from quote to highlight"),
 });
 
 export const ToonPlanSchema = z.object({
   title: z.string(),
-  cast: z.array(z.object({ id: z.string(), name: z.string(), look: Look })).describe("1-3 recurring characters"),
-  disclaimer: z.string(),
-  keyword: z.string().describe("one-word comment keyword, uppercase"),
+  cast: z.array(z.object({ id: z.string(), name: z.string(), look: Look })).default([]).describe("0-3 recurring characters"),
+  disclaimer: z.string().default(""),
+  keyword: z.string().default("").describe("one-word comment keyword, uppercase"),
   shots: z.array(
     z.object({
       vo: z.string(),
       caption: z.object({ top: z.string(), punch: z.string() }),
       scene: Scene,
-      sfx: z.enum(["whoosh", "pop", "ding", "boom", "tick", "fizz", "none"]),
+      sfx: z.enum(["whoosh", "pop", "ding", "boom", "tick", "fizz", "none"]).default("whoosh"),
     }),
   ),
 });
 export type ToonPlan = z.infer<typeof ToonPlanSchema>;
 
-const SYSTEM = `You are the director of a code-animated cartoon studio making Indian short-form videos. You turn a brief into a shot-by-shot plan for a fixed animation engine (characters with poses, sets, props, body cutaways). Every shot must be playable by the engine using ONLY the listed values.
-Craft: show, don't tell. Each shot has one clear visual action (pose -> toPose) that matches its line. Vary camera (wide to establish, medium/close for reactions, push for reveals, shake for shock). Keep characters consistent. Use body scenes to explain HOW the problem happens and how it gets fixed. The product appears via product-hero once (and optionally in a hand or thought bubble).
-Safety: modest claims only, no cure/treat/replace-medicine, no invented statistics, short disclaimer (max 110 chars).
+const SYSTEM = `You are the director of a code-animated studio making Indian short-form and YouTube videos about ANY subject: products, places and cities, history, science, culture, people. You turn a brief (and research) into a shot-by-shot plan for a fixed animation engine. Every shot must be playable using ONLY the listed values.
+Scene kinds:
+- toon: cartoon characters acting in a set (pose -> toPose is the action). Use a place set when the action happens somewhere real.
+- place: establishing shot of a location with no characters (shows what it LOOKS like): set, time, move, optional label/sublabel name plate and crowd.
+- map: schematic map with real pins (lat/lon), optional river polyline and route; mapFocus zooms to one pin.
+- diagram: Manim-style build-up: cycle (with optional breakAt), flow (steps), timeline (items with value = year), compare (2 items), bars (items with numeric value).
+- kinetic: big kinetic type: 1-4 short lines, optional accent line index and a counting number.
+- collage: documentary paper collage: a torn photo of a place set + headline clipping + date + a quote with a highlighted phrase.
+- body: inside-the-body cutaway (organ, state bad|fixing|good).
+- product-hero: the product reveal (only when there is a product).
+Craft: show, don't tell. If the subject is a place, the viewer must SEE that place: establishing shots, the map, its landmarks, its people and rituals. Every line of voice-over has a matching picture. Vary scene kinds and camera; never two identical shots in a row. Facts come only from the research; never invent numbers.
+Safety: respectful with religion, death and culture; for health only modest claims and a short disclaimer (max 110 chars); otherwise disclaimer can be empty.
 Return only JSON.`;
 
-export async function directToon(input: { brief: VideoBrief; product?: ProductBrief | null; keys: Keys; provider: ProviderChoice; model?: string | null; onAttempt?: (l: string) => void }): Promise<ToonPlan & { by: string }> {
+const pickFormat = (b: VideoBrief, product: ProductBrief | null, topic: TopicBrief | null): VideoFormatId => {
+  if (b.format !== "auto") return b.format;
+  if (product) return "story";
+  if (topic && ["place", "history", "culture", "news", "person"].includes(topic.kind)) return "documentary";
+  if (topic && ["science", "how-to", "business"].includes(topic.kind)) return "explainer";
+  return "story";
+};
+export const resolveStyle = (b: VideoBrief, format: VideoFormatId): StyleId => (b.style === "auto" ? FORMAT_GRAMMAR[format].defaultStyle : b.style);
+
+export async function directToon(input: { brief: VideoBrief; product?: ProductBrief | null; topic?: TopicBrief | null; keys: Keys; provider: ProviderChoice; model?: string | null; onAttempt?: (l: string) => void }): Promise<ToonPlan & { by: string; format: VideoFormatId }> {
   const b = input.brief;
+  const product = input.product ?? null;
+  const topic = input.topic ?? null;
+  const format = pickFormat(b, product, topic);
+  const g = FORMAT_GRAMMAR[format];
   const long = b.platform === "youtube" || b.lengthSec > 75;
-  const shotCount = Math.max(6, Math.min(long ? 70 : 20, Math.round(b.lengthSec / (long ? 3.2 : 2.2))));
+  const shotCount = Math.max(6, Math.min(long ? 70 : 22, Math.round(b.lengthSec / (long ? 3.2 : 2.3))));
   const lang =
     b.language === "english"
       ? "English VO and captions."
@@ -106,15 +190,19 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
         ? "Hindi VO in Devanagari; captions in Devanagari, short."
         : "Hinglish: VO in Devanagari Hindi (English words allowed); captions in Latin-script Hinglish.";
   const prompt = [
-    `BRIEF: hook/angle: ${b.hook}. Message: ${b.message || "(from the product)"}. Audience: ${b.audience || "Indian families"}. CTA: ${b.cta || "comment the keyword"}.`,
-    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so about ${shotCount} shots.`,
-    `LANGUAGE: ${lang}`,
+    `BRIEF: ${b.hook}. ${b.message ? `Message: ${b.message}.` : ""} Audience: ${b.audience || "Indian viewers"}. ${b.cta ? `CTA: ${b.cta}.` : ""}`,
+    `FORMAT: ${g.name}. ${g.mix}`,
+    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so about ${shotCount} shots (one VO line of 4-12 words each).`,
+    `LANGUAGE: ${lang} Place names, map pins, labels, kinetic lines and collage text in English/Latin script.`,
     long ? "LONG FORM: build a full arc (hook, setup, 2-3 acts that teach, payoff, CTA). Shots can run 2-5 s." : HOOK_RULES,
-    `ENGINE VALUES: sets ${SETS.join(", ")}; poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,
-    `RULES: actor x values 0.2-0.8 and at least 0.3 apart; a held prop uses inHand=<actor id> (x/y ignored); placed props use x 0..1 and y 0.3..0.75 of the frame; body scenes have empty cast; set focus to an actor in the shot.`,
-    input.product ? `PRODUCT (researched): ${JSON.stringify(input.product).slice(0, 5000)}` : "No product: this is a pure story/explainer; skip product-hero.",
-  ].join("\n\n");
-  const schema = portableSchema(z.toJSONSchema(ToonPlanSchema));
+    `ENGINE VALUES: scene kinds ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")} (real-place sets: ${PLACE_SETS.join(", ")}); poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,
+    `RULES: toon actor x 0.2-0.8 and at least 0.3 apart; held prop uses inHand=<actor id>; placed props x 0..1, y 0.3..0.75; set focus to an actor in the shot; map pins need real coordinates (from research); diagram items 2-6, labels 1-3 words; kinetic lines 1-3 words each; collage highlightText must be an exact substring of quote. Fields not used by a scene kind can be omitted.`,
+    product ? `PRODUCT (researched): ${JSON.stringify(product).slice(0, 5000)}` : "No product: skip product-hero; keyword can be a topic word.",
+    topic ? `RESEARCH (use these facts, places and coordinates; show the places): ${JSON.stringify(topic).slice(0, 7000)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const schema = portableSchema(z.toJSONSchema(ToonPlanSchema, { io: "input" }));
   const errors: string[] = [];
   for (const m of routeFor(input.provider, input.keys, input.model)) {
     input.onAttempt?.(`${m.id}/${m.model}`);
@@ -122,8 +210,8 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
       const plan = ToonPlanSchema.parse(JSON.parse(await m.generateJson({ system: SYSTEM, prompt, schema })));
       if (plan.shots.length < 5) throw new Error(`only ${plan.shots.length} shots`);
       const ids = new Set(plan.cast.map((c) => c.id));
-      for (const s of plan.shots) for (const a of s.scene.cast) if (!ids.has(a.id)) throw new Error(`shot uses unknown actor ${a.id}`);
-      return { ...plan, by: `${m.id}/${m.model}` };
+      for (const s of plan.shots) s.scene.cast = s.scene.cast.filter((a) => ids.has(a.id));
+      return { ...plan, by: `${m.id}/${m.model}`, format };
     } catch (e) {
       errors.push(`${m.id}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
     }
@@ -131,8 +219,45 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   throw new Error(errors.length ? `Director failed: ${errors.join(" | ")}` : "No script model is connected. Add a key in Settings → Connectors.");
 }
 
-/** Plan -> engine script (drops fields that don't apply to each scene kind). */
-export function planToToonScript(plan: ToonPlan, opts: { id: string; style: VideoBrief["style"]; aspect: "9:16" | "16:9" | "1:1"; voiceId: string; language: VideoBrief["language"]; productImage?: string }) {
+type Sc = ToonPlan["shots"][number]["scene"];
+const placeOf = (sc: Sc) => ((PLACE_SETS as readonly string[]).includes(sc.set) ? sc.set : "city");
+
+/** One plan scene -> engine scene; incomplete scenes degrade to something that still shows the subject. */
+function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
+  switch (sc.kind) {
+    case "body":
+      return { kind: "body", organ: sc.organ, state: sc.state };
+    case "product-hero":
+      if (!hasProduct) return { kind: "place", set: sc.set, time: sc.time, camera: "zoom-in" };
+      return { kind: "product-hero", set: (PLACE_SETS as readonly string[]).includes(sc.set) ? "abstract" : sc.set, presenter: sc.presenter || null };
+    case "place":
+      return { kind: "place", set: sc.set, time: sc.time, camera: sc.move, label: sc.label || undefined, sublabel: sc.sublabel || undefined, crowd: sc.crowd };
+    case "map":
+      if (!sc.pins.length) return { kind: "place", set: placeOf(sc), time: sc.time, camera: "zoom-in", label: sc.title || undefined };
+      return { kind: "map", title: sc.title || undefined, pins: sc.pins.slice(0, 6).map((p) => ({ ...p, note: p.note || undefined })), river: sc.river.length > 1 ? sc.river : undefined, riverName: sc.riverName || undefined, focus: sc.mapFocus >= 0 && sc.mapFocus < sc.pins.length ? sc.mapFocus : undefined, route: sc.route };
+    case "diagram":
+      if (sc.items.length < 2) return { kind: "kinetic", lines: [sc.title || sc.items[0]?.label || "…"], accent: 0 };
+      return { kind: "diagram", mode: sc.mode, title: sc.title || undefined, items: sc.items.slice(0, 7).map((i) => ({ label: i.label, value: i.value ?? undefined, note: i.note || undefined })), highlight: sc.highlight >= 0 ? sc.highlight : undefined, breakAt: sc.breakAt >= 0 ? sc.breakAt : undefined };
+    case "kinetic":
+      return { kind: "kinetic", lines: (sc.lines.length ? sc.lines : [sc.title || sc.headline || "…"]).slice(0, 4), accent: sc.accent >= 0 ? sc.accent : undefined, number: sc.number ? { ...sc.number, prefix: sc.number.prefix || undefined, suffix: sc.number.suffix || undefined, label: sc.number.label || undefined } : undefined };
+    case "collage":
+      return { kind: "collage", set: sc.set, time: sc.time, headline: sc.headline || sc.title || sc.label || "", date: sc.date || undefined, quote: sc.quote || undefined, highlight: sc.highlightText || undefined };
+    default:
+      return {
+        kind: "toon",
+        set: sc.set,
+        time: sc.time,
+        camera: sc.cast.length ? sc.camera : "wide",
+        focus: sc.focus || sc.cast[0]?.id || null,
+        thought: sc.thought,
+        cast: sc.cast,
+        props: sc.props.filter((p) => hasProduct || p.kind !== "product").map((p) => ({ ...p, inHand: p.inHand || undefined })),
+      };
+  }
+}
+
+/** Plan -> engine script. */
+export function planToToonScript(plan: ToonPlan, opts: { id: string; style: StyleId; aspect: "9:16" | "16:9" | "1:1"; voiceId: string; language: VideoBrief["language"]; productImage?: string }) {
   return {
     id: opts.id,
     format: "toon" as const,
@@ -142,27 +267,9 @@ export function planToToonScript(plan: ToonPlan, opts: { id: string; style: Vide
     voiceId: opts.voiceId,
     language: opts.language,
     productImage: opts.productImage,
-    keyword: plan.keyword,
-    disclaimer: plan.disclaimer,
+    keyword: plan.keyword || undefined,
+    disclaimer: plan.disclaimer || undefined,
     cast: plan.cast.map((c) => ({ ...c, look: { ...c.look, dupatta: c.look.dupatta || undefined } })),
-    shots: plan.shots.map((s) => {
-      const sc = s.scene;
-      const scene =
-        sc.kind === "body"
-          ? { kind: "body" as const, organ: sc.organ, state: sc.state }
-          : sc.kind === "product-hero"
-            ? { kind: "product-hero" as const, set: sc.set, presenter: sc.presenter || null }
-            : {
-                kind: "toon" as const,
-                set: sc.set,
-                time: sc.time,
-                camera: sc.camera,
-                focus: sc.focus || null,
-                thought: sc.thought,
-                cast: sc.cast,
-                props: sc.props.map((p) => ({ ...p, inHand: p.inHand || undefined })),
-              };
-      return { vo: s.vo, caption: s.caption, sfx: s.sfx, scene };
-    }),
+    shots: plan.shots.map((s) => ({ vo: s.vo, caption: s.caption, sfx: s.sfx, scene: toEngineScene(s.scene, !!opts.productImage) })),
   };
 }

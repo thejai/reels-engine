@@ -1,5 +1,5 @@
 "use client";
-import { LENGTHS, PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
+import { FORMAT_CATALOG, LENGTHS, PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -42,11 +42,14 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
   const [platform, setPlatform] = useState<(typeof PLATFORM_CATALOG)[number]["id"]>("instagram-reel");
   const plat = PLATFORM_CATALOG.find((p) => p.id === platform)!;
   const [lengthSec, setLength] = useState(30);
-  const [style, setStyle] = useState<(typeof STYLE_CATALOG)[number]["id"]>("chibi");
+  const [format, setFormat] = useState<(typeof FORMAT_CATALOG)[number]["id"]>("auto");
+  const [style, setStyle] = useState<(typeof STYLE_CATALOG)[number]["id"] | "auto">("auto");
   const [language, setLanguage] = useState("hinglish");
   const lengths = LENGTHS[plat.form];
   const len = (lengths as readonly number[]).includes(lengthSec) ? lengthSec : lengths[1];
-  const st = STYLE_CATALOG.find((s) => s.id === style)!;
+  const fm = FORMAT_CATALOG.find((f) => f.id === format)!;
+  const st = STYLE_CATALOG.find((s) => s.id === style);
+  const preview = st?.preview ?? fm.preview;
   const fmtLen = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : s > 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
 
   return (
@@ -54,13 +57,15 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
       <input type="hidden" name="platform" value={platform} />
       <input type="hidden" name="lengthSec" value={len} />
       <input type="hidden" name="style" value={style} />
+      <input type="hidden" name="format" value={format} />
       <input type="hidden" name="language" value={language} />
       <div className="space-y-6">
         <Step n={1} title="The brief" sub="What should this video say?">
           <div className="space-y-4">
             <div>
-              <label className="label">Hook / ad angle *</label>
-              <textarea name="hook" required value={hook} onChange={(e) => setHook(e.target.value)} rows={3} className="input resize-none text-base" placeholder="e.g. Subah 4 glass paani peete ho, phir bhi pet saaf nahi hota? Asli wajah fibre ki kami hai." />
+              <label className="label">Topic, place, story or ad angle *</label>
+              <textarea name="hook" required value={hook} onChange={(e) => setHook(e.target.value)} rows={3} className="input resize-none text-base" placeholder="Anything: “Why people come to Kashi to die” · “How the Konark sun temple tells time” · “Why your gut slows down after 40” · or a product angle with a link below" />
+              <p className="mt-1.5 text-xs text-zinc-500">We research it first (places, dates, facts, what it looks like), then direct every shot from that research.</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -77,7 +82,7 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
               </div>
               <div>
                 <label className="label">Call to action</label>
-                <input name="cta" className="input" placeholder="Comment keyword, e.g. FIBRE" />
+                <input name="cta" className="input" placeholder="Optional, e.g. comment KASHI" />
               </div>
             </div>
             <div>
@@ -123,8 +128,39 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
           </div>
         </Step>
 
-        <Step n={3} title="Visual style" sub="All drawn in code — consistent characters, real motion">
+        <Step n={3} title="Format" sub="How the story is told: each one is a different visual grammar">
+          <div className="grid grid-cols-5 gap-3">
+            {FORMAT_CATALOG.map((f) => {
+              const on = f.id === format;
+              return (
+                <button type="button" key={f.id} onClick={() => setFormat(f.id)} className={`group overflow-hidden rounded-2xl border text-left transition ${on ? "border-violet-400/80 ring-2 ring-violet-500/30" : "border-white/10 hover:border-white/30"}`}>
+                  <div className="relative aspect-[9/12] overflow-hidden bg-zinc-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={f.preview} alt={`${f.name} preview`} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
+                    {on && <div className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-violet-500 text-xs">✓</div>}
+                  </div>
+                  <div className="p-3">
+                    <div className="text-sm font-semibold">{f.name}</div>
+                    <div className="line-clamp-2 text-xs text-zinc-500">{f.tagline}</div>
+                    {f.ref && <div className="mt-1 text-[10px] uppercase tracking-wider text-violet-300/70">{f.ref}</div>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Step>
+
+        <Step n={4} title="Visual style" sub="All drawn in code: consistent characters, real places, real motion">
           <div className="grid grid-cols-4 gap-4">
+            <button type="button" onClick={() => setStyle("auto")} className={`overflow-hidden rounded-2xl border text-left transition ${style === "auto" ? "border-violet-400/80 ring-2 ring-violet-500/30" : "border-white/10 hover:border-white/30"}`}>
+              <div className="relative flex aspect-[9/14] items-center justify-center bg-gradient-to-br from-violet-600/30 via-zinc-900 to-orange-500/20 text-5xl">✦
+                {style === "auto" && <div className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-violet-500 text-xs">✓</div>}
+              </div>
+              <div className="p-3">
+                <div className="text-sm font-semibold">Auto</div>
+                <div className="line-clamp-2 text-xs text-zinc-500">Best match for the format</div>
+              </div>
+            </button>
             {STYLE_CATALOG.map((s) => {
               const on = s.id === style;
               return (
@@ -148,13 +184,15 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
       <aside className="sticky top-8 h-fit space-y-4">
         <div className="panel overflow-hidden p-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={st.preview} alt="" className="aspect-[4/3] w-full object-cover object-top" />
+          <img src={preview} alt="" className="aspect-[4/3] w-full object-cover object-top" />
           <div className="space-y-3 p-5">
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Summary</div>
             <div className="line-clamp-3 min-h-[3.75rem] text-sm text-zinc-200">{hook || <span className="text-zinc-500">Your hook appears here…</span>}</div>
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
+              <dt className="text-zinc-500">Format</dt>
+              <dd className="text-right">{fm.name}</dd>
               <dt className="text-zinc-500">Style</dt>
-              <dd className="text-right">{st.name}</dd>
+              <dd className="text-right">{st?.name ?? "Auto"}</dd>
               <dt className="text-zinc-500">Platform</dt>
               <dd className="text-right">{plat.name}</dd>
               <dt className="text-zinc-500">Shape</dt>
@@ -165,7 +203,7 @@ export function CreateForm({ action }: { action: (fd: FormData) => Promise<void>
               <dd className="text-right">{LANGS.find(([id]) => id === language)?.[1]}</dd>
             </dl>
             <Submit disabled={hook.trim().length < 8} />
-            <p className="text-center text-xs text-zinc-500">Script, voice, animation and captions — usually ready in 1–2 minutes.</p>
+            <p className="text-center text-xs text-zinc-500">Research, script, voice, animation and captions. Usually ready in about 2 minutes.</p>
           </div>
         </div>
       </aside>

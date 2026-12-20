@@ -1,19 +1,20 @@
 import { db, schema as t } from "@reels/db";
-import { PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
+import { FORMAT_CATALOG, PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../LiveRefresh";
 
 const ACTIVE = ["pending", "voicing", "rendering"];
-const STEPS = ["Reading the brief", "Directing the shots", "Recording voiceover", "Animating", "Rendering"];
+const STEPS = ["Reading the brief", "Researching the topic", "Directing the shots", "Recording voiceover", "Animating", "Rendering"];
 
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
   if (!v) notFound();
-  const brief = (v.brief ?? {}) as { hook?: string; style?: string; platform?: string; lengthSec?: number; language?: string; productUrl?: string; message?: string };
+  const brief = (v.brief ?? {}) as { hook?: string; style?: string; format?: string; platform?: string; lengthSec?: number; language?: string; productUrl?: string; message?: string };
   const style = STYLE_CATALOG.find((s) => s.id === brief.style);
+  const fmt = FORMAT_CATALOG.find((f) => f.id === brief.format && f.id !== "auto");
   const plat = PLATFORM_CATALOG.find((p) => p.id === brief.platform);
   const busy = ACTIVE.includes(v.renderStatus);
   const pct = Math.round(v.progress * 100);
@@ -74,7 +75,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
 
         <div className="space-y-6">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{fmt ? `${fmt.name} · ` : ""}{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
             <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
             {v.scriptBy && <div className="mt-1 text-xs text-zinc-500">Directed by {v.scriptBy}</div>}
           </div>
@@ -97,7 +98,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
                       </div>
                       <div className="text-xs text-zinc-500">{s.vo}</div>
                     </div>
-                    <span className="ml-auto shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">{s.scene.kind === "body" ? `inside: ${s.scene.organ}` : s.scene.kind === "product-hero" ? "product" : s.scene.set}</span>
+                    <span className="ml-auto shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">{s.scene.kind === "body" ? `inside: ${s.scene.organ}` : s.scene.kind === "product-hero" ? "product" : s.scene.kind === "toon" ? s.scene.set : s.scene.set ? `${s.scene.kind}: ${s.scene.set}` : s.scene.kind}</span>
                   </li>
                 ))}
               </ol>

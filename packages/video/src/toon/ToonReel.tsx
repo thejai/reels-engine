@@ -3,6 +3,7 @@ import { asset } from "../lib/asset";
 import { loadFonts } from "../lib/fonts";
 import { seeded } from "../lib/random";
 import { BodyScene } from "./body";
+import { CollageShot, DiagramShot, KineticShot, MapShot, PlaceShot } from "./scenes";
 import { Prop, Thought } from "./props";
 import { Character, handPosition, mixPose, POSES, type PoseName } from "./rig";
 import { SetBackdrop } from "./sets";
@@ -39,6 +40,11 @@ const ShotStage: React.FC<{ shot: ToonShot; script: ToonScript; style: ToonStyle
   // the action lands at ~40% of the shot
   const act = spring({ frame: frame - Math.round(d * 0.35), fps, config: { damping: 14, stiffness: 120 } });
 
+  if (sc.kind === "place") return <PlaceShot sc={sc} style={style} W={W} H={H} />;
+  if (sc.kind === "map") return <MapShot sc={sc} style={style} W={W} H={H} />;
+  if (sc.kind === "diagram") return <DiagramShot sc={sc} style={style} W={W} H={H} />;
+  if (sc.kind === "kinetic") return <KineticShot sc={sc} style={style} W={W} H={H} />;
+  if (sc.kind === "collage") return <CollageShot sc={sc} style={style} W={W} H={H} />;
   if (sc.kind === "body") {
     return (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
@@ -297,7 +303,7 @@ export const ToonReel: React.FC<ToonReelProps> = ({ timeline, assetBase, stageOn
             {stageOnly ? null : (
               <>
                 <StyleFinish style={style} W={W} H={H} />
-                <ToonCaption shot={shot} style={style} W={W} H={H} words={t.words} />
+                {shot.scene.kind !== "kinetic" && <ToonCaption shot={shot} style={style} W={W} H={H} words={t.words} />}
               </>
             )}
             {!stageOnly && last && script.keyword && <CtaChip keyword={script.keyword} disclaimer={script.disclaimer} style={style} W={W} H={H} />}

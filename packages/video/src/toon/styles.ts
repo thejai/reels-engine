@@ -4,7 +4,7 @@
  * Visual direction adapted from the user's style briefs (folk scroll, cutout puppet, temple diorama,
  * painterly storybook, cinematic cel, chibi, pixel art). Techniques informed by anidoodle (Apache-2.0).
  */
-export type ToonStyleId = "chibi" | "pixel" | "folk" | "puppet" | "diorama" | "storybook" | "cel";
+export type ToonStyleId = "chibi" | "pixel" | "folk" | "puppet" | "diorama" | "storybook" | "cel" | "collage" | "chalk" | "kinetic";
 
 export type ToonStyle = {
   id: ToonStyleId;
@@ -149,6 +149,54 @@ export const TOON_STYLES: Record<ToonStyleId, ToonStyle> = {
     frame: "none",
     caption: { font: "Inter", color: "#FFFFFF", emphasis: "#D8AD48", stroke: "#120A16", band: "lower", backing: false, size: 66 },
     glow: 0.5,
+  },
+  collage: {
+    id: "collage",
+    name: "Paper collage",
+    tagline: "Documentary cut-paper: torn photos, halftone, red marker, clippings",
+    heads: 4.8,
+    outline: "#1A1A1A",
+    outlineWidth: 4,
+    shading: "flat",
+    joints: true,
+    pixel: false,
+    palette: { sky: ["#DCD2BC", "#C9BFA6"], ground: "#9E8E70", wall: "#E3D7BD", accent: "#E0372B", accent2: "#3E6E8E", gold: "#E9B949", ink: "#1A1A1A", paper: "#EFE6D2" },
+    texture: "paper",
+    frame: "none",
+    caption: { font: "Georgia", color: "#111111", emphasis: "#E0372B", stroke: "#EFE6D2", band: "lower", backing: false, size: 62 },
+    glow: 0,
+  },
+  chalk: {
+    id: "chalk",
+    name: "Math board",
+    tagline: "Dark board, glowing strokes that draw on: diagrams, cycles, graphs",
+    heads: 4.4,
+    outline: "#F4F1EA",
+    outlineWidth: 4,
+    shading: "flat",
+    joints: false,
+    pixel: false,
+    palette: { sky: ["#1C2230", "#16181D"], ground: "#262B36", wall: "#222733", accent: "#58C4DD", accent2: "#83C167", gold: "#FFE36E", ink: "#0E1014", paper: "#F4F1EA" },
+    texture: "grain",
+    frame: "none",
+    caption: { font: "Inter", color: "#F4F1EA", emphasis: "#FFE36E", stroke: "#000000", band: "lower", backing: false, size: 62 },
+    glow: 0.3,
+  },
+  kinetic: {
+    id: "kinetic",
+    name: "Kinetic type",
+    tagline: "Launch-film energy: word slams, big numbers, hard cuts",
+    heads: 5,
+    outline: "#0A0A0C",
+    outlineWidth: 5,
+    shading: "cel",
+    joints: false,
+    pixel: false,
+    palette: { sky: ["#1A1A22", "#0A0A0C"], ground: "#24242E", wall: "#2A2A36", accent: "#FF3D6E", accent2: "#3DDCFF", gold: "#C6FF3D", ink: "#0A0A0C", paper: "#F5F5F0" },
+    texture: "none",
+    frame: "none",
+    caption: { font: "Inter", color: "#FFFFFF", emphasis: "#C6FF3D", stroke: "#000000", band: "lower", backing: false, size: 66 },
+    glow: 0.2,
   },
 };
 

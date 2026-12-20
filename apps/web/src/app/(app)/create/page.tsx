@@ -16,7 +16,8 @@ async function createVideo(fd: FormData) {
     language: String(fd.get("language") ?? "hinglish"),
     platform: String(fd.get("platform") ?? "instagram-reel"),
     lengthSec: Number(fd.get("lengthSec") ?? 30),
-    style: String(fd.get("style") ?? "chibi"),
+    style: String(fd.get("style") ?? "auto"),
+    format: String(fd.get("format") ?? "auto"),
   };
   const [plan] = await db
     .insert(t.contentPlan)
@@ -37,7 +38,7 @@ export default function CreatePage() {
         <h1 className="mt-1 text-4xl font-bold tracking-tight">
           Turn a brief into a <span className="gradient-text">finished video</span>
         </h1>
-        <p className="mt-2 max-w-2xl text-zinc-400">Write your hook, pick where it goes and how it looks. Every frame is drawn in code — no stock footage, no image generators — and it&apos;s ready in about a minute.</p>
+        <p className="mt-2 max-w-2xl text-zinc-400">Give it any topic, place or product. It researches the subject, picks a format, and draws every frame in code: real places, maps, diagrams, characters. No stock footage, no image generators.</p>
       </div>
       <CreateForm action={createVideo} />
     </div>

@@ -23,6 +23,9 @@ import {
   type RefImage,
   BriefSchema2,
   directToon,
+  researchTopic,
+  resolveStyle,
+  type TopicBrief,
   planToToonScript,
   PLATFORM,
 } from "@reels/ai";
@@ -306,15 +309,23 @@ async function runToon(videoId: string) {
     await stage("Reading product page", 0.06);
     ({ brief: product, hasPhoto } = await productFor(brief.productUrl, keys, brief.hook, dir, (s) => void stage(s, 0.1)));
   }
+  let topic: TopicBrief | null = null;
+  if (!product) {
+    // not a product: research the topic itself (a place, a city, history, science...) so the video shows the real thing
+    await stage("Researching the topic", 0.06);
+    topic = await researchTopic(brief.hook, [brief.message, brief.audience].filter(Boolean).join(". "), keys);
+    if (topic) await set(videoId, { brief: { ...brief, research: topic } as never });
+  }
   await stage("Directing the shots", 0.16);
   const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
-  const plan = await directToon({ brief, product, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
+  const plan = await directToon({ brief, product, topic, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
+  const style = resolveStyle(brief, plan.format);
   const voiceId = brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW";
   const aspect = PLATFORM[brief.platform].aspect;
-  const script = planToToonScript(plan, { id: reelId, style: brief.style, aspect, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
+  const script = planToToonScript(plan, { id: reelId, style, aspect, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
   if (brief.cta) script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
   writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));
-  await set(videoId, { script, scriptBy: plan.by, caption: plan.title, commentKeyword: script.keyword, stage: "Recording voiceover", progress: 0.34 });
+  await set(videoId, { script, scriptBy: plan.by, brief: { ...brief, format: plan.format, style, ...(topic ? { research: topic } : {}) } as never, caption: plan.title, commentKeyword: script.keyword, stage: "Recording voiceover", progress: 0.34 });
 
   const el = keys.elevenlabs?.key;
   const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
@@ -330,7 +341,7 @@ async function runToon(videoId: string) {
   const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 8), cpus().length));
   const baseProps = { reelId, timeline, assetBase: ASSET_BASE };
   let inputProps: Record<string, unknown> = baseProps;
-  if (brief.style === "pixel") {
+  if (style === "pixel") {
     // pass 1: scenes alone at 1/6 resolution, lossless, then upscaled with hard pixel edges
     const p1 = { ...baseProps, stageOnly: true };
     const c1 = await selectComposition({ serveUrl, id: "ToonReel", inputProps: p1, browserExecutable, chromiumOptions });

@@ -6,7 +6,7 @@ import type { ToonStyle } from "./styles";
 export type PropKind =
   | "product" | "glass" | "fizz-glass" | "plate" | "phone" | "clock" | "laptop" | "bottle" | "pills" | "fruit" | "tea"
   | "heart" | "zzz" | "sparkles" | "check" | "cross" | "arrow-up" | "arrow-down" | "money" | "sweat" | "lightning" | "question" | "exclaim"
-  | "table";
+  | "table" | "diya" | "bell" | "lotus" | "om" | "flag" | "book" | "globe" | "pin" | "fire" | "boat" | "crown" | "sword" | "scroll" | "camera" | "rocket" | "atom" | "dna" | "brain-icon";
 
 type P = { kind: PropKind; style: ToonStyle; frame: number; size: number; productSrc?: string; label?: string };
 
@@ -153,6 +153,133 @@ export const Prop: React.FC<P> = ({ kind, style, frame, size, productSrc, label 
         <g>
           <circle r={s * 0.5} fill={pal.paper} stroke={ink} strokeWidth={sw} />
           <text y={s * 0.2} textAnchor="middle" fontSize={s * 0.6} fontWeight={900} fill={pal.accent} fontFamily="Inter">{kind === "question" ? "?" : "!"}</text>
+        </g>
+      );
+    case "diya":
+      return (
+        <g>
+          <circle cy={-s * 0.15} r={s * 0.45} fill="#FFB347" opacity={0.25 + 0.1 * Math.sin(frame / 4)} />
+          <path d={`M${-s * 0.4} 0 Q0 ${s * 0.35} ${s * 0.4} 0 Z`} fill="#C9783A" stroke={ink} strokeWidth={sw} />
+          <path d={`M0 ${-s * 0.42} Q${s * 0.12} ${-s * 0.2} 0 0 Q${-s * 0.12} ${-s * 0.2} 0 ${-s * 0.42}`} fill="#FFD23A" transform={`rotate(${Math.sin(frame / 3) * 6})`} />
+        </g>
+      );
+    case "bell":
+      return (
+        <g transform={`rotate(${Math.sin(frame / 5) * 14} 0 ${-s * 0.5})`}>
+          <path d={`M0 ${-s * 0.5} V${-s * 0.38}`} stroke={ink} strokeWidth={sw} />
+          <path d={`M${-s * 0.32} ${s * 0.2} Q${-s * 0.3} ${-s * 0.4} 0 ${-s * 0.38} Q${s * 0.3} ${-s * 0.4} ${s * 0.32} ${s * 0.2} Z`} fill={pal.gold} stroke={ink} strokeWidth={sw} />
+          <circle cy={s * 0.28} r={s * 0.08} fill={shade(pal.gold, -0.3)} stroke={ink} strokeWidth={sw * 0.6} />
+        </g>
+      );
+    case "lotus":
+      return (
+        <g>
+          {[-60, -30, 0, 30, 60].map((a) => <path key={a} transform={`rotate(${a} 0 ${s * 0.2})`} d={`M0 ${s * 0.2} Q${-s * 0.16} ${-s * 0.1} 0 ${-s * 0.4} Q${s * 0.16} ${-s * 0.1} 0 ${s * 0.2}`} fill={a === 0 ? "#F7A1C4" : "#F2B8CF"} stroke={ink} strokeWidth={sw * 0.7} />)}
+          <ellipse cy={s * 0.24} rx={s * 0.45} ry={s * 0.08} fill="#5FA86A" stroke={ink} strokeWidth={sw * 0.6} />
+        </g>
+      );
+    case "om":
+      return (
+        <g>
+          <circle r={s * 0.48} fill={pal.accent} stroke={ink} strokeWidth={sw} />
+          <text y={s * 0.2} textAnchor="middle" fontSize={s * 0.6} fill={pal.gold} fontFamily="'Noto Sans Devanagari', serif" fontWeight={700}>ॐ</text>
+        </g>
+      );
+    case "flag":
+      return (
+        <g>
+          <path d={`M${-s * 0.2} ${s * 0.5} V${-s * 0.5}`} stroke={ink} strokeWidth={sw} />
+          <path d={`M${-s * 0.2} ${-s * 0.5} Q${s * 0.1} ${-s * 0.42 + Math.sin(frame / 5) * 6} ${s * 0.4} ${-s * 0.35} L${-s * 0.2} ${-s * 0.15} Z`} fill={pal.accent} stroke={ink} strokeWidth={sw * 0.6} />
+        </g>
+      );
+    case "book":
+    case "scroll":
+      return kind === "book" ? (
+        <g>
+          <path d={`M0 ${-s * 0.3} Q${-s * 0.25} ${-s * 0.4} ${-s * 0.48} ${-s * 0.32} V${s * 0.3} Q${-s * 0.25} ${s * 0.22} 0 ${s * 0.32} Q${s * 0.25} ${s * 0.22} ${s * 0.48} ${s * 0.3} V${-s * 0.32} Q${s * 0.25} ${-s * 0.4} 0 ${-s * 0.3} Z`} fill={pal.paper} stroke={ink} strokeWidth={sw} />
+          <path d={`M0 ${-s * 0.3} V${s * 0.32}`} stroke={ink} strokeWidth={sw * 0.7} />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${-s * 0.38} ${-s * 0.15 + i * s * 0.13} H${-s * 0.1} M${s * 0.1} ${-s * 0.15 + i * s * 0.13} H${s * 0.38}`} stroke={shade(pal.ink, 0.5)} strokeWidth={sw * 0.4} />)}
+        </g>
+      ) : (
+        <g>
+          <rect x={-s * 0.35} y={-s * 0.4} width={s * 0.7} height={s * 0.8} fill="#F2E2B8" stroke={ink} strokeWidth={sw} />
+          <rect x={-s * 0.42} y={-s * 0.48} width={s * 0.84} height={s * 0.12} rx={s * 0.06} fill="#B8864A" stroke={ink} strokeWidth={sw * 0.7} />
+          <rect x={-s * 0.42} y={s * 0.36} width={s * 0.84} height={s * 0.12} rx={s * 0.06} fill="#B8864A" stroke={ink} strokeWidth={sw * 0.7} />
+          {[0, 1, 2, 3].map((i) => <path key={i} d={`M${-s * 0.24} ${-s * 0.2 + i * s * 0.14} H${s * 0.24}`} stroke="#8A6A3A" strokeWidth={sw * 0.4} />)}
+        </g>
+      );
+    case "globe":
+      return (
+        <g transform={`rotate(${Math.sin(frame / 20) * 5})`}>
+          <circle r={s * 0.45} fill="#4FA3D9" stroke={ink} strokeWidth={sw} />
+          <path d={`M${-s * 0.3} ${-s * 0.2} q${s * 0.2} ${-s * 0.15} ${s * 0.3} 0 t${s * 0.1} ${s * 0.25} q${-s * 0.2} ${s * 0.1} ${-s * 0.35} ${-s * 0.05} Z M${s * 0.1} ${s * 0.15} q${s * 0.15} 0 ${s * 0.2} ${s * 0.15} q${-s * 0.1} ${s * 0.1} ${-s * 0.2} 0 Z`} fill="#6BBF59" />
+          <ellipse rx={s * 0.45} ry={s * 0.16} fill="none" stroke={ink} strokeWidth={sw * 0.4} opacity={0.5} />
+        </g>
+      );
+    case "pin":
+      return <path d={`M0 ${s * 0.5} C${-s * 0.3} ${s * 0.1} ${-s * 0.4} ${-s * 0.1} ${-s * 0.4} ${-s * 0.18} A${s * 0.4} ${s * 0.4} 0 1 1 ${s * 0.4} ${-s * 0.18} C${s * 0.4} ${-s * 0.1} ${s * 0.3} ${s * 0.1} 0 ${s * 0.5} Z`} fill={pal.accent} stroke={ink} strokeWidth={sw} />;
+    case "fire":
+      return (
+        <g>
+          <circle r={s * 0.5} fill="#FF9A3A" opacity={0.15} />
+          {[-0.2, 0, 0.2].map((k, i) => <path key={i} d={`M${k * s - s * 0.16} ${s * 0.4} Q${k * s} ${-s * (0.45 + 0.1 * Math.sin(frame / 3 + i))} ${k * s + s * 0.16} ${s * 0.4} Z`} fill={i === 1 ? "#FFD23A" : "#FF7A1A"} />)}
+        </g>
+      );
+    case "boat":
+      return (
+        <g>
+          <path d={`M${-s * 0.5} 0 Q${-s * 0.45} ${s * 0.18} 0 ${s * 0.2} Q${s * 0.45} ${s * 0.18} ${s * 0.5} 0 Z`} fill="#8A5A36" stroke={ink} strokeWidth={sw} />
+          <path d={`M0 0 V${-s * 0.45} L${s * 0.3} ${-s * 0.05} Z`} fill={pal.paper} stroke={ink} strokeWidth={sw * 0.7} />
+        </g>
+      );
+    case "crown":
+      return <path d={`M${-s * 0.4} ${s * 0.25} L${-s * 0.45} ${-s * 0.25} L${-s * 0.2} 0 L0 ${-s * 0.35} L${s * 0.2} 0 L${s * 0.45} ${-s * 0.25} L${s * 0.4} ${s * 0.25} Z`} fill={pal.gold} stroke={ink} strokeWidth={sw} />;
+    case "sword":
+      return (
+        <g transform="rotate(-30)">
+          <path d={`M0 ${-s * 0.5} L${s * 0.06} ${s * 0.2} H${-s * 0.06} Z`} fill="#D9DDE3" stroke={ink} strokeWidth={sw * 0.7} />
+          <rect x={-s * 0.18} y={s * 0.2} width={s * 0.36} height={s * 0.06} fill={pal.gold} stroke={ink} strokeWidth={sw * 0.6} />
+          <rect x={-s * 0.04} y={s * 0.26} width={s * 0.08} height={s * 0.2} fill="#5A3A24" />
+        </g>
+      );
+    case "camera":
+      return (
+        <g>
+          <rect x={-s * 0.45} y={-s * 0.25} width={s * 0.9} height={s * 0.55} rx={s * 0.08} fill="#2C2C34" stroke={ink} strokeWidth={sw} />
+          <circle cy={s * 0.03} r={s * 0.18} fill="#5FA8D3" stroke="#fff" strokeWidth={sw * 0.6} />
+          <rect x={-s * 0.15} y={-s * 0.35} width={s * 0.3} height={s * 0.1} fill="#2C2C34" />
+        </g>
+      );
+    case "rocket":
+      return (
+        <g transform={`translate(0 ${Math.sin(frame / 4) * 4}) rotate(30)`}>
+          <path d={`M0 ${-s * 0.5} Q${s * 0.2} ${-s * 0.2} ${s * 0.15} ${s * 0.25} H${-s * 0.15} Q${-s * 0.2} ${-s * 0.2} 0 ${-s * 0.5} Z`} fill="#EDEDF2" stroke={ink} strokeWidth={sw} />
+          <circle cy={-s * 0.15} r={s * 0.07} fill="#5FA8D3" stroke={ink} strokeWidth={sw * 0.5} />
+          <path d={`M${-s * 0.1} ${s * 0.25} Q0 ${s * (0.5 + 0.08 * Math.sin(frame))} ${s * 0.1} ${s * 0.25} Z`} fill="#FF7A1A" />
+        </g>
+      );
+    case "atom":
+      return (
+        <g>
+          {[0, 60, 120].map((a) => <ellipse key={a} rx={s * 0.48} ry={s * 0.16} fill="none" stroke={pal.accent2} strokeWidth={sw * 0.8} transform={`rotate(${a + frame})`} />)}
+          <circle r={s * 0.1} fill={pal.accent} />
+        </g>
+      );
+    case "dna":
+      return (
+        <g>
+          {Array.from({ length: 9 }, (_, i) => {
+            const y = -s * 0.45 + i * s * 0.11;
+            const x = Math.sin(i * 0.8 + frame / 8) * s * 0.25;
+            return <g key={i}><path d={`M${-x} ${y} H${x}`} stroke={shade(pal.ink, 0.5)} strokeWidth={sw * 0.5} /><circle cx={x} cy={y} r={s * 0.05} fill={pal.accent} /><circle cx={-x} cy={y} r={s * 0.05} fill={pal.accent2} /></g>;
+          })}
+        </g>
+      );
+    case "brain-icon":
+      return (
+        <g>
+          <path d={`M0 ${-s * 0.38} C${s * 0.45} ${-s * 0.45} ${s * 0.55} ${s * 0.1} ${s * 0.3} ${s * 0.3} C${s * 0.15} ${s * 0.42} ${-s * 0.15} ${s * 0.42} ${-s * 0.3} ${s * 0.3} C${-s * 0.55} ${s * 0.1} ${-s * 0.45} ${-s * 0.45} 0 ${-s * 0.38} Z`} fill="#F4A7B9" stroke={ink} strokeWidth={sw} />
+          <path d={`M0 ${-s * 0.36} V${s * 0.36} M${-s * 0.25} ${-s * 0.1} q${s * 0.1} ${s * 0.08} 0 ${s * 0.18} M${s * 0.25} ${-s * 0.1} q${-s * 0.1} ${s * 0.08} 0 ${s * 0.18}`} fill="none" stroke={shade("#F4A7B9", -0.35)} strokeWidth={sw * 0.6} />
         </g>
       );
     case "table":
