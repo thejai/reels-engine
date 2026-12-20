@@ -137,7 +137,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
               <option value="template">Built-in templates (no AI)</option>
             </select>
           </div>
-          <div><label className="label">Model id (optional)</label><input className="input" name="model" placeholder="e.g. gemini-2.5-pro" defaultValue={s?.scriptModel ?? ""} /></div>
+          <div><label className="label">Model id (optional)</label><input className="input" name="model" placeholder="e.g. claude-opus-5-5" defaultValue={s?.scriptModel ?? ""} /></div>
           <div><label className="label">Hinglish voice (ElevenLabs id)</label><input className="input" name="voice" defaultValue={s?.voiceId} /></div>
           <button className="btn">Save as account default</button>
         </div>

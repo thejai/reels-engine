@@ -238,7 +238,7 @@ export const connectors = pgTable("connectors", {
   id: uuid("id").primaryKey().defaultRandom(),
   provider: connectorProvider("provider").notNull().unique(),
   keyEnc: text("key_enc").notNull(),
-  /** optional model override, e.g. gemini-2.5-pro */
+  /** optional model override, e.g. gemini-3.8-flash */
   model: text("model"),
   enabled: boolean("enabled").notNull().default(true),
   lastOkAt: timestamp("last_ok_at", { withTimezone: true }),

@@ -1,3 +1,4 @@
+import { generateImage } from "./images";
 import { getModel, type ProviderId } from "./providers";
 
 /** Cheapest possible live check that a key works. Returns null on success, else the error. */
@@ -12,7 +13,16 @@ export async function testConnector(provider: ProviderId | "elevenlabs", key: st
       prompt: 'Return {"ok": true}',
       schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"], additionalProperties: false },
     });
-    return JSON.parse(out).ok === true ? null : `unexpected reply: ${out.slice(0, 120)}`;
+    if (JSON.parse(out).ok !== true) return `unexpected reply: ${out.slice(0, 120)}`;
+    // Gemini/OpenAI also draw the reel images: prove that works too
+    if (provider === "gemini" || provider === "openai") {
+      try {
+        await generateImage({ [provider]: { key, model: null } }, "A single red apple on a plain white table, simple illustration.");
+      } catch (e) {
+        return `text OK, but images failed: ${e instanceof Error ? e.message.slice(0, 250) : e}`;
+      }
+    }
+    return null;
   } catch (e) {
     return e instanceof Error ? e.message.slice(0, 300) : String(e);
   }

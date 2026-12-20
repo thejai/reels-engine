@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 const PROVIDERS = [
   { id: "anthropic", name: "Claude (Anthropic)", hint: "console.anthropic.com → API keys", model: "claude-opus-5-5" },
   { id: "openai", name: "OpenAI", hint: "platform.openai.com → API keys", model: "gpt-5" },
-  { id: "gemini", name: "Google Gemini", hint: "aistudio.google.com → Get API key", model: "gemini-2.5-pro" },
+  { id: "gemini", name: "Google Gemini (scripts + AI images)", hint: "aistudio.google.com → Get API key", model: "gemini-3.8-flash" },
   { id: "openrouter", name: "OpenRouter (any model)", hint: "openrouter.ai → Keys", model: "anthropic/claude-opus-5-5" },
   { id: "elevenlabs", name: "ElevenLabs (voice)", hint: "elevenlabs.io → Profile → API key", model: "" },
 ] as const;

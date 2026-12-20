@@ -18,7 +18,7 @@ export const AUTO_ORDER: ProviderId[] = ["anthropic", "openai", "gemini", "openr
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   anthropic: "claude-opus-5-5",
   openai: "gpt-5",
-  gemini: "gemini-2.5-pro",
+  gemini: "gemini-3.8-flash",
   openrouter: "anthropic/claude-opus-5-5",
 };
 
@@ -39,32 +39,41 @@ class AnthropicModel implements ScriptModel {
   }
 }
 
+/** Newest first; Google retires old ids for new keys, so walk the list on 404. */
+const GEMINI_TEXT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3-flash", "gemini-3-pro", "gemini-2.5-flash"];
+
 class GeminiModel implements ScriptModel {
   id = "gemini" as const;
   constructor(private key: string, public model: string) {}
-  async generateJson({ system, prompt, schema }: GenerateArgs) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": this.key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  private async call(body: Record<string, unknown>): Promise<string> {
+    const models = [this.model, ...GEMINI_TEXT_MODELS].filter((m, i, a) => a.indexOf(m) === i);
+    let last = "";
+    for (const m of models) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": this.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 404) {
+        last = `Gemini 404 for ${m}`;
+        continue;
+      }
+      if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      this.model = m;
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    }
+    throw new Error(`${last}: no available Gemini text model`);
   }
-  async generateText(system: string, prompt: string) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": this.key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
+  generateJson({ system, prompt, schema }: GenerateArgs) {
+    return this.call({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     });
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  }
+  generateText(system: string, prompt: string) {
+    return this.call({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } });
   }
 }
 
