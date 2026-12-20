@@ -1,0 +1,28 @@
+{
+  "id": "toon-demo", "format": "toon", "style": "chibi", "aspect": "9:16", "title": "Subah pet saaf nahi", "voiceId": "FZkK3TvQ0pjyDmT8fzIW", "language": "hinglish",
+  "productImage": "products/isabgol.png", "keyword": "ISABGOL", "disclaimer": "Supplement hai, dawai nahi. Problem lambi chale to doctor se milein.",
+  "cast": [
+    { "id": "papa", "name": "Papa", "look": { "skin": "#C98A5E", "hair": "bald", "hairColor": "#9A958F", "top": "#8B3A22", "bottom": "#E9E2D6", "pattern": "dots", "glasses": true, "moustache": true } },
+    { "id": "beti", "name": "Beti", "look": { "skin": "#D9A27A", "hair": "ponytail", "hairColor": "#2A1A12", "top": "#D6336C", "bottom": "#3B4A8C", "bindi": true, "dupatta": "#F4C430", "scale": 0.86 } }
+  ],
+  "shots": [
+    { "vo": "सुबह सात बजे... पापा फिर बाथरूम के बाहर!", "caption": { "top": "Subah 7 baje", "punch": "Phir wahi!" }, "sfx": "boom",
+      "scene": { "kind": "toon", "set": "bathroom", "time": "day", "camera": "push", "focus": "papa", "cast": [{ "id": "papa", "x": 0.35, "pose": "stand", "toPose": "belly", "expression": "worried", "toExpression": "pain" }], "props": [{ "kind": "sweat", "x": 0.48, "y": 0.42, "size": 120, "appearAt": 0.4 }] } },
+    { "vo": "चार गिलास पानी... फिर भी पेट साफ़ नहीं।", "caption": { "top": "4 glass paani", "punch": "Phir bhi nahi" },
+      "scene": { "kind": "toon", "set": "kitchen", "time": "day", "camera": "medium", "focus": "papa", "cast": [{ "id": "papa", "x": 0.45, "pose": "drink", "toPose": "shrug", "expression": "neutral", "toExpression": "sad" }], "props": [{ "kind": "glass", "x": 0, "y": 0, "size": 110, "inHand": "papa" }] } },
+    { "vo": "पर असली वजह पानी नहीं... फाइबर है।", "caption": { "top": "Asli wajah", "punch": "Fibre ki kami" },
+      "scene": { "kind": "body", "organ": "gut", "state": "bad" } },
+    { "vo": "बिना फाइबर, खाना आंतों में अटक जाता है।", "caption": { "top": "Bina fibre", "punch": "Sab atak jaata" },
+      "scene": { "kind": "body", "organ": "gut", "state": "bad" } },
+    { "vo": "बेटी ने देखा, और एक प्लान बनाया।", "caption": { "top": "Beti ka", "punch": "Plan" },
+      "scene": { "kind": "toon", "set": "home", "time": "day", "camera": "wide", "cast": [{ "id": "papa", "x": 0.3, "pose": "belly", "expression": "sad" }, { "id": "beti", "x": 0.72, "pose": "think", "toPose": "point", "expression": "neutral", "toExpression": "happy", "walk": "in-right" }], "thought": { "of": "beti", "prop": "product" }, "props": [] } },
+    { "vo": "रात को एक गिलास पानी में, एक टैबलेट।", "caption": { "top": "Raat ko", "punch": "1 tablet, 1 glass" }, "sfx": "fizz",
+      "scene": { "kind": "product-hero", "set": "kitchen", "presenter": "beti" } },
+    { "vo": "इसबगोल का फाइबर, पानी पकड़ता है... सब नरम।", "caption": { "top": "Isabgol fibre", "punch": "Sab naram" },
+      "scene": { "kind": "body", "organ": "gut", "state": "fixing" } },
+    { "vo": "अगली सुबह... पापा एकदम हल्के!", "caption": { "top": "Agli subah", "punch": "Ekdum halke!" }, "sfx": "ding",
+      "scene": { "kind": "toon", "set": "home", "time": "day", "camera": "push", "focus": "papa", "cast": [{ "id": "papa", "x": 0.4, "pose": "stand", "toPose": "cheer", "expression": "neutral", "toExpression": "happy" }, { "id": "beti", "x": 0.75, "pose": "happy", "expression": "happy" }], "props": [{ "kind": "sparkles", "x": 0.4, "y": 0.3, "size": 200, "appearAt": 0.4 }] } },
+    { "vo": "पूरा रूटीन चाहिए? कमेंट करो, इसबगोल।", "caption": { "top": "Routine chahiye?", "punch": "Comment ISABGOL" },
+      "scene": { "kind": "toon", "set": "home", "time": "day", "camera": "medium", "focus": "beti", "cast": [{ "id": "beti", "x": 0.5, "pose": "wave", "expression": "happy" }], "props": [] } }
+  ]
+}
