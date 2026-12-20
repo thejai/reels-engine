@@ -324,10 +324,11 @@ async function runToon(videoId: string) {
   const opts = (video.script ?? {}) as { provider?: ProviderChoice; model?: string };
   const plan = await directToon({ brief, product, topic, keys, provider: opts.provider ?? "auto", model: opts.model, onAttempt: (l) => void stage(`Directing the shots (${l})`, 0.16) });
   const style = resolveStyle(brief, plan.format);
-  const voiceId = brief.voiceId || (brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW");
+  // devotional reels default to a calm devotional narrator (Viraj); others to the reel voices
+  const voiceId = brief.voiceId || (plan.format === "devotional" ? "uuyFQegRan8rpIQCGu9K" : brief.language === "english" ? "VynqN8qbEfEZNZlVOik7" : "FZkK3TvQ0pjyDmT8fzIW");
   const aspect = PLATFORM[brief.platform].aspect;
-  const script = planToToonScript(plan, { id: reelId, style, aspect, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
-  if (brief.cta) script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
+  const script = planToToonScript(plan, { id: reelId, style, aspect, format: plan.format, voiceId, language: brief.language, productImage: hasPhoto ? `reels/${reelId}/product.png` : undefined });
+  if (brief.cta && plan.format !== "devotional") script.keyword = brief.cta.split(/\s+/)[0]!.toUpperCase();
   writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));
   await set(videoId, { script, scriptBy: plan.by, brief: { ...brief, format: plan.format, style, ...(topic ? { research: topic } : {}) } as never, caption: plan.title, commentKeyword: script.keyword, stage: "Recording voiceover", progress: 0.34 });
 

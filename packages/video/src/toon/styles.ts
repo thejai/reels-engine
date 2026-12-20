@@ -4,7 +4,7 @@
  * Visual direction adapted from the user's style briefs (folk scroll, cutout puppet, temple diorama,
  * painterly storybook, cinematic cel, chibi, pixel art). Techniques informed by anidoodle (Apache-2.0).
  */
-export type ToonStyleId = "chibi" | "pixel" | "folk" | "puppet" | "diorama" | "storybook" | "cel" | "collage" | "chalk" | "kinetic";
+export type ToonStyleId = "chibi" | "pixel" | "folk" | "puppet" | "diorama" | "storybook" | "cel" | "collage" | "chalk" | "kinetic" | "bhakti";
 
 export type ToonStyle = {
   id: ToonStyleId;
@@ -197,6 +197,22 @@ export const TOON_STYLES: Record<ToonStyleId, ToonStyle> = {
     frame: "none",
     caption: { font: "Inter", color: "#FFFFFF", emphasis: "#C6FF3D", stroke: "#000000", band: "lower", backing: false, size: 66 },
     glow: 0.2,
+  },
+  bhakti: {
+    id: "bhakti",
+    name: "Bhakti night",
+    tagline: "Indigo night, full moon, golden arches, deities on clouds, folk border",
+    heads: 4.6,
+    outline: "#2A1626",
+    outlineWidth: 4,
+    shading: "flat",
+    joints: false,
+    pixel: false,
+    palette: { sky: ["#221231", "#2C1A40"], ground: "#142E4D", wall: "#251638", accent: "#E8742A", accent2: "#24406B", gold: "#F2B33D", ink: "#221231", paper: "#F6E7C8" },
+    texture: "none",
+    frame: "none",
+    caption: { font: "Inter", color: "#FFF6E3", emphasis: "#F2A93B", stroke: "#221231", band: "upper", backing: false, size: 56 },
+    glow: 0.4,
   },
 };
 

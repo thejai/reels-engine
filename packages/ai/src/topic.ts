@@ -11,7 +11,7 @@ export const ALL_SETS = [...BASIC_SETS, ...PLACE_SETS] as const;
 /** Researched facts for any non-product topic: a place, a city, history, science, a person, a trend. */
 export const TopicBriefSchema = z.object({
   topic: z.string(),
-  kind: z.enum(["place", "history", "science", "culture", "person", "how-to", "business", "news", "other"]),
+  kind: z.enum(["place", "history", "science", "culture", "spiritual", "person", "how-to", "business", "news", "other"]),
   summary: z.string().describe("3-4 plain sentences, accurate"),
   keyFacts: z.array(z.string()).describe("6-10 verified facts, each one short sentence"),
   places: z
@@ -38,6 +38,7 @@ export type TopicBrief = z.infer<typeof TopicBriefSchema>;
 const PROMPT = (topic: string, extra: string) => `Research this topic so an accurate, visual short video can be made about it.
 TOPIC: ${topic}
 ${extra ? `CREATOR NOTES: ${extra}\n` : ""}Use web search (at most 2 searches) to verify facts, real places (with latitude/longitude), dates and numbers. Never invent numbers; leave arrays empty rather than guess.
+If the topic is religious or spiritual (a deity, mantra, upay, vrat, katha, puja): kind = "spiritual"; put the EXACT authentic text of any mantra / doha / chaupai involved in keyFacts (with where it comes from, e.g. "Hanuman Chalisa, opening doha"), the traditional method step by step, and the belief as it is commonly told (framed as belief, not fact).
 For each place, pick the closest engine set from: ${ALL_SETS.join(", ")} (ghats = Varanasi-style riverside steps and temples; cremation-ghat = burning ghat with pyres; aarti = evening river ceremony with lamps; desert-fort = Rajasthan-style fort; bazaar = market street; city = modern skyline).
 Reply with ONLY one JSON object with keys: topic, kind, summary, keyFacts, places[{name,lat,lon,looksLike,set}], timeline[{year,event}], numbers[{value,unit,label}], concepts[{name,shape,steps}], people, visualMotifs, hookIdeas, sensitivities.`;
 

@@ -4,6 +4,15 @@ import { useRef, useState } from "react";
 import type { VoiceOption } from "@/lib/voices";
 import { useFormStatus } from "react-dom";
 
+const BHAKTI_TEMPLATES = [
+  "हनुमान जी से सपने में अपने प्रश्न का उत्तर पाने की विधि",
+  "सोमवार को शिवलिंग पर जल चढ़ाने का सही तरीका",
+  "शुक्रवार को माँ लक्ष्मी का ये उपाय, घर में बरकत के लिए",
+  "बुधवार को गणेश जी को दूर्वा क्यों चढ़ाते हैं",
+  "रात को सोने से पहले बोलने वाला राम नाम का मंत्र",
+  "कृष्ण जी की बांसुरी की कथा जो बहुत कम लोग जानते हैं",
+];
+
 const LANGS = [
   ["hinglish", "Hinglish"],
   ["hindi", "हिन्दी"],
@@ -163,11 +172,17 @@ export function CreateForm({ action, voices }: { action: (fd: FormData) => Promi
         </Step>
 
         <Step n={3} title="Format" sub="How the story is told: each one is a different visual grammar">
-          <div className="grid grid-cols-5 gap-3">
+          <div className="grid grid-cols-6 gap-3">
             {FORMAT_CATALOG.map((f) => {
               const on = f.id === format;
               return (
-                <button type="button" key={f.id} onClick={() => setFormat(f.id)} className={`group overflow-hidden rounded-2xl border text-left transition ${on ? "border-violet-400/80 ring-2 ring-violet-500/30" : "border-white/10 hover:border-white/30"}`}>
+                <button
+                  type="button"
+                  key={f.id}
+                  onClick={() => {
+                    setFormat(f.id);
+                    if (f.id === "devotional") setLanguage("hindi");
+                  }} className={`group overflow-hidden rounded-2xl border text-left transition ${on ? "border-violet-400/80 ring-2 ring-violet-500/30" : "border-white/10 hover:border-white/30"}`}>
                   <div className="relative aspect-[9/12] overflow-hidden bg-zinc-900">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f.preview} alt={`${f.name} preview`} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
@@ -182,6 +197,19 @@ export function CreateForm({ action, voices }: { action: (fd: FormData) => Promi
               );
             })}
           </div>
+          {format === "devotional" && (
+            <div className="mt-5 rounded-2xl border border-amber-400/20 bg-amber-500/5 p-4">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">Bhakti templates</div>
+              <div className="flex flex-wrap gap-2">
+                {BHAKTI_TEMPLATES.map((tp) => (
+                  <button type="button" key={tp} onClick={() => setHook(tp)} className="chip text-left">
+                    {tp}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-zinc-500">Hook with the secret and what it promises, save and comment before the विधि, the authentic mantra or doha, the result as मान्यता, one rule, then share and comment.</p>
+            </div>
+          )}
         </Step>
 
         <Step n={4} title="Visual style" sub="All drawn in code: consistent characters, real places, real motion">

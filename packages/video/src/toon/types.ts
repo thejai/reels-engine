@@ -1,5 +1,6 @@
 import type { Organ, OrganState } from "./body";
 import type { PropKind } from "./props";
+import type { DevotionalScene } from "./devotional";
 import type { CollageScene, DiagramScene, KineticScene, MapScene, PlaceScene } from "./scenes";
 import type { Expression, Look, PoseName } from "./rig";
 import type { SetId, TimeOfDay } from "./sets";
@@ -47,7 +48,8 @@ export type ToonScene =
   | MapScene
   | DiagramScene
   | KineticScene
-  | CollageScene;
+  | CollageScene
+  | DevotionalScene;
 
 export type ToonShot = {
   vo: string;
@@ -68,5 +70,9 @@ export type ToonScript = {
   productImage?: string;
   keyword?: string;
   disclaimer?: string;
+  /** optional soft music bed under the voice, e.g. music/devotional.mp3 */
+  music?: string;
+  /** ElevenLabs voice_settings overrides (devotional: slower, steadier) */
+  voiceSettings?: { stability?: number; style?: number; speed?: number };
   shots: ToonShot[];
 };

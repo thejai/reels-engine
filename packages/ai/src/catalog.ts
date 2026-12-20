@@ -10,6 +10,7 @@ export const STYLE_CATALOG = [
   { id: "collage", name: "Paper Collage", tagline: "Documentary cut-paper: torn photos, red marker", preview: "/styles/collage.jpg" },
   { id: "chalk", name: "Math Board", tagline: "Dark board, glowing strokes that draw on", preview: "/styles/chalk.jpg" },
   { id: "kinetic", name: "Kinetic Type", tagline: "Word slams, big numbers, hard cuts", preview: "/styles/kinetic.jpg" },
+  { id: "bhakti", name: "Bhakti Night", tagline: "Indigo night, golden arches, deities on clouds", preview: "/styles/bhakti.jpg" },
 ] as const;
 
 /** Video formats: each is a different visual grammar (mix of scene kinds), not just a colour scheme. */
@@ -18,6 +19,7 @@ export const FORMAT_CATALOG = [
   { id: "story", name: "Cartoon Story", tagline: "Characters act it out, in the real place", preview: "/formats/story.jpg", ref: "3D-cartoon reels" },
   { id: "documentary", name: "Documentary", tagline: "Places, maps, clippings, timelines", preview: "/formats/documentary.jpg", ref: "Vox director · Opuscar" },
   { id: "explainer", name: "Science Explainer", tagline: "Diagrams that build with the voice", preview: "/formats/explainer.jpg", ref: "Manim · Art-motion" },
+  { id: "devotional", name: "Spiritual / Bhakti", tagline: "Vidhi, mantra, katha: calm devotional reels", preview: "/formats/devotional.jpg", ref: "Hanuman-ji vidhi reel" },
   { id: "kinetic", name: "Kinetic Launch", tagline: "Word slams and big numbers", preview: "/formats/kinetic.jpg", ref: "Brag" },
 ] as const;
 

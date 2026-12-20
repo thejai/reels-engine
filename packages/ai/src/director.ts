@@ -5,8 +5,8 @@ import { routeFor, type Keys, type ProviderChoice } from "./providers";
 import type { ProductBrief } from "./research";
 import { ALL_SETS, PLACE_SETS, type TopicBrief } from "./topic";
 
-export const STYLE_IDS = ["chibi", "pixel", "folk", "puppet", "diorama", "storybook", "cel", "collage", "chalk", "kinetic"] as const;
-export const FORMAT_IDS = ["auto", "story", "documentary", "explainer", "kinetic"] as const;
+export const STYLE_IDS = ["chibi", "pixel", "folk", "puppet", "diorama", "storybook", "cel", "collage", "chalk", "kinetic", "bhakti"] as const;
+export const FORMAT_IDS = ["auto", "story", "documentary", "explainer", "kinetic", "devotional"] as const;
 
 /** What the user fills in on the brief screen. */
 export const BriefSchema2 = z.object({
@@ -50,6 +50,22 @@ export const FORMAT_GRAMMAR: Record<VideoFormatId, { name: string; defaultStyle:
     defaultStyle: "chalk",
     mix: "Science explainer (zhscience / Manim grammar): ONE character in ONE everyday setting experiences the phenomenon (the leg bouncing at the desk); the camera keeps returning to them; body cutaways and diagrams that build step by step show the mechanism; one kinetic shot for the study number; no maps unless geography is the point.",
   },
+  devotional: {
+    name: "Spiritual / Bhakti",
+    defaultStyle: "bhakti",
+    mix: `Devotional reel (reverse-engineered from a viral Hanuman-ji vidhi reel). EVERY shot is kind "devotional". Calm, reverent, 4-7 s per shot, one or two sentences each.
+SCRIPT BEATS (in this order):
+1. Hook: the secret practice and its promised result in one breath, e.g. "एक ऐसी विद्या है, जिसे रात को जप कर सो जाइए, और सुबह होने से पहले हनुमान जी सपने में आकर आपके प्रश्न का उत्तर दे जाते हैं।"
+2. Affirm as belief: "जी हाँ, मान्यता है..."
+3. Save + comment BEFORE the method: "पर विधि जानने से पहले ये reel अभी save कर लीजिए, नहीं तो ये reel खो जाएगी, और comment में <जय ...> ज़रूर लिखिए।"
+4. The विधि, step by step, in polite आप-form imperatives (कीजिए / बैठिए / बोलिए): purity and time, ध्यान, then the EXACT authentic mantra / doha / chaupai from the research, quoted in full on its own shot(s), then the humble request.
+5. The promised result again, framed as मान्यता.
+6. One rule or caution ("सपने में जो भी संकेत मिले, वो किसी को भी नहीं बताना है।").
+7. Share + comment: "<कथा / उपाय> की ये बात जिसे नहीं पता, उसे ज़रूर भेजिए। Comment में लिखिए, <जय ...>।"
+LANGUAGE: pure, simple Hindi in Devanagari (only "reel", "save", "comment" in Latin). Never invent a mantra: if the research has no authentic text, use the deity's well-known naam-jap instead.
+VISUAL GRAMMAR (devotional fields): dreams/night practice -> backdrop village-night + devotee sleep + deity in bubble; the deity's presence -> deity on cloud (attendant for "दूत"); "save this reel" -> scroll hand, "खो जाएगी" -> scroll fly; preparation/ध्यान/mantra -> backdrop shrine with devotee wash / kneel / meditate (props murtis while the mantra is recited, deity in bubble while meditating on Him); asking -> devotee pray-close with diya; sleeping after -> shrine + sleep; result/morning -> backdrop sunrise, deity on cloud, devotee kneel; caution -> shrine with light sun; share -> scroll two-hands; final comment -> moon-cloud with deity at moon and flowers. caption.punch = the ONE key word of that line (shown in saffron).
+SAFETY: always "मान्यता है"; no promises about health, money or cures; no fear; deeply respectful.`,
+  },
   kinetic: {
     name: "Kinetic launch",
     defaultStyle: "kinetic",
@@ -61,7 +77,7 @@ const POSES = ["stand", "wave", "point", "think", "worried", "happy", "shrug", "
 const EXPR = ["neutral", "happy", "sad", "worried", "surprised", "angry", "sleepy", "pain", "determined"] as const;
 const PROPS = ["product", "glass", "fizz-glass", "plate", "phone", "clock", "laptop", "bottle", "pills", "fruit", "tea", "heart", "zzz", "sparkles", "check", "cross", "arrow-up", "arrow-down", "money", "sweat", "lightning", "question", "exclaim", "table", "diya", "bell", "lotus", "om", "flag", "book", "globe", "pin", "fire", "boat", "crown", "sword", "scroll", "camera", "rocket", "atom", "dna", "brain-icon"] as const;
 const ORGANS = ["gut", "stomach", "brain", "blood", "skin", "hair", "liver", "heart", "lungs"] as const;
-const KINDS = ["toon", "place", "map", "diagram", "kinetic", "collage", "body", "product-hero"] as const;
+const KINDS = ["toon", "place", "map", "diagram", "kinetic", "collage", "body", "product-hero", "devotional"] as const;
 const hex = z.string().describe("hex colour like #C98A5E");
 
 const Look = z.object({
@@ -130,6 +146,16 @@ const Scene = z.object({
   lines: z.array(z.string()).default([]).describe("kinetic: 1-4 short lines (1-3 words each)"),
   accent: z.number().default(-1),
   number: z.object({ value: z.number(), prefix: z.string().default(""), suffix: z.string().default(""), label: z.string().default("") }).nullable().default(null),
+  // devotional
+  backdrop: z.enum(["village-night", "shrine", "sunrise", "moon-cloud", "temple-night", "sky"]).default("village-night"),
+  devotee: z.enum(["none", "sleep", "kneel", "meditate", "pray-close", "wash", "offer", "walk"]).default("none"),
+  devoteeLook: z.enum(["male", "female", "elder"]).default("male"),
+  deity: z.enum(["hanuman", "shiva", "krishna", "ram", "ganesha", "lakshmi", "durga", "sai", "none"]).default("none"),
+  deityAt: z.enum(["cloud", "bubble", "arch", "moon"]).default("cloud"),
+  attendant: z.boolean().default(false),
+  scroll: z.enum(["none", "hand", "fly", "two-hands"]).default("none"),
+  bhaktiProps: z.array(z.enum(["diya", "kalash", "mala", "bell", "lotus", "murtis", "flowers"])).default([]),
+  light: z.enum(["moon", "sun"]).default("moon"),
   // collage
   headline: z.string().default(""),
   date: z.string().default(""),
@@ -164,6 +190,7 @@ Scene kinds:
 - collage: documentary paper collage: headline clipping + date + a quote with a highlighted phrase; with a real-place set it adds a torn photo of that place.
 - body: inside-the-body cutaway (organ, state bad|fixing|good, and label: a 1-2 word pill that fits the topic, e.g. COLD, ACTIVE, CALM; product videos can use BLOCKED/HEALTHY).
 - product-hero: the product reveal (only when there is a product).
+- devotional: bhakti scene: backdrop, devotee action, deity and where it appears (cloud / bubble / arch / moon), scroll, bhaktiProps, light.
 SCRIPT (this matters most; write the narration first, then cut it into shots):
 1. Hook, first 2 seconds: a direct question or a startling claim about the exact topic, aimed at "you" or at a relatable person. e.g. "Why does your leg start bouncing when you sit, without you even noticing?" / "Sugar वाले पापा के हाथ कांपे, तो एक और गोली मत देना।"
 2. The relatable moment or the common belief: "It looks like nerves, but..." / show the person in the situation.
@@ -182,6 +209,7 @@ Return only JSON.`;
 const pickFormat = (b: VideoBrief, product: ProductBrief | null, topic: TopicBrief | null): VideoFormatId => {
   if (b.format !== "auto") return b.format;
   if (product) return "story";
+  if ((topic && topic.kind === "spiritual") || /हनुमान|बजरंग|शिव|महादेव|कृष्ण|राम|गणेश|लक्ष्मी|दुर्गा|मंत्र|उपाय|व्रत|पूजा|कथा|आरती|जप|hanuman|bajrang|shiv|mahadev|krishna|ganesh|lakshmi|durga|mantra|upay|vrat|puja|pooja|katha|aarti|bhakti|chalisa/i.test(b.hook)) return "devotional";
   // the reference reels are all character-led: a story by default, an explainer for pure science
   if (topic && ["science", "how-to"].includes(topic.kind)) return "explainer";
   return "story";
@@ -195,11 +223,13 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   const format = pickFormat(b, product, topic);
   const g = FORMAT_GRAMMAR[format];
   const long = b.platform === "youtube" || b.lengthSec > 75;
-  const shotCount = Math.max(6, Math.min(long ? 70 : 24, Math.round(b.lengthSec / (long ? 3.2 : 2.4))));
+  const devotional = format === "devotional";
+  const shotCount = Math.max(6, Math.min(long ? 70 : 24, Math.round(b.lengthSec / (devotional ? 5 : long ? 3.2 : 2.4))));
   // spoken at ~1.15x: about 2.7 words/s in English, a little fewer in Hindi
-  const words = Math.round(b.lengthSec * (b.language === "english" ? 2.7 : 2.4));
-  const lang =
-    b.language === "english"
+  const words = Math.round(b.lengthSec * (devotional ? 2.5 : b.language === "english" ? 2.7 : 2.4));
+  const lang = devotional
+    ? "Hindi in Devanagari, simple and reverent (only reel / save / comment in Latin). Captions are the spoken line itself."
+    : b.language === "english"
       ? "English VO and captions."
       : b.language === "hindi"
         ? "Hindi VO in Devanagari; captions in Devanagari, short."
@@ -207,7 +237,7 @@ export async function directToon(input: { brief: VideoBrief; product?: ProductBr
   const prompt = [
     `BRIEF: ${b.hook}. ${b.message ? `Message: ${b.message}.` : ""} Audience: ${b.audience || "Indian viewers"}. ${b.cta ? `CTA: ${b.cta}.` : ""}`,
     `FORMAT: ${g.name}. ${g.mix}`,
-    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so EXACTLY ${shotCount} shots, and about ${words} words of voice-over in total (${Math.round(words / shotCount)} words per shot on average). Do not write a shorter video. Scene-kind budget: at most 1 map, 2 kinetic, 3 collage; the rest toon/place/body/diagram.`,
+    `PLATFORM: ${PLATFORM[b.platform].label} (${PLATFORM[b.platform].aspect}). TARGET LENGTH: ~${b.lengthSec}s, so EXACTLY ${shotCount} shots, and about ${words} words of voice-over in total (${Math.round(words / shotCount)} words per shot on average). Do not write a shorter video. ${devotional ? "Every shot is a devotional scene." : "Scene-kind budget: at most 1 map, 2 kinetic, 3 collage; the rest toon/place/body/diagram."}`,
     `LANGUAGE: ${lang} Place names, map pins, labels, kinetic lines and collage text in English/Latin script.`,
     long ? "LONG FORM: build a full arc (hook, setup, 2-3 acts that teach, payoff, CTA). Shots can run 2-5 s." : HOOK_RULES,
     `ENGINE VALUES: scene kinds ${KINDS.join(", ")}; sets ${ALL_SETS.join(", ")} (real-place sets: ${PLACE_SETS.join(", ")}); poses ${POSES.join(", ")}; expressions ${EXPR.join(", ")}; props ${PROPS.join(", ")}; organs ${ORGANS.join(", ")}.`,
@@ -255,6 +285,8 @@ function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
       return { kind: "diagram", mode: sc.mode, title: sc.title || undefined, items: sc.items.slice(0, 7).map((i) => ({ label: i.label, value: i.value ?? undefined, note: i.note || undefined })), highlight: sc.highlight >= 0 ? sc.highlight : undefined, breakAt: sc.breakAt >= 0 ? sc.breakAt : undefined };
     case "kinetic":
       return { kind: "kinetic", lines: (sc.lines.length ? sc.lines : [sc.title || sc.headline || "…"]).slice(0, 4), accent: sc.accent >= 0 ? sc.accent : undefined, number: sc.number ? { ...sc.number, prefix: sc.number.prefix || undefined, suffix: sc.number.suffix || undefined, label: sc.number.label || undefined } : undefined };
+    case "devotional":
+      return { kind: "devotional", backdrop: sc.backdrop, devotee: sc.devotee, devoteeLook: sc.devoteeLook, deity: sc.deity, deityAt: sc.deityAt, attendant: sc.attendant, scroll: sc.scroll, props: sc.bhaktiProps, light: sc.light };
     case "collage":
       return { kind: "collage", set: sc.set, time: sc.time, headline: sc.headline || sc.title || sc.label || "", date: sc.date || undefined, quote: sc.quote || undefined, highlight: sc.highlightText || undefined };
     default:
@@ -272,8 +304,10 @@ function toEngineScene(sc: Sc, hasProduct: boolean): Record<string, unknown> {
 }
 
 /** Plan -> engine script. */
-export function planToToonScript(plan: ToonPlan, opts: { id: string; style: StyleId; aspect: "9:16" | "16:9" | "1:1"; voiceId: string; language: VideoBrief["language"]; productImage?: string }) {
+export function planToToonScript(plan: ToonPlan, opts: { id: string; style: StyleId; aspect: "9:16" | "16:9" | "1:1"; voiceId: string; language: VideoBrief["language"]; productImage?: string; format?: VideoFormatId }) {
+  const devotional = opts.format === "devotional";
   return {
+    ...(devotional ? { music: "music/devotional.mp3", voiceSettings: { stability: 0.6, style: 0.2, speed: 1.1 } } : {}),
     id: opts.id,
     format: "toon" as const,
     style: opts.style,
@@ -282,7 +316,7 @@ export function planToToonScript(plan: ToonPlan, opts: { id: string; style: Styl
     voiceId: opts.voiceId,
     language: opts.language,
     productImage: opts.productImage,
-    keyword: plan.keyword || undefined,
+    keyword: devotional ? undefined : plan.keyword || undefined,
     disclaimer: plan.disclaimer || undefined,
     cast: plan.cast.map((c) => ({ ...c, look: { ...c.look, dupatta: c.look.dupatta || undefined } })),
     shots: plan.shots.map((s) => ({ vo: s.vo, caption: s.caption, sfx: s.sfx, scene: toEngineScene(s.scene, !!opts.productImage) })),

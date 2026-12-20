@@ -3,6 +3,7 @@ import { asset } from "../lib/asset";
 import { loadFonts } from "../lib/fonts";
 import { seeded } from "../lib/random";
 import { BodyScene } from "./body";
+import { BhaktiBorder, BhaktiCaption, DevotionalShot } from "./devotional";
 import { CollageShot, DiagramShot, KineticShot, MapShot, PlaceShot } from "./scenes";
 import { Prop, Thought } from "./props";
 import { Character, handPosition, mixPose, POSES, type PoseName } from "./rig";
@@ -42,6 +43,7 @@ const ShotStage: React.FC<{ shot: ToonShot; script: ToonScript; style: ToonStyle
   // the action lands at ~40% of the shot
   const act = spring({ frame: frame - Math.round(d * 0.35), fps, config: { damping: 14, stiffness: 120 } });
 
+  if (sc.kind === "devotional") return <DevotionalShot sc={sc} W={W} H={H} />;
   if (sc.kind === "place") return <PlaceShot sc={sc} style={style} W={W} H={H} />;
   if (sc.kind === "map") return <MapShot sc={sc} style={style} W={W} H={H} />;
   if (sc.kind === "diagram") return <DiagramShot sc={sc} style={style} W={W} H={H} />;
@@ -297,6 +299,7 @@ export const ToonReel: React.FC<ToonReelProps> = ({ timeline, assetBase, stageOn
         <PixelFrames dir={src(pixelSource)} W={W} H={H} total={timeline.totalFrames} />
       )}
       {!stageOnly && timeline.audio && <Audio src={src(timeline.audio)} />}
+      {!stageOnly && script.music && <Audio src={staticFile(script.music)} volume={0.14} loop />}
       {timeline.shots.map((t, i) => {
         const shot = script.shots[i]!;
         const last = i === timeline.shots.length - 1;
@@ -309,8 +312,12 @@ export const ToonReel: React.FC<ToonReelProps> = ({ timeline, assetBase, stageOn
             )}
             {stageOnly ? null : (
               <>
-                <StyleFinish style={style} W={W} H={H} />
-                {shot.scene.kind !== "kinetic" && <ToonCaption shot={shot} style={style} W={W} H={H} words={t.words} />}
+                {style.id === "bhakti" ? <BhaktiBorder W={W} H={H} /> : <StyleFinish style={style} W={W} H={H} />}
+                {style.id === "bhakti" ? (
+                  <BhaktiCaption vo={shot.vo} emphasis={shot.caption.punch} words={t.words} W={W} H={H} />
+                ) : (
+                  shot.scene.kind !== "kinetic" && <ToonCaption shot={shot} style={style} W={W} H={H} words={t.words} />
+                )}
               </>
             )}
             {!stageOnly && last && script.keyword && <CtaChip keyword={script.keyword} disclaimer={script.disclaimer} style={style} W={W} H={H} />}
