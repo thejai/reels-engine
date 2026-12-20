@@ -8,7 +8,7 @@
  * Grammars summarised from the user's reference repos (huashu-art-motion, lemo-opuscar, brag, manim, vox-director),
  * re-implemented here from scratch.
  */
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { seeded } from "../lib/random";
 import { shade } from "./color";
 import { Crowd } from "./places";
@@ -91,7 +91,7 @@ export const MapShot: React.FC<Ctx & { sc: MapScene }> = ({ sc, style, W, H }) =
   const lats = pts.map((p) => p.lat);
   const lons = pts.map((p) => p.lon);
   let [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
-  const span = Math.max(la1 - la0, lo1 - lo0, 0.5);
+  const span = Math.max(la1 - la0, lo1 - lo0, 0.06);
   la0 -= span * 0.35; la1 += span * 0.35; lo0 -= span * 0.35; lo1 += span * 0.35;
   const box = { x: W * 0.08, y: H * (W > H ? 0.14 : 0.24), w: W * 0.84, h: H * (W > H ? 0.72 : 0.56) };
   const sx = box.w / (lo1 - lo0);
@@ -373,15 +373,15 @@ export const CollageShot: React.FC<Ctx & { sc: CollageScene }> = ({ sc, style, W
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       <defs>
-        <filter id="paperTex"><feTurbulence type="fractalNoise" baseFrequency={0.8} numOctaves={3} seed={4} /><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncA type="linear" slope={0.18} /></feComponentTransfer></filter>
+        <pattern id="paperTex" width={256} height={256} patternUnits="userSpaceOnUse"><image href={staticFile("textures/paper.png")} width={256} height={256} /></pattern>
         <pattern id="halftone" width={12} height={12} patternUnits="userSpaceOnUse"><circle cx={6} cy={6} r={2.6} fill="#000" opacity={0.18} /></pattern>
         <clipPath id="photoClip"><path d={torn(px, py, photoW, photoH, 3)} /></clipPath>
-        <filter id="drop"><feDropShadow dx={6} dy={8} stdDeviation={5} floodOpacity={0.3} /></filter>
       </defs>
       <rect width={W} height={H} fill={paper} />
-      <rect width={W} height={H} filter="url(#paperTex)" />
+      <rect width={W} height={H} fill="url(#paperTex)" opacity={0.16} style={{ mixBlendMode: "multiply" }} />
       {/* torn photo of the place */}
-      <g transform={`translate(0 ${(1 - slide) * H * 0.2}) rotate(${-1.5} ${W / 2} ${H / 2})`} filter="url(#drop)">
+      <g transform={`translate(0 ${(1 - slide) * H * 0.2}) rotate(${-1.5} ${W / 2} ${H / 2})`}>
+        <path d={torn(px - 4, py, photoW + 20, photoH + 24, 9)} fill="#000" opacity={0.18} />
         <path d={torn(px - 10, py - 10, photoW + 20, photoH + 20, 9)} fill="#FBF7EE" />
         <g clipPath="url(#photoClip)">
           <g transform={`translate(${px - (W * scale * 0.05) - t * 20} ${py - (H * scale - photoH) * 0.62}) scale(${scale * 1.1})`}>
@@ -396,7 +396,8 @@ export const CollageShot: React.FC<Ctx & { sc: CollageScene }> = ({ sc, style, W
       {/* red marker circle on the photo */}
       <ellipse cx={px + photoW * 0.62} cy={py + photoH * 0.4} rx={photoW * 0.2} ry={photoH * 0.18} fill="none" stroke={red} strokeWidth={9} strokeLinecap="round" transform={`rotate(-8 ${px + photoW * 0.62} ${py + photoH * 0.4})`} {...dash(circleP)} />
       {/* headline clipping */}
-      <g transform={`translate(${vertical ? W * 0.07 : W * 0.6} ${vertical ? H * 0.2 : H * 0.18}) rotate(${vertical ? 1.5 : 2}) scale(${clip})`} filter="url(#drop)">
+      <g transform={`translate(${vertical ? W * 0.07 : W * 0.6} ${vertical ? H * 0.2 : H * 0.18}) rotate(${vertical ? 1.5 : 2}) scale(${clip})`}>
+        <rect x={6} y={8} width={vertical ? W * 0.86 : W * 0.34} height={vertical ? 170 : 300} fill="#000" opacity={0.18} />
         <rect width={vertical ? W * 0.86 : W * 0.34} height={vertical ? 170 : 300} fill="#FFFDF7" />
         {sc.date && <text x={24} y={44} fontFamily="Georgia, serif" fontStyle="italic" fontSize={28} fill="#666">{sc.date}</text>}
         <foreignObject x={20} y={sc.date ? 54 : 20} width={(vertical ? W * 0.86 : W * 0.34) - 40} height={vertical ? 120 : 260}>
@@ -406,7 +407,8 @@ export const CollageShot: React.FC<Ctx & { sc: CollageScene }> = ({ sc, style, W
       {/* quote with highlighter */}
       {sc.quote && (
         <g transform={`translate(${vertical ? W * 0.1 : W * 0.6} ${vertical ? py + photoH + 70 : H * 0.62}) rotate(-1)`} opacity={draw(frame, d * 0.25, 8)}>
-          <rect width={vertical ? W * 0.8 : W * 0.34} height={vertical ? 170 : 260} fill="#fff" filter="url(#drop)" />
+          <rect x={6} y={8} width={vertical ? W * 0.8 : W * 0.34} height={vertical ? 170 : 260} fill="#000" opacity={0.18} />
+          <rect width={vertical ? W * 0.8 : W * 0.34} height={vertical ? 170 : 260} fill="#fff" />
           <foreignObject x={24} y={20} width={(vertical ? W * 0.8 : W * 0.34) - 48} height={vertical ? 200 : 230}>
             <div style={{ fontFamily: "Georgia, 'Noto Serif Devanagari', serif", fontSize: 36, lineHeight: 1.3, color: "#222" }}>
               {highlightText(sc.quote, sc.highlight, hiP)}

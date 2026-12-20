@@ -37,7 +37,7 @@ export type TopicBrief = z.infer<typeof TopicBriefSchema>;
 
 const PROMPT = (topic: string, extra: string) => `Research this topic so an accurate, visual short video can be made about it.
 TOPIC: ${topic}
-${extra ? `CREATOR NOTES: ${extra}\n` : ""}Use web search (at most 3 searches) to verify facts, real places (with latitude/longitude), dates and numbers. Never invent numbers; leave arrays empty rather than guess.
+${extra ? `CREATOR NOTES: ${extra}\n` : ""}Use web search (at most 2 searches) to verify facts, real places (with latitude/longitude), dates and numbers. Never invent numbers; leave arrays empty rather than guess.
 For each place, pick the closest engine set from: ${ALL_SETS.join(", ")} (ghats = Varanasi-style riverside steps and temples; cremation-ghat = burning ghat with pyres; aarti = evening river ceremony with lamps; desert-fort = Rajasthan-style fort; bazaar = market street; city = modern skyline).
 Reply with ONLY one JSON object with keys: topic, kind, summary, keyFacts, places[{name,lat,lon,looksLike,set}], timeline[{year,event}], numbers[{value,unit,label}], concepts[{name,shape,steps}], people, visualMotifs, hookIdeas, sensitivities.`;
 
@@ -82,7 +82,7 @@ export async function researchTopic(topic: string, extra: string, keys: Keys): P
         model: claude.model || "claude-opus-5-5",
         max_tokens: 8000,
         output_config: { effort: "low" },
-        tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 } as never],
+        tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 2 } as never],
         messages: [{ role: "user", content: PROMPT(topic, extra) }],
       } as never);
       const text = (msg as Anthropic.Message).content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");

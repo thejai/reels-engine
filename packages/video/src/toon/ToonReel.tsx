@@ -146,7 +146,12 @@ const ShotStage: React.FC<{ shot: ToonShot; script: ToonScript; style: ToonStyle
           const held = sc.props.filter((p) => p.inHand === a.id);
           const hp = handPosition(member.look, style, pose, charH);
           return (
-            <g key={a.id} transform={`translate(${x} ${gy})`} filter={style.joints ? "url(#paperShadow)" : undefined}>
+            <g key={a.id} transform={`translate(${x} ${gy})`}>
+              {style.joints && (
+                <g transform="translate(9 6)" opacity={0.2}>
+                  <Character look={{ ...member.look, skin: "#000", top: "#000", bottom: "#000", hairColor: "#000", dupatta: member.look.dupatta ? "#000" : undefined, pattern: "none" }} style={{ ...style, outline: "#000" }} pose={pose} expression={expression} frame={frame + a.x * 50} walking={stillWalking} behind={a.behind} height={charH} facing={facing} />
+                </g>
+              )}
               <Character look={member.look} style={style} pose={pose} expression={expression} frame={frame + a.x * 50} walking={stillWalking} behind={a.behind} height={charH} facing={facing} />
               {held.map((p, i) => (
                 <g key={i} transform={`translate(${hp.x * facing} ${hp.y - p.size * 0.15})`}>
@@ -186,16 +191,15 @@ const StyleFinish: React.FC<{ style: ToonStyle; W: number; H: number }> = ({ sty
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
       <defs>
-        <filter id="tex">
-          <feTurbulence type="fractalNoise" baseFrequency={style.texture === "canvas" ? 0.9 : style.texture === "paper" ? 0.6 : 1.4} numOctaves={2} seed={style.texture === "grain" ? frame % 6 : 3} />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
+        <pattern id="texPat" width={256} height={256} patternUnits="userSpaceOnUse" patternTransform={style.texture === "grain" ? `translate(${(frame * 37) % 256} ${(frame * 59) % 256})` : undefined}>
+          <image href={staticFile(`textures/${style.texture === "grain" ? "grain" : style.texture === "canvas" ? "canvas" : "paper"}.png`)} width={256} height={256} />
+        </pattern>
         <radialGradient id="vig" cx="50%" cy="45%" r="75%">
           <stop offset="60%" stopColor="#000" stopOpacity={0} />
           <stop offset="100%" stopColor="#000" stopOpacity={style.id === "diorama" ? 0.65 : 0.35} />
         </radialGradient>
       </defs>
-      {style.texture !== "none" && style.texture !== "dither" && <rect width={W} height={H} filter="url(#tex)" opacity={style.texture === "grain" ? 0.1 : 0.14} style={{ mixBlendMode: "multiply" }} />}
+      {style.texture !== "none" && style.texture !== "dither" && <rect width={W} height={H} fill="url(#texPat)" opacity={style.texture === "grain" ? 0.08 : 0.12} style={{ mixBlendMode: "multiply" }} />}
       <rect width={W} height={H} fill="url(#vig)" />
       {style.frame === "folk-border" && (
         <g>

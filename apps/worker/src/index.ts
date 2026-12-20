@@ -253,7 +253,7 @@ async function run(videoId: string) {
     browserExecutable,
     chromiumOptions,
     // more tabs than ~8 thrashes Railway's shared vCPUs (measured: 16 tabs was half the speed)
-    concurrency: Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 8), cpus().length)),
+    concurrency: Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 20), cpus().length)),
     timeoutInMilliseconds: 240_000,
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
@@ -338,7 +338,7 @@ async function runToon(videoId: string) {
 
   await set(videoId, { renderStatus: "rendering", stage: "Animating", progress: 0.42, durationS: timeline.totalFrames / 30 });
   const serveUrl = await getServeUrl();
-  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 8), cpus().length));
+  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 20), cpus().length));
   const baseProps = { reelId, timeline, assetBase: ASSET_BASE };
   let inputProps: Record<string, unknown> = baseProps;
   if (style === "pixel") {
