@@ -219,20 +219,93 @@ export const PlaceBackdrop: React.FC<P> = ({ place, time, style, W, H, frame }) 
           <rect y={gy} width={W} height={H - gy} fill={pal.ground} />
         </g>
       );
-    case "desert-fort":
+    case "desert-fort": {
+      // Rajasthan hill fort: golden sandstone on a ridge, round bastions, layered walls, havelis and camels below
+      const sand = night ? "#7A5A3A" : "#E8B86B";
+      const stoneF = night ? "#8A6A3A" : "#D9A04A";
+      const hillY = H * 0.5;
+      const fx0 = W * 0.06;
+      const fw = W * 0.88;
+      const nB = Math.max(5, Math.round(fw / Math.min(W * 0.17, H * 0.1)));
       return (
         <g>
           {sky}
-          <path d={`M0 ${H * 0.62} Q${W * 0.3} ${H * 0.55} ${W * 0.6} ${H * 0.62} T${W} ${H * 0.6} V${H} H0 Z`} fill="#E8B86B" />
-          <g>
-            <rect x={W * 0.18} y={H * 0.36} width={W * 0.64} height={H * 0.22} fill="#D98A4A" stroke={ink} strokeWidth={sw} />
-            {Array.from({ length: 9 }, (_, i) => <rect key={i} x={W * 0.18 + i * W * 0.075} y={H * 0.33} width={W * 0.04} height={H * 0.035} fill="#D98A4A" stroke={ink} strokeWidth={sw * 0.6} />)}
-            {[0.25, 0.75].map((x) => <rect key={x} x={W * x - W * 0.06} y={H * 0.28} width={W * 0.12} height={H * 0.3} fill="#C9783A" stroke={ink} strokeWidth={sw} />)}
-            <path d={`M${W * 0.45} ${H * 0.58} V${H * 0.47} Q${W * 0.5} ${H * 0.42} ${W * 0.55} ${H * 0.47} V${H * 0.58} Z`} fill="#5A3A24" />
-          </g>
-          <rect y={gy} width={W} height={H - gy} fill="#E2A65A" />
+          <path d={`M0 ${H * 0.6} Q${W * 0.3} ${H * 0.55} ${W * 0.6} ${H * 0.6} T${W} ${H * 0.58} V${H} H0 Z`} fill={shade(sand, -0.08)} />
+          {/* Trikuta-style ridge */}
+          <path d={`M${-W * 0.05} ${H * 0.64} Q${W * 0.2} ${hillY + H * 0.02} ${W * 0.5} ${hillY} Q${W * 0.8} ${hillY + H * 0.02} ${W * 1.05} ${H * 0.64} Z`} fill={shade(stoneF, -0.25)} stroke={ink} strokeWidth={sw} />
+          {/* outer wall with round bastions */}
+          <rect x={fx0} y={hillY - H * 0.1} width={fw} height={H * 0.1} fill={stoneF} stroke={ink} strokeWidth={sw} />
+          {Array.from({ length: Math.round(fw / 40) }, (_, i) => <rect key={i} x={fx0 + i * 40 + 6} y={hillY - H * 0.1 - 16} width={24} height={16} fill={stoneF} stroke={ink} strokeWidth={sw * 0.5} />)}
+          {Array.from({ length: nB }, (_, i) => {
+            const x = fx0 + (fw / (nB - 1)) * i;
+            const bw = Math.min(W * 0.11, H * 0.065);
+            const top = hillY - H * 0.15;
+            return (
+              <g key={i}>
+                <path d={`M${x - bw / 2} ${hillY} V${top + bw * 0.4} Q${x} ${top - bw * 0.1} ${x + bw / 2} ${top + bw * 0.4} V${hillY} Z`} fill={shade(stoneF, 0.06)} stroke={ink} strokeWidth={sw} />
+                {[-0.25, 0, 0.25].map((k) => <rect key={k} x={x + k * bw - 6} y={top + bw * 0.15} width={12} height={14} fill={shade(stoneF, -0.35)} />)}
+                <path d={`M${x - bw * 0.3} ${top + bw * 0.62} h${bw * 0.6}`} stroke={shade(stoneF, -0.3)} strokeWidth={sw * 0.5} />
+              </g>
+            );
+          })}
+          {/* palace inside the walls: tiers with jharokha balconies and chhatris */}
+          {[0.25, 0.5, 0.72].map((k, i) => {
+            const pw = W * 0.2;
+            const ph = H * (0.1 + (i === 1 ? 0.05 : 0));
+            const x = W * k - pw / 2;
+            const y = hillY - H * 0.1 - ph;
+            return (
+              <g key={i}>
+                <rect x={x} y={y} width={pw} height={ph} fill={shade(stoneF, 0.12)} stroke={ink} strokeWidth={sw} />
+                {Array.from({ length: 3 }, (_, j) => (
+                  <g key={j}>
+                    <path d={`M${x + pw * (0.12 + j * 0.3)} ${y + ph * 0.75} V${y + ph * 0.42} q${pw * 0.08} ${-ph * 0.18} ${pw * 0.16} 0 V${y + ph * 0.75} Z`} fill={night ? "#FFD27A" : shade(stoneF, -0.4)} />
+                    <rect x={x + pw * (0.1 + j * 0.3)} y={y + ph * 0.75} width={pw * 0.2} height={8} fill={shade(stoneF, -0.2)} />
+                  </g>
+                ))}
+                {[0.2, 0.8].map((c) => (
+                  <g key={c}>
+                    <rect x={x + pw * c - 4} y={y - 22} width={8} height={22} fill={shade(stoneF, -0.1)} />
+                    <path d={`M${x + pw * c - 22} ${y - 20} Q${x + pw * c} ${y - 52} ${x + pw * c + 22} ${y - 20} Z`} fill={shade(stoneF, 0.1)} stroke={ink} strokeWidth={sw * 0.6} />
+                  </g>
+                ))}
+                {i === 1 && <path d={`M${x + pw / 2} ${y - 50} V${y - 100} l40 12 l-40 12`} stroke={ink} strokeWidth={4} fill="#E2483A" />}
+              </g>
+            );
+          })}
+          {/* gate */}
+          <path d={`M${W * 0.46} ${hillY} V${hillY - H * 0.06} Q${W * 0.5} ${hillY - H * 0.09} ${W * 0.54} ${hillY - H * 0.06} V${hillY} Z`} fill="#4A2E1C" stroke={ink} strokeWidth={sw} />
+          {/* havelis below the fort */}
+          {Array.from({ length: Math.ceil(W / (W * 0.15)) + 1 }, (_, i) => {
+            const hw = W * 0.15;
+            const hh = H * (0.05 + seeded(i + 70) * 0.04);
+            const x = i * hw * 0.95 - hw * 0.2;
+            const y = H * 0.64 - hh;
+            return (
+              <g key={i}>
+                <rect x={x} y={y} width={hw} height={hh + H * 0.02} fill={shade(sand, 0.05 - seeded(i) * 0.1)} stroke={ink} strokeWidth={sw * 0.7} />
+                {[0.2, 0.55].map((k) => <path key={k} d={`M${x + hw * k} ${y + hh * 0.7} V${y + hh * 0.35} q${hw * 0.1} ${-hh * 0.2} ${hw * 0.2} 0 V${y + hh * 0.7} Z`} fill={night ? "#FFD27A" : shade(sand, -0.35)} />)}
+              </g>
+            );
+          })}
+          <rect y={H * 0.66} width={W} height={H} fill={sand} />
+          {/* dunes + camels */}
+          <path d={`M0 ${gy - H * 0.02} Q${W * 0.25} ${gy - H * 0.06} ${W * 0.5} ${gy - H * 0.02} T${W} ${gy - H * 0.03} V${H} H0 Z`} fill={shade(sand, 0.06)} />
+          {[0.18, 0.82].map((k, i) => {
+            const x = ((W * k + frame * (i ? -0.8 : 0.6)) % (W * 1.2) + W * 1.2) % (W * 1.2) - W * 0.1;
+            const c = night ? "#3A2A20" : "#8A5A30";
+            return (
+              <g key={i} transform={`translate(${x} ${gy - H * 0.05}) scale(${i ? -1 : 1} 1)`}>
+                <ellipse cx={0} cy={-60} rx={70} ry={34} fill={c} />
+                <ellipse cx={-14} cy={-88} rx={26} ry={20} fill={c} />
+                <path d={`M50 -70 Q90 -100 96 -130 L112 -128 Q110 -96 70 -54 Z`} fill={c} />
+                {[-46, -20, 24, 48].map((lx, j) => <rect key={lx} x={lx} y={-36} width={10} height={60} fill={c} transform={`rotate(${Math.sin(frame / 6 + j) * 6} ${lx + 5} -36)`} />)}
+              </g>
+            );
+          })}
         </g>
       );
+    }
     case "beach":
       return (
         <g>
