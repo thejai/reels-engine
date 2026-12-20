@@ -299,7 +299,11 @@ async function runToon(videoId: string) {
   const reelId = video.reelId ?? `toon-${videoId.slice(0, 8)}`;
   const dir = join(VIDEO, "public", "reels", reelId);
   mkdirSync(dir, { recursive: true });
-  const stage = (s: string, p: number) => set(videoId, { stage: s, progress: p }).then(undefined, () => undefined);
+  const t0job = Date.now();
+  const stage = (s: string, p: number) => {
+    if (!/^(Rendering|Drawing) /.test(s)) log(`${videoId.slice(0, 8)} +${((Date.now() - t0job) / 1000).toFixed(1)}s ${s}`);
+    return set(videoId, { stage: s, progress: p }).then(undefined, () => undefined);
+  };
   const keys = await loadKeys();
   await set(videoId, { reelId, stage: "Reading the brief", progress: 0.04 });
 
