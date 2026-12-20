@@ -1,0 +1,50 @@
+{
+  "words": [
+    {
+      "text": "Fix",
+      "start": 0,
+      "end": 0.279
+    },
+    {
+      "text": "two:",
+      "start": 0.337,
+      "end": 0.743
+    },
+    {
+      "text": "a",
+      "start": 1.08,
+      "end": 1.149
+    },
+    {
+      "text": "ten",
+      "start": 1.254,
+      "end": 1.474
+    },
+    {
+      "text": "minute",
+      "start": 1.521,
+      "end": 1.741
+    },
+    {
+      "text": "walk",
+      "start": 1.776,
+      "end": 1.974
+    },
+    {
+      "text": "after",
+      "start": 2.043,
+      "end": 2.322
+    },
+    {
+      "text": "you",
+      "start": 2.357,
+      "end": 2.45
+    },
+    {
+      "text": "eat.",
+      "start": 2.508,
+      "end": 3.065
+    }
+  ],
+  "duration": 3.065
+}

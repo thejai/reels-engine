@@ -1,0 +1,141 @@
+{
+  "id": "reel-7d1a09b0",
+  "format": "flat-vector-science",
+  "voiceId": "VynqN8qbEfEZNZlVOik7",
+  "language": "english",
+  "title": "Speed test",
+  "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+  "shots": [
+    {
+      "vo": "Why do you crash at 4 PM... every single day?",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "at 4 PM?",
+        "top": "Why do you crash"
+      },
+      "scene": {
+        "kind": "fv-object",
+        "object": "clock"
+      },
+      "sfx": "tick"
+    },
+    {
+      "vo": "It starts at lunch.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "at lunch.",
+        "top": "It starts"
+      },
+      "scene": {
+        "kind": "fv-person",
+        "pose": "sit"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "A heavy plate floods your blood with sugar.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "your blood with sugar.",
+        "top": "A heavy plate floods"
+      },
+      "scene": {
+        "kind": "fv-person",
+        "pose": "sit",
+        "xray": "gut"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Your body rushes to clear it... and overshoots.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "and overshoots.",
+        "top": "Your body rushes to clear it"
+      },
+      "scene": {
+        "kind": "fv-person",
+        "pose": "jiggle",
+        "xray": "legs"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Now your brain is running low on fuel.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "is running low on fuel.",
+        "top": "Now your brain"
+      },
+      "scene": {
+        "kind": "fv-person",
+        "pose": "slump",
+        "xray": "brain"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Fix one: eat veggies and dal before roti.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "veggies and dal before roti.",
+        "top": "Fix one:"
+      },
+      "scene": {
+        "kind": "fv-object",
+        "object": "plate"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Fix two: a ten minute walk after you eat.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "a 10 minute walk.",
+        "top": "Fix two:"
+      },
+      "scene": {
+        "kind": "fv-stat",
+        "value": "10 MIN",
+        "label": "walk after lunch"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Fix three: one glass of fizz before lunch.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "one glass before lunch.",
+        "top": "Fix three:"
+      },
+      "scene": {
+        "kind": "fv-product",
+        "productImage": "products/four-atoms-sugar-support-front.png"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "Send this to someone who naps at four.",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "who naps at 4.",
+        "top": "Send this to someone"
+      },
+      "scene": {
+        "kind": "fv-cta",
+        "keyword": "FIZZ"
+      },
+      "sfx": "whoosh"
+    }
+  ],
+  "by": "template (no model connected)"
+}

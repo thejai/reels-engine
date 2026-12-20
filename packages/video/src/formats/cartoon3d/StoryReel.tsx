@@ -1,4 +1,6 @@
-import { AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { CLIP_FRAMES, clipKey } from "../../clips/clips";
+import type { Scene3D } from "../../engine/types";
 import { FlatCaption, FlatScene } from "../flat/Flat";
 import { InfoCaption, InfoScene } from "../info/Info";
 import { PixelCaption, PixelScene } from "../pixel/Pixel";
@@ -12,7 +14,31 @@ import { PapaTable } from "../../three/scenes/PapaTable";
 
 loadFonts();
 
-export type StoryReelProps = { reelId: string; timeline?: Timeline };
+export type StoryReelProps = {
+  reelId: string;
+  timeline?: Timeline;
+  /** play pre-rendered 3D clips instead of rendering WebGL live (fast path for servers) */
+  useClips?: boolean;
+  /** where shot audio is served from (the worker serves new files over HTTP); default: bundled public dir */
+  assetBase?: string;
+};
+
+/** Fast path: a pre-rendered 3D clip, time-stretched to the shot's length. */
+const ClipScene: React.FC<{ scene: Scene3D }> = ({ scene }) => {
+  const { durationInFrames } = useVideoConfig();
+  const key = clipKey(scene);
+  const rate = Math.min(2, Math.max(0.5, CLIP_FRAMES / durationInFrames));
+  return (
+    <AbsoluteFill>
+      <OffthreadVideo src={staticFile(`clips/${key}.mp4`)} playbackRate={rate} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      {scene.kind === "product-fizz" && scene.productImage && (
+        // product overlaid in 2D so one clip works for every product
+        <Img src={staticFile(scene.productImage)} style={{ position: "absolute", left: 150, top: 760, height: 560, transform: "rotate(-4deg)", filter: "drop-shadow(0 24px 30px rgba(0,0,0,0.5))" }} />
+      )}
+      {scene.kind === "anatomy" && scene.meter !== false && <SugarMeter mode={scene.mode} />}
+    </AbsoluteFill>
+  );
+};
 
 const BADGE: Record<CaptionColor, string> = { orange: "#ff5a1f", yellow: "#ffc531", green: "#3fd75c" };
 
@@ -73,8 +99,9 @@ const Cta: React.FC<{ keyword: string; disclaimer?: string }> = ({ keyword, disc
   );
 };
 
-const SceneFor: React.FC<{ shot: Shot }> = ({ shot }) => {
+const SceneFor: React.FC<{ shot: Shot; useClips?: boolean }> = ({ shot, useClips }) => {
   const s = shot.scene;
+  if (useClips && !/^(fv|ig|px)-/.test(s.kind)) return <ClipScene scene={s as Scene3D} />;
   if (s.kind.startsWith("fv-")) return <FlatScene spec={s as SceneFlat} />;
   if (s.kind.startsWith("ig-")) return <InfoScene spec={s as SceneInfo} />;
   if (s.kind.startsWith("px-")) return <PixelScene spec={s as ScenePixel} />;
@@ -120,7 +147,8 @@ const CaptionFor: React.FC<{ shot: Shot; format: string; words: { start: number 
   return <ReelCaption cues={[{ from: 0, top: shot.caption.top, punch: shot.caption.punch, punchAt, color: shot.caption.color }]} />;
 };
 
-export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
+export const StoryReel: React.FC<StoryReelProps> = ({ timeline, useClips, assetBase }) => {
+  const src = (p: string) => (assetBase ? `${assetBase}/${p}` : staticFile(p));
   if (!timeline) return null;
   const format = timeline.script.format;
   return (
@@ -132,13 +160,13 @@ export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
         return (
           <Sequence key={i} from={t.from} durationInFrames={t.frames} name={`${i + 1}. ${shot.scene.kind}`}>
             <PunchIn>
-              <SceneFor shot={shot} />
+              <SceneFor shot={shot} useClips={useClips} />
             </PunchIn>
             {format === "3d-cartoon-story" && <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%)" }} />}
             <CaptionFor shot={shot} format={format} words={t.words} punchAt={punchAt} fps={timeline.fps} />
             {shot.badges && <Badges {...shot.badges} />}
             {(shot.scene.kind === "cta" || shot.scene.kind.endsWith("-cta")) && <Cta keyword={"keyword" in shot.scene ? shot.scene.keyword : "FIZZ"} disclaimer={timeline.script.disclaimer} />}
-            {t.audio && <Audio src={staticFile(t.audio)} />}
+            {t.audio && <Audio src={src(t.audio)} />}
             {/* sound design: whoosh on the cut, pop when the punch lands, fizz on product shots */}
             {shot.sfx !== "none" && i > 0 && <Audio src={staticFile(`sfx/${shot.sfx ?? "whoosh"}.mp3`)} volume={0.35} />}
             {shot.caption.punch && (
@@ -155,7 +183,7 @@ export const StoryReel: React.FC<StoryReelProps> = ({ timeline }) => {
 };
 
 export const calculateStoryMetadata: CalculateMetadataFunction<StoryReelProps> = async ({ props }) => {
-  const res = await fetch(staticFile(`reels/${props.reelId}/timeline.json`));
-  const timeline = (await res.json()) as Timeline;
+  // the worker passes the timeline directly; Studio/CLI read it from the public folder
+  const timeline = props.timeline ?? ((await (await fetch(staticFile(`reels/${props.reelId}/timeline.json`))).json()) as Timeline);
   return { durationInFrames: timeline.totalFrames, fps: timeline.fps, props: { ...props, timeline } };
 };

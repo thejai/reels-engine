@@ -28,7 +28,7 @@ class AnthropicModel implements ScriptModel {
     const stream = client.messages.stream({
       model: this.model,
       max_tokens: 32000,
-      output_config: { effort: "high", format: { type: "json_schema", schema } },
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
       system,
       messages: [{ role: "user", content: prompt }],
     });

@@ -1,6 +1,8 @@
 import { Composition } from "remotion";
 import { ProofHook } from "./compositions/proof3d/ProofHook";
 import { StoryReel, calculateStoryMetadata } from "./formats/cartoon3d/StoryReel";
+import { Clip3D } from "./clips/Clip3D";
+import { CLIP_FRAMES } from "./clips/clips";
 import { Placeholder } from "./compositions/placeholder/Placeholder";
 import { SugarCrashReel } from "./compositions/sugar-crash/SugarCrashReel";
 import { sugarCrashDuration } from "./compositions/sugar-crash/script";
@@ -23,6 +25,7 @@ export const RemotionRoot: React.FC = () => (
       calculateMetadata={calculateStoryMetadata}
       {...REEL}
     />
+    <Composition id="Clip3D" component={Clip3D} durationInFrames={CLIP_FRAMES} defaultProps={{ scene: { kind: "walk" as const } }} {...REEL} />
     <Composition
       id="Placeholder"
       component={Placeholder}

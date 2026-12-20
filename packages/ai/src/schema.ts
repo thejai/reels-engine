@@ -46,6 +46,7 @@ export const ShotSchema = z.object({
 export const ScriptSchema = z.object({
   title: z.string(),
   disclaimer: z.string(),
-  shots: z.array(ShotSchema).min(6).max(16),
+  // count is checked in code: Claude structured outputs only allow minItems 0/1
+  shots: z.array(ShotSchema),
 });
 export type GeneratedScript = z.infer<typeof ScriptSchema>;

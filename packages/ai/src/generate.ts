@@ -45,12 +45,15 @@ export async function generateScript(input: GenerateInput): Promise<GeneratedScr
   ]
     .filter(Boolean)
     .join("\n\n");
-  const schema = z.toJSONSchema(ScriptSchema) as Record<string, unknown>;
+  // portable subset: Claude/OpenAI/Gemini all accept anyOf; oneOf and $schema are not universally supported
+  const schema = JSON.parse(JSON.stringify(z.toJSONSchema(ScriptSchema)).replace(/"oneOf"/g, '"anyOf"')) as Record<string, unknown>;
+  delete schema.$schema;
   const errors: string[] = [];
   for (const model of routeFor(input.provider, input.keys, input.model)) {
     input.onAttempt?.(`${model.id}/${model.model}`);
     try {
       const script = ScriptSchema.parse(JSON.parse(await model.generateJson({ system: SYSTEM, prompt, schema })));
+      if (script.shots.length < 6 || script.shots.length > 16) throw new Error(`wrote ${script.shots.length} shots (need 6-16)`);
       const bad = script.shots.find((s) => !PREFIX[input.format](s.scene.kind));
       if (bad) throw new Error(`used scene "${bad.scene.kind}" which this format can't draw`);
       return { ...script, by: `${model.id}/${model.model}` };

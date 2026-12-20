@@ -61,30 +61,45 @@ function toWords(a) {
   return words;
 }
 
-const shots = [];
-let from = 0;
-for (const [i, shot] of script.shots.entries()) {
-  const audio = `reels/${id}/shot-${String(i + 1).padStart(2, "0")}.mp3`;
-  const wordsFile = join(dir, `shot-${String(i + 1).padStart(2, "0")}.words.json`);
-  let words;
-  let duration;
+// voice every shot in parallel (5 at a time): a 12-shot reel takes ~3 s instead of ~20 s
+async function voiceShot(shot, i) {
+  const name = `shot-${String(i + 1).padStart(2, "0")}`;
+  const audio = `reels/${id}/${name}.mp3`;
+  const wordsFile = join(dir, `${name}.words.json`);
   if (voiceOff) {
     // ~2.8 words per second, like a fast reel narrator
     const toks = shot.vo.split(/\s+/).filter(Boolean);
-    words = toks.map((text, k) => ({ text, start: k / 2.8, end: (k + 1) / 2.8 }));
-    duration = toks.length / 2.8;
-  } else if (!process.env.FORCE && existsSync(wordsFile) && existsSync(join(dir, "..", "..", audio))) {
-    ({ words, duration } = JSON.parse(readFileSync(wordsFile, "utf8")));
-  } else {
-    const data = await tts(shot.vo, script.shots[i - 1]?.vo, script.shots[i + 1]?.vo);
-    writeFileSync(join(dir, "..", "..", audio), Buffer.from(data.audio_base64, "base64"));
-    words = toWords(data.alignment);
-    duration = data.alignment.character_end_times_seconds.at(-1) ?? 0;
-    writeFileSync(wordsFile, JSON.stringify({ words, duration }, null, 2));
+    return { audio: null, words: toks.map((text, k) => ({ text, start: k / 2.8, end: (k + 1) / 2.8 })), duration: toks.length / 2.8 };
   }
-  const frames = Math.max(MIN_FRAMES, Math.ceil(duration * FPS) + PAD_FRAMES);
-  shots.push({ from, frames, audio: voiceOff ? null : audio, words });
-  console.log(`shot ${i + 1}: ${duration.toFixed(2)}s -> ${frames} frames  ${shot.vo}`);
+  if (!process.env.FORCE && existsSync(wordsFile) && existsSync(join(dir, `${name}.mp3`))) {
+    const { words, duration } = JSON.parse(readFileSync(wordsFile, "utf8"));
+    return { audio, words, duration };
+  }
+  const data = await tts(shot.vo, script.shots[i - 1]?.vo, script.shots[i + 1]?.vo);
+  writeFileSync(join(dir, `${name}.mp3`), Buffer.from(data.audio_base64, "base64"));
+  const words = toWords(data.alignment);
+  const duration = data.alignment.character_end_times_seconds.at(-1) ?? 0;
+  writeFileSync(wordsFile, JSON.stringify({ words, duration }, null, 2));
+  return { audio, words, duration };
+}
+
+const results = new Array(script.shots.length);
+let next = 0;
+await Promise.all(
+  Array.from({ length: Math.min(5, script.shots.length) }, async () => {
+    while (next < script.shots.length) {
+      const i = next++;
+      results[i] = await voiceShot(script.shots[i], i);
+    }
+  }),
+);
+
+const shots = [];
+let from = 0;
+for (const [i, r] of results.entries()) {
+  const frames = Math.max(MIN_FRAMES, Math.ceil(r.duration * FPS) + PAD_FRAMES);
+  shots.push({ from, frames, audio: r.audio, words: r.words });
+  console.log(`shot ${i + 1}: ${r.duration.toFixed(2)}s -> ${frames} frames  ${script.shots[i].vo}`);
   from += frames;
 }
 writeFileSync(join(dir, "timeline.json"), JSON.stringify({ script, fps: FPS, shots, totalFrames: from }, null, 2));

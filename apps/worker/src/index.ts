@@ -22,6 +22,17 @@ const RENDERS = join(ROOT, "renders");
 mkdirSync(RENDERS, { recursive: true });
 
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
+const PORT = Number(process.env.PORT ?? 8081);
+/** new voiceover files are served by this process, so the bundle never has to be rebuilt per reel */
+const ASSET_BASE = `http://127.0.0.1:${PORT}/files`;
+const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
+const chromiumOptions = { gl: "swangle" as const };
+let serveUrlPromise: Promise<string> | null = null;
+const getServeUrl = () =>
+  (serveUrlPromise ??= bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") }).then((u) => {
+    log("bundle ready");
+    return u;
+  }));
 const set = (id: string, v: Partial<typeof t.videos.$inferInsert>) => db.update(t.videos).set(v).where(eq(t.videos.id, id));
 
 async function loadKeys(): Promise<Keys> {
@@ -87,39 +98,36 @@ async function run(videoId: string) {
   if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
   const timeline = JSON.parse(readFileSync(join(dir, "timeline.json"), "utf8")) as { totalFrames: number };
 
-  const is3d = video.format === "3d-cartoon-story";
-  // 3. render (bundle per job so the new audio is included)
-  await set(videoId, { renderStatus: "rendering", stage: is3d ? "Preparing 3D renderer" : "Preparing renderer", progress: 0.32, durationS: timeline.totalFrames / 30 });
-  log("bundling");
-  const serveUrl = await bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") });
-  const inputProps = { reelId, lowPower: true };
-  log("selecting composition");
-  const composition = await selectComposition({ serveUrl, id: "StoryReel", inputProps, browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null, chromiumOptions: { gl: "swangle" } });
-  log(`rendering ${composition.durationInFrames} frames`);
+  // 3. render: 3D shots composite pre-rendered clips, so every format renders in about a minute
+  await set(videoId, { renderStatus: "rendering", stage: "Rendering", progress: 0.35, durationS: timeline.totalFrames / 30 });
+  const serveUrl = await getServeUrl();
+  const inputProps = { reelId, timeline, useClips: true, assetBase: ASSET_BASE, lowPower: true };
+  const composition = await selectComposition({ serveUrl, id: "StoryReel", inputProps, browserExecutable, chromiumOptions });
+  log(`rendering ${composition.durationInFrames} frames (${video.format})`);
   const out = join(RENDERS, `${reelId}.mp4`);
   let last = 0;
+  const t0 = Date.now();
   await renderMedia({
     composition,
     serveUrl,
     codec: "h264",
     crf: 23,
-    // 3D on CPU is the slow path: render at 720x1280 (Instagram plays it fine) to cut time ~2.3x
-    scale: is3d ? 2 / 3 : 1,
+    x264Preset: "veryfast",
     outputLocation: out,
     inputProps,
-    browserExecutable: process.env.REMOTION_BROWSER_EXECUTABLE || null,
-    chromiumOptions: { gl: "swangle" },
+    browserExecutable,
+    chromiumOptions,
     concurrency: Math.max(1, Math.min(16, cpus().length - 2)),
-    timeoutInMilliseconds: 120_000,
+    timeoutInMilliseconds: 240_000,
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
-      if (renderedFrames % 20 === 0) log(`frames ${renderedFrames}/${composition.durationInFrames}`);
-      if (progress - last > 0.01) {
+      if (progress - last > 0.02) {
         last = progress;
-        set(videoId, { stage: `Rendering frame ${renderedFrames}/${composition.durationInFrames}`, progress: 0.35 + progress * 0.6 }).then(undefined, () => undefined);
+        set(videoId, { stage: `Rendering ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, progress: 0.35 + progress * 0.6 }).then(undefined, () => undefined);
       }
     },
   });
+  log(`rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 
   // 4. store
   const data = readFileSync(out);
@@ -155,9 +163,25 @@ async function tick() {
 await pool.query(`update videos set render_status = 'pending', stage = 'Queued (worker restarted)' where render_status in ('voicing', 'rendering')`);
 setInterval(tick, 5000);
 void tick();
-const health = createServer((_, res) => res.end(JSON.stringify({ ok: true, busy })));
+const health = createServer((req, res) => {
+  const url = req.url ?? "/";
+  if (url.startsWith("/files/")) {
+    const rel = decodeURIComponent(url.slice(7).split("?")[0]!);
+    if (rel.includes("..")) return res.writeHead(400).end();
+    try {
+      const data = readFileSync(join(VIDEO, "public", rel));
+      res.writeHead(200, { "content-type": rel.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream", "access-control-allow-origin": "*" });
+      return res.end(data);
+    } catch {
+      return res.writeHead(404).end();
+    }
+  }
+  res.end(JSON.stringify({ ok: true, busy }));
+});
 // Railway health checks use IPv6; fall back to IPv4 where IPv6 is unavailable
-health.once("error", () => health.listen(Number(process.env.PORT ?? 8081), "0.0.0.0"));
-health.listen(Number(process.env.PORT ?? 8081), "::");
+health.once("error", () => health.listen(PORT, "0.0.0.0"));
+health.listen(PORT, "::");
+// warm the bundle at boot so the first reel does not pay for it
+void getServeUrl();
 log(`worker up, polling every 5s; ${cpus().length} cpus`);
 void sql;

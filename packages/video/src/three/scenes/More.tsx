@@ -96,7 +96,7 @@ const ProductTube: React.FC<{ image: string }> = ({ image }) => {
   );
 };
 
-export const ProductFizz: React.FC<{ spec: Extract<SceneSpec, { kind: "product-fizz" }> }> = ({ spec }) => {
+export const ProductFizz: React.FC<{ spec: Extract<SceneSpec, { kind: "product-fizz" }>; hideProduct?: boolean }> = ({ spec, hideProduct }) => {
   const frame = useCurrentFrame();
   const { durationInFrames: d } = useVideoConfig();
   const drop = interpolate(frame, [12, 30], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
@@ -107,7 +107,7 @@ export const ProductFizz: React.FC<{ spec: Extract<SceneSpec, { kind: "product-f
       <CameraRig position={[0.05 + Math.sin(frame / 60) * 0.04, 1.32, interpolate(frame, [0, d], [2.45, 2.15], clamp)]} target={[0.02, 0.98, 0.8]} fov={34} />
       <DiningSet clock={{ hour: 1, minute: 0 }} />
       {/* product tube, lying casually by the glass */}
-      <ProductTube image={spec.productImage} />
+      {!hideProduct && <ProductTube image={spec.productImage} />}
       <group position={G}>
         <mesh material={steel} position={[0, 0.11, 0]}>
           <cylinderGeometry args={[0.075, 0.062, 0.22, 32, 1, true]} />
