@@ -9,7 +9,8 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
-# download Remotion's pinned headless Chrome at build time
-RUN cd packages/video && npx remotion browser ensure
+# fetch Chrome and pre-bundle the video project at build time (no work at boot)
+RUN cd apps/worker && ./node_modules/.bin/tsx src/prebuild.ts
+ENV REMOTION_BUNDLE=/app/remotion-bundle
 ENV NODE_ENV=production
 CMD ["sh", "-c", "cd /app/apps/worker && exec ./node_modules/.bin/tsx src/index.ts"]

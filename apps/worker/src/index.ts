@@ -29,10 +29,10 @@ const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
 const chromiumOptions = { gl: "swangle" as const };
 let serveUrlPromise: Promise<string> | null = null;
 const getServeUrl = () =>
-  (serveUrlPromise ??= bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") }).then((u) => {
+  (serveUrlPromise ??= (process.env.REMOTION_BUNDLE ? Promise.resolve(process.env.REMOTION_BUNDLE) : bundle({ entryPoint: join(VIDEO, "src", "index.ts"), publicDir: join(VIDEO, "public") }).then((u) => {
     log("bundle ready");
     return u;
-  }));
+  })));
 const set = (id: string, v: Partial<typeof t.videos.$inferInsert>) => db.update(t.videos).set(v).where(eq(t.videos.id, id));
 
 async function loadKeys(): Promise<Keys> {
@@ -117,7 +117,8 @@ async function run(videoId: string) {
     inputProps,
     browserExecutable,
     chromiumOptions,
-    concurrency: Math.max(1, Math.min(16, cpus().length - 2)),
+    // more tabs than ~8 thrashes Railway's shared vCPUs (measured: 16 tabs was half the speed)
+    concurrency: Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 8), cpus().length)),
     timeoutInMilliseconds: 240_000,
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
