@@ -2,7 +2,7 @@ import { generateImage } from "./images";
 import { getModel, type ProviderId } from "./providers";
 
 /** Cheapest possible live check that a key works. Returns null on success, else the error. */
-export async function testConnector(provider: ProviderId | "elevenlabs", key: string, model?: string | null): Promise<string | null> {
+export async function testConnector(provider: ProviderId | "elevenlabs", key: string, model?: string | null, opts: { images?: boolean } = {}): Promise<string | null> {
   try {
     if (provider === "elevenlabs") {
       const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key } });
@@ -15,7 +15,7 @@ export async function testConnector(provider: ProviderId | "elevenlabs", key: st
     });
     if (JSON.parse(out).ok !== true) return `unexpected reply: ${out.slice(0, 120)}`;
     // Gemini/OpenAI also draw the reel images: prove that works too
-    if (provider === "gemini" || provider === "openai") {
+    if (opts.images && (provider === "gemini" || provider === "openai")) {
       try {
         await generateImage({ [provider]: { key, model: null } }, "A single red apple on a plain white table, simple illustration.");
       } catch (e) {

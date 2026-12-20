@@ -3,6 +3,7 @@ import { encryptToken, decryptToken } from "@reels/db/crypto";
 import { testConnector } from "@reels/ai";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { SubmitButton } from "./SubmitButton";
 
 const PROVIDERS = [
   { id: "anthropic", name: "Claude (Anthropic)", hint: "console.anthropic.com → API keys", model: "claude-opus-5-5" },
@@ -21,7 +22,16 @@ async function save(fd: FormData) {
   const existing = await db.query.connectors.findFirst({ where: eq(t.connectors.provider, provider) });
   if (!key && !existing) return;
   const keyEnc = key ? encryptToken(key) : existing!.keyEnc;
-  const err = await testConnector(provider, key || decryptToken(existing!.keyEnc), model);
+  // save first, so the key is never lost because a provider is slow or busy
+  await db
+    .insert(t.connectors)
+    .values({ provider, keyEnc, model, enabled: true, lastError: "testing…" })
+    .onConflictDoUpdate({ target: t.connectors.provider, set: { keyEnc, model, enabled: true, lastError: "testing…" } });
+  // quick live check, capped at 20 s (a busy provider must not hang the page)
+  const err = await Promise.race([
+    testConnector(provider, key || decryptToken(existing!.keyEnc), model, { images: false }),
+    new Promise<string>((r) => setTimeout(() => r("saved — the provider was slow to answer the test (busy). It will be used for reels; try Save & test later to confirm."), 20_000)),
+  ]);
   await db
     .insert(t.connectors)
     .values({ provider, keyEnc, model, enabled: true, lastOkAt: err ? null : new Date(), lastError: err })
@@ -46,14 +56,14 @@ export async function Connectors() {
       </div>
       {PROVIDERS.map((p) => {
         const row = rows.find((r) => r.provider === p.id);
-        const state = !row ? "not connected" : row.lastError ? "error" : "connected";
+        const state = !row ? "not connected" : !row.lastError ? "connected" : row.lastError.startsWith("saved") || row.lastError === "testing…" ? "saved" : "error";
         return (
           <form key={p.id} action={save} className="grid grid-cols-12 items-end gap-3 border-t border-zinc-800 pt-4">
             <input type="hidden" name="provider" value={p.id} />
             <div className="col-span-3">
               <div className="font-medium">{p.name}</div>
               <div className="text-xs text-zinc-500">{p.hint}</div>
-              <div className={`mt-1 text-xs ${state === "connected" ? "text-green-400" : state === "error" ? "text-red-400" : "text-zinc-500"}`}>
+              <div className={`mt-1 text-xs ${state === "connected" ? "text-green-400" : state === "saved" ? "text-amber-300" : state === "error" ? "text-red-400" : "text-zinc-500"}`}>
                 ● {state}
                 {row?.lastError && <span className="block truncate" title={row.lastError}>{row.lastError}</span>}
               </div>
@@ -71,7 +81,7 @@ export async function Connectors() {
               )}
             </div>
             <div className="col-span-2 flex gap-2">
-              <button className="btn flex-1">{row ? "Save & test" : "Connect"}</button>
+              <SubmitButton label={row ? "Save & test" : "Connect"} />
               {row && (
                 <button formAction={remove} className="btn-ghost" title="Remove">✕</button>
               )}
