@@ -151,7 +151,7 @@ const QuestionCard: React.FC<{ script: JeeScript; compact?: boolean; showAnswer?
         )}
         {q.options.length === 0 && showAnswer > 0 && (
           <div style={{ marginTop: 20, fontFamily: FONT, fontWeight: 800, fontSize: 44, color: "#3cc86e", opacity: showAnswer }}>
-            Answer = <Math_ s={`$${q.answer}$`} />
+            Answer = <Math_ s={q.answer.includes("$") || /[a-z]{3,}\s/i.test(q.answer) ? q.answer : `$${q.answer}$`} />
           </div>
         )}
       </div>
