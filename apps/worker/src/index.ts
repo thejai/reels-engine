@@ -35,7 +35,7 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
 import { runJee, startJee, type JeeCtx } from "./jee";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { cpus } from "node:os";
 import { dirname, join } from "node:path";
@@ -355,6 +355,8 @@ async function runToon(videoId: string) {
     script = approvedScript as ReturnType<typeof planToToonScript>;
     style = script.style;
     script.id = reelId;
+    // another worker replica may have written the storyboard: bring back the product photo it saved
+    if (brief.productUrl && (script as { productImage?: string }).productImage && !existsSync(join(dir, "product.png"))) await productFor(brief.productUrl, keys, brief.hook, dir, () => undefined);
     await stage("Storyboard approved", 0.3);
   } else {
     let product: ProductBrief | null = null;
