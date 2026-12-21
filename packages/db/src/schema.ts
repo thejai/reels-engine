@@ -339,7 +339,7 @@ export const jeeSettings = pgTable("jee_settings", {
   dailyAt: text("daily_at").notNull().default("06:00"),
   cta: text("cta").notNull().default("Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।"),
   ctaKeyword: text("cta_keyword").notNull().default("LINK"),
-  handle: text("handle").notNull().default("@crackjeemains"),
+  handle: text("handle").notNull().default("@crackjeemains.in"),
   language: text("language").notNull().default("hinglish"),
   voiceId: text("voice_id"),
   minDifficulty: real("min_difficulty").notNull().default(7),

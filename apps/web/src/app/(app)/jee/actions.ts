@@ -21,7 +21,7 @@ export async function saveJeeSettings(fd: FormData) {
       dailyAt: String(fd.get("dailyAt") ?? "06:00").slice(0, 5),
       cta: String(fd.get("cta") ?? "").trim(),
       ctaKeyword: String(fd.get("ctaKeyword") ?? "LINK").trim().toUpperCase() || "LINK",
-      handle: String(fd.get("handle") ?? "").trim(),
+      handle: ((h) => (h ? (h.startsWith("@") ? h : `@${h}`) : "@crackjeemains.in"))(String(fd.get("handle") ?? "").trim().replace(/\s+/g, "")),
       minDifficulty: Math.max(1, Math.min(10, Number(fd.get("minDifficulty") ?? 7))),
       updatedAt: new Date(),
     })

@@ -155,15 +155,14 @@ export default async function JeePage() {
                 <label className="label">Ending CTA (spoken + on screen)</label>
                 <textarea name="cta" rows={3} defaultValue={s?.cta ?? "Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।"} className="input resize-none" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Comment keyword</label>
-                  <input name="ctaKeyword" defaultValue={s?.ctaKeyword ?? "LINK"} className="input" />
-                </div>
-                <div>
-                  <label className="label">Instagram handle</label>
-                  <input name="handle" defaultValue={s?.handle ?? "@crackjeemains"} className="input" />
-                </div>
+              <div>
+                <label className="label">Account name (shown on every reel)</label>
+                <input name="handle" defaultValue={s?.handle ?? "@crackjeemains.in"} className="input" placeholder="@crackjeemains.in" />
+                <p className="mt-1 text-xs text-zinc-500">Appears as a watermark at the top of each reel and on the ending CTA. Change it any time; the next reel uses it.</p>
+              </div>
+              <div>
+                <label className="label">Comment keyword</label>
+                <input name="ctaKeyword" defaultValue={s?.ctaKeyword ?? "LINK"} className="input" />
               </div>
               <label className="flex items-center gap-2">
                 <input type="checkbox" name="ingestEnabled" defaultChecked={s?.ingestEnabled ?? true} className="accent-violet-500" /> Keep reading and rating papers in the background

@@ -308,6 +308,12 @@ export const JeeReel: React.FC<JeeReelProps> = ({ timeline, assetBase }) => {
   return (
     <AbsoluteFill style={{ background: THEMES[script.theme ?? "studio-dark"].bg }}>
       <Scene3D script={script} tl={tl} />
+      {/* account watermark, top centre, on every frame (like the reference reels) */}
+      {script.cta.handle && (
+        <div style={{ position: "absolute", top: H * 0.022, left: 0, right: 0, textAlign: "center", fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 26, letterSpacing: 1.5, color: "rgba(255,255,255,0.72)", textShadow: "0 2px 8px rgba(0,0,0,0.55)", zIndex: 5 }}>
+          {script.cta.handle}
+        </div>
+      )}
       {/* soft vignette like a studio lens */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%)", pointerEvents: "none" }} />
       {timeline.audio && <Audio src={src(timeline.audio)} />}
