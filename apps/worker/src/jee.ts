@@ -234,7 +234,7 @@ async function dailyLoop(ctx: JeeCtx) {
 
 /** Papers read before the parser fixes came out thin (a handful of questions): read them again, once. */
 async function requeueThinPapers(ctx: JeeCtx) {
-  const thin = await db.select().from(t.jeePapers).where(sql`(status in ('extracted','rated') and question_count < 25 and coalesce(error,'') <> 'reread') or (status = 'failed' and coalesce(error,'') not like 'reread%')`);
+  const thin = await db.select().from(t.jeePapers).where(sql`(status in ('extracted','rated') and question_count < 25 and coalesce(error,'') <> 'reread') or (status = 'failed' and (coalesce(error,'') not like 'reread%' or error like '%tool_choice%'))`);
   for (const p of thin) {
     await db.delete(t.jeeQuestions).where(eq(t.jeeQuestions.paperId, p.id));
     await db.update(t.jeePapers).set({ status: "discovered", questionCount: 0, error: "reread", updatedAt: new Date() }).where(eq(t.jeePapers.id, p.id));

@@ -15,7 +15,18 @@ export const THEMES = {
   sand: { bg: "#c9a77c", floor: "#d8b98e", fog: "#c9a77c", key: "#fff1dc", fill: "#ffd6a0", rim: "#ffffff" },
 } as const;
 
+const matCache = new Map<string, THREE.Material>();
+/** Materials are cached: creating new ones every frame made each frame ~3x slower to render. */
 export function material(preset: MaterialPreset | undefined, color: string | undefined, opacity = 1): THREE.Material {
+  const key = `${preset ?? "ceramic"}|${color ?? ""}|${opacity.toFixed(2)}`;
+  const hit = matCache.get(key);
+  if (hit) return hit;
+  const m = makeMaterial(preset, color, opacity);
+  matCache.set(key, m);
+  return m;
+}
+
+function makeMaterial(preset: MaterialPreset | undefined, color: string | undefined, opacity = 1): THREE.Material {
   const c = new THREE.Color(color ?? "#f2efe9");
   const transparent = opacity < 1;
   switch (preset) {
@@ -504,7 +515,7 @@ export const WorldObject: React.FC<{ o: JeeObject; tl: Timeline; frame: number; 
     }
     case "mirror":
       body = (
-        <mesh material={new THREE.MeshStandardMaterial({ color: "#dfe8f0", metalness: 1, roughness: 0.05 })} castShadow>
+        <mesh material={material("metal", "#dfe8f0")} castShadow>
           <boxGeometry args={[0.03, s[0] ?? 1, s[1] ?? 0.8]} />
         </mesh>
       );

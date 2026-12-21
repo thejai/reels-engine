@@ -90,7 +90,7 @@ export async function extractQuestionsFromPages(pages: Buffer[], own: number, ct
   content.push({
     type: "text",
     text: `Paper: ${ctx.paper}. The section in progress before these pages: ${ctx.lastSubject ?? "unknown"}.
-Extract every question that STARTS on page ${ctx.firstPage}${own > 1 ? `-${ctx.firstPage + own - 1}` : ""}. Use the look-ahead page only to finish a question that continues onto it. Skip instructions, headers and solutions-only text. Set "page" to the page number where the question starts.`,
+Call the save_questions tool exactly once. Extract every question that STARTS on page ${ctx.firstPage}${own > 1 ? `-${ctx.firstPage + own - 1}` : ""}. Use the look-ahead page only to finish a question that continues onto it. Skip instructions, headers and solutions-only text. Set "page" to the page number where the question starts.`,
   });
   // tool output = always valid JSON (LaTeX backslashes broke plain-text JSON)
   const msg = await client.messages.create({
@@ -125,11 +125,13 @@ Extract every question that STARTS on page ${ctx.firstPage}${own > 1 ? `-${ctx.f
         },
       },
     ],
-    tool_choice: { type: "tool", name: "save_questions" },
+    // this model refuses forced tool calls; ask for the tool in the prompt and retry if it answers in text
+    tool_choice: { type: "auto" },
     messages: [{ role: "user", content }],
   });
   const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { questions?: unknown[] } } | undefined;
-  const parsed = tool?.input ?? { questions: [] };
+  if (!tool) throw new Error("the model did not call save_questions");
+  const parsed = tool.input ?? { questions: [] };
   return (parsed.questions ?? []).flatMap((q) => {
     const r = ExtractedQuestion.safeParse(q);
     return r.success && r.data.text.trim().length > 10 ? [r.data] : [];
