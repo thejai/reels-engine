@@ -1,0 +1,1502 @@
+{
+  "script": {
+    "id": "jee-day1",
+    "cta": {
+      "text": "Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।",
+      "handle": "@crackjeemains.in",
+      "keyword": "LINK"
+    },
+    "shots": [
+      {
+        "id": "hook",
+        "vo": "Day 1 of 30: JEE Main का सबसे tough physics question, नब्बे percent students यहाँ अटके।",
+        "camera": {
+          "to": [
+            0.4,
+            2.4,
+            7.8
+          ],
+          "from": [
+            1.2,
+            2.6,
+            8.4
+          ],
+          "lookAt": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                1
+              ],
+              [
+                0.5,
+                1.4
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "prop": "scale",
+            "target": "qc"
+          },
+          {
+            "ease": "out",
+            "keys": [
+              [
+                0,
+                [
+                  0,
+                  -20,
+                  0
+                ]
+              ],
+              [
+                1,
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            ],
+            "prop": "rotation",
+            "target": "ring"
+          }
+        ],
+        "caption": {
+          "top": "Day 1 of",
+          "punch": "अटके"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Day 1/30",
+          "punch": "90% atke"
+        },
+        "duration": 4,
+        "overlays": [
+          {
+            "kind": "stat",
+            "text": "Day 1 of 30: JEE Main 2024 का सबसे tough Physics PYQ 🔥"
+          }
+        ]
+      },
+      {
+        "id": "challenge",
+        "vo": "Ring पर आठ equal charges, centre पर plus q, ring में tension कितना? Pause करो!",
+        "hold": 5,
+        "camera": {
+          "to": [
+            0.6,
+            2.4,
+            8
+          ],
+          "from": [
+            -0.6,
+            2.4,
+            8.2
+          ],
+          "lookAt": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                1
+              ],
+              [
+                0.3,
+                1.5
+              ],
+              [
+                0.6,
+                1
+              ],
+              [
+                1,
+                1.3
+              ]
+            ],
+            "prop": "scale",
+            "target": "qtop"
+          }
+        ],
+        "caption": {
+          "top": "Ring पर आठ",
+          "punch": "करो"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Tension = ?",
+          "punch": "Pause karo!"
+        },
+        "duration": 5,
+        "overlays": [
+          {
+            "kind": "question"
+          },
+          {
+            "kind": "timer",
+            "seconds": 8
+          }
+        ]
+      },
+      {
+        "id": "trap",
+        "vo": "Trap: सिर्फ centre की force लेना, बाकी सात charges भी धक्का देते हैं।",
+        "camera": {
+          "to": [
+            0.2,
+            2.4,
+            7.2
+          ],
+          "from": [
+            0.8,
+            2.4,
+            7.8
+          ],
+          "lookAt": [
+            0,
+            2.2,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "keys": [
+              [
+                0,
+                true
+              ]
+            ],
+            "prop": "visible",
+            "target": "push"
+          },
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                0
+              ],
+              [
+                0.8,
+                1
+              ]
+            ],
+            "prop": "progress",
+            "target": "push"
+          },
+          {
+            "ease": "linear",
+            "keys": [
+              [
+                0,
+                "#ff6a00"
+              ],
+              [
+                1,
+                "#ff2a2a"
+              ]
+            ],
+            "prop": "color",
+            "target": "qtop"
+          }
+        ],
+        "caption": {
+          "top": "Trap: सिर्फ centre",
+          "punch": "हैं"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Trap",
+          "punch": "7 aur charges"
+        },
+        "duration": 5,
+        "overlays": [
+          {
+            "kind": "trap",
+            "text": "Sirf kq²/r² lena galat: baaki 7 charges bhi repel karte hain!"
+          }
+        ]
+      },
+      {
+        "id": "sum",
+        "vo": "सातों के radial components जोड़ो, centre मिलाकर net force 3.8 kq² by r²।",
+        "camera": {
+          "to": [
+            0,
+            2.6,
+            6.8
+          ],
+          "from": [
+            -0.5,
+            2.5,
+            7.6
+          ],
+          "lookAt": [
+            0,
+            2.4,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                1
+              ],
+              [
+                0.6,
+                0.15
+              ]
+            ],
+            "prop": "opacity",
+            "target": "push"
+          },
+          {
+            "keys": [
+              [
+                0.3,
+                true
+              ]
+            ],
+            "prop": "visible",
+            "target": "Fnet"
+          },
+          {
+            "ease": "out",
+            "keys": [
+              [
+                0.3,
+                0
+              ],
+              [
+                0.8,
+                1
+              ]
+            ],
+            "prop": "progress",
+            "target": "Fnet"
+          },
+          {
+            "keys": [
+              [
+                0.3,
+                "F_net ≈ 3.8 kq²/r²"
+              ]
+            ],
+            "prop": "label",
+            "target": "Fnet"
+          }
+        ],
+        "caption": {
+          "top": "सातों के radial",
+          "punch": "r²"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Net force",
+          "punch": "3.8 kq²/r²"
+        },
+        "duration": 5,
+        "overlays": [
+          {
+            "at": "top",
+            "kind": "formula",
+            "lines": [
+              "F_{7}=\\frac{kq^2}{4r^2}\\sum_{j=1}^{7}\\frac{1}{\\sin(j\\pi/8)}\\approx 2.8\\,\\frac{kq^2}{r^2}",
+              "F_{net}=\\frac{kq^2}{r^2}+2.8\\,\\frac{kq^2}{r^2}\\approx 3.8\\,\\frac{kq^2}{r^2}"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tension",
+        "vo": "इस outward force को दो tensions balance करते हैं, हर एक 22.5 degree पर।",
+        "camera": {
+          "to": [
+            0.3,
+            2.7,
+            3
+          ],
+          "from": [
+            0.9,
+            2.9,
+            4.2
+          ],
+          "lookAt": [
+            0,
+            2.55,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "keys": [
+              [
+                0,
+                false
+              ]
+            ],
+            "prop": "visible",
+            "target": "push"
+          },
+          {
+            "keys": [
+              [
+                0.2,
+                true
+              ]
+            ],
+            "prop": "visible",
+            "target": "T1"
+          },
+          {
+            "keys": [
+              [
+                0.2,
+                true
+              ]
+            ],
+            "prop": "visible",
+            "target": "T2"
+          },
+          {
+            "ease": "out",
+            "keys": [
+              [
+                0.2,
+                0
+              ],
+              [
+                0.7,
+                1
+              ]
+            ],
+            "prop": "progress",
+            "target": "T1"
+          },
+          {
+            "ease": "out",
+            "keys": [
+              [
+                0.2,
+                0
+              ],
+              [
+                0.7,
+                1
+              ]
+            ],
+            "prop": "progress",
+            "target": "T2"
+          },
+          {
+            "keys": [
+              [
+                0.7,
+                "T (22.5°)"
+              ]
+            ],
+            "prop": "label",
+            "target": "T1"
+          },
+          {
+            "keys": [
+              [
+                0.7,
+                "T (22.5°)"
+              ]
+            ],
+            "prop": "label",
+            "target": "T2"
+          }
+        ],
+        "caption": {
+          "top": "इस outward force",
+          "punch": "पर"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Balance",
+          "punch": "22.5°"
+        },
+        "duration": 4.5
+      },
+      {
+        "id": "trick",
+        "vo": "Trick: two T sin 22.5 equals F, तो T लगभग 4.97 kq² by r²।",
+        "camera": {
+          "to": [
+            0,
+            3.1,
+            4.4
+          ],
+          "from": [
+            -0.4,
+            3,
+            5
+          ],
+          "lookAt": [
+            0,
+            3,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                1
+              ],
+              [
+                0.5,
+                1.4
+              ],
+              [
+                1,
+                1.1
+              ]
+            ],
+            "prop": "scale",
+            "target": "qtop"
+          }
+        ],
+        "caption": {
+          "top": "Trick: two T",
+          "punch": "r²"
+        },
+        "motions": [],
+        "captions": {
+          "top": "One-line trick",
+          "punch": "2T sin22.5° = F"
+        },
+        "duration": 5,
+        "overlays": [
+          {
+            "at": "top",
+            "kind": "formula",
+            "lines": [
+              "2T\\sin 22.5^\\circ = F_{net}",
+              "T=\\frac{3.8}{2(0.383)}\\,\\frac{kq^2}{r^2}\\approx 4.97\\,\\frac{kq^2}{r^2}"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "answer",
+        "vo": "Answer: tension लगभग 4.97 kq² by r²।",
+        "camera": {
+          "to": [
+            -0.3,
+            2.4,
+            8
+          ],
+          "from": [
+            0.4,
+            2.4,
+            7
+          ],
+          "lookAt": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "tracks": [
+          {
+            "keys": [
+              [
+                0,
+                "T ≈ 4.97 kq²/r²"
+              ]
+            ],
+            "prop": "label",
+            "target": "T1"
+          },
+          {
+            "keys": [
+              [
+                0,
+                "T ≈ 4.97 kq²/r²"
+              ]
+            ],
+            "prop": "label",
+            "target": "T2"
+          },
+          {
+            "ease": "inOut",
+            "keys": [
+              [
+                0,
+                "#e8e8f0"
+              ],
+              [
+                1,
+                "#4dd2ff"
+              ]
+            ],
+            "prop": "color",
+            "target": "ring"
+          }
+        ],
+        "caption": {
+          "top": "Answer: tension लगभग",
+          "punch": "r²"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Answer",
+          "punch": "4.97 kq²/r²"
+        },
+        "duration": 4,
+        "overlays": [
+          {
+            "kind": "answer"
+          }
+        ]
+      },
+      {
+        "id": "cta",
+        "vo": "Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।",
+        "camera": {
+          "to": [
+            0.8,
+            2.5,
+            8.6
+          ],
+          "from": [
+            -0.3,
+            2.4,
+            8
+          ],
+          "lookAt": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "tracks": [],
+        "caption": {
+          "top": "Comment LINK करो",
+          "punch": "करो"
+        },
+        "motions": [],
+        "captions": {
+          "top": "Comment LINK",
+          "punch": "Free mock"
+        },
+        "duration": 4,
+        "overlays": [
+          {
+            "kind": "cta"
+          }
+        ]
+      }
+    ],
+    "theme": "studio-dark",
+    "title": "Day 1/30: 8 Charges on a Ring, Find the Tension",
+    "world": [
+      {
+        "id": "ring",
+        "kind": "ring",
+        "size": [
+          1.1,
+          0.018
+        ],
+        "color": "#e8e8f0",
+        "material": "metal",
+        "position": [
+          0,
+          1.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "qc",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.09
+        ],
+        "color": "#ffb347",
+        "label": "+q",
+        "material": "glow",
+        "position": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      {
+        "id": "qtop",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.08
+        ],
+        "color": "#ff6a00",
+        "label": "q",
+        "material": "glow",
+        "position": [
+          0,
+          2.6,
+          0
+        ]
+      },
+      {
+        "id": "q45",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          0.778,
+          2.278,
+          0
+        ]
+      },
+      {
+        "id": "q0",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          1.1,
+          1.5,
+          0
+        ]
+      },
+      {
+        "id": "qm45",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          0.778,
+          0.722,
+          0
+        ]
+      },
+      {
+        "id": "qm90",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          0,
+          0.4,
+          0
+        ]
+      },
+      {
+        "id": "qm135",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          -0.778,
+          0.722,
+          0
+        ]
+      },
+      {
+        "id": "q180",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          -1.1,
+          1.5,
+          0
+        ]
+      },
+      {
+        "id": "q135",
+        "kind": "charge",
+        "sign": 1,
+        "size": [
+          0.07
+        ],
+        "color": "#ff9a3c",
+        "material": "glow",
+        "position": [
+          -0.778,
+          2.278,
+          0
+        ]
+      },
+      {
+        "id": "push",
+        "kind": "path",
+        "color": "#ff4d4d",
+        "points": [
+          "obj:qtop",
+          "obj:q45",
+          "obj:qtop",
+          "obj:q0",
+          "obj:qtop",
+          "obj:qm45",
+          "obj:qtop",
+          "obj:qm90",
+          "obj:qtop",
+          "obj:qm135",
+          "obj:qtop",
+          "obj:q180",
+          "obj:qtop",
+          "obj:q135"
+        ],
+        "visible": false
+      },
+      {
+        "id": "Fnet",
+        "to": [
+          0,
+          3.4,
+          0
+        ],
+        "from": "obj:qtop",
+        "kind": "arrow",
+        "color": "#ffd23f",
+        "label": "F_net",
+        "visible": false
+      },
+      {
+        "id": "T1",
+        "to": [
+          0.554,
+          2.37,
+          0
+        ],
+        "from": "obj:qtop",
+        "kind": "arrow",
+        "color": "#4dd2ff",
+        "label": "T",
+        "visible": false
+      },
+      {
+        "id": "T2",
+        "to": [
+          -0.554,
+          2.37,
+          0
+        ],
+        "from": "obj:qtop",
+        "kind": "arrow",
+        "color": "#4dd2ff",
+        "label": "T",
+        "visible": false
+      }
+    ],
+    "aspect": "9:16",
+    "format": "jee",
+    "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+    "language": "hinglish",
+    "question": {
+      "kind": "numerical",
+      "text": "If Charge $+q$ is Kept at the centre, find the Tension in the Ring",
+      "answer": "t ≈ 4.97 kq²/r² f_net = kq²/r²[1 + ¼σcoseckπ/8] ≈ 3.8 kq²/r², t = f/2 sin22.5°",
+      "source": "JEE Main 2024 · 27 January · Shift 1",
+      "options": [],
+      "subject": "physics"
+    },
+    "voiceSettings": {
+      "speed": 1.12,
+      "style": 0.3,
+      "stability": 0.45
+    }
+  },
+  "fps": 30,
+  "audio": null,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 197,
+      "audio": null,
+      "words": [
+        {
+          "text": "Day",
+          "start": 0,
+          "end": 0.33
+        },
+        {
+          "text": "1",
+          "start": 0.36,
+          "end": 0.69
+        },
+        {
+          "text": "of",
+          "start": 0.72,
+          "end": 1.05
+        },
+        {
+          "text": "30:",
+          "start": 1.08,
+          "end": 1.4100000000000001
+        },
+        {
+          "text": "जे",
+          "start": 1.44,
+          "end": 1.77
+        },
+        {
+          "text": "ई",
+          "start": 1.7999999999999998,
+          "end": 2.13
+        },
+        {
+          "text": "ई",
+          "start": 2.1599999999999997,
+          "end": 2.4899999999999998
+        },
+        {
+          "text": "मेन",
+          "start": 2.5199999999999996,
+          "end": 2.8499999999999996
+        },
+        {
+          "text": "का",
+          "start": 2.8799999999999994,
+          "end": 3.2099999999999995
+        },
+        {
+          "text": "सबसे",
+          "start": 3.2399999999999993,
+          "end": 3.5699999999999994
+        },
+        {
+          "text": "tough",
+          "start": 3.599999999999999,
+          "end": 3.9299999999999993
+        },
+        {
+          "text": "physics",
+          "start": 3.959999999999999,
+          "end": 4.289999999999999
+        },
+        {
+          "text": "question,",
+          "start": 4.319999999999999,
+          "end": 4.6499999999999995
+        },
+        {
+          "text": "नब्बे",
+          "start": 4.68,
+          "end": 5.01
+        },
+        {
+          "text": "percent",
+          "start": 5.04,
+          "end": 5.37
+        },
+        {
+          "text": "students",
+          "start": 5.4,
+          "end": 5.73
+        },
+        {
+          "text": "यहाँ",
+          "start": 5.760000000000001,
+          "end": 6.090000000000001
+        },
+        {
+          "text": "अटके।",
+          "start": 6.120000000000001,
+          "end": 6.450000000000001
+        }
+      ]
+    },
+    {
+      "from": 197,
+      "frames": 316,
+      "audio": null,
+      "words": [
+        {
+          "text": "Ring",
+          "start": 0.06333333333333524,
+          "end": 0.3933333333333353
+        },
+        {
+          "text": "पर",
+          "start": 0.42333333333333556,
+          "end": 0.7533333333333356
+        },
+        {
+          "text": "आठ",
+          "start": 0.7833333333333359,
+          "end": 1.113333333333336
+        },
+        {
+          "text": "equal",
+          "start": 1.1433333333333362,
+          "end": 1.4733333333333363
+        },
+        {
+          "text": "charges,",
+          "start": 1.5033333333333356,
+          "end": 1.8333333333333357
+        },
+        {
+          "text": "centre",
+          "start": 1.863333333333335,
+          "end": 2.193333333333335
+        },
+        {
+          "text": "पर",
+          "start": 2.2233333333333345,
+          "end": 2.5533333333333346
+        },
+        {
+          "text": "plus",
+          "start": 2.583333333333334,
+          "end": 2.913333333333334
+        },
+        {
+          "text": "q,",
+          "start": 2.9433333333333334,
+          "end": 3.2733333333333334
+        },
+        {
+          "text": "ring",
+          "start": 3.303333333333333,
+          "end": 3.633333333333333
+        },
+        {
+          "text": "में",
+          "start": 3.663333333333332,
+          "end": 3.9933333333333323
+        },
+        {
+          "text": "tension",
+          "start": 4.023333333333332,
+          "end": 4.353333333333332
+        },
+        {
+          "text": "कितना?",
+          "start": 4.383333333333331,
+          "end": 4.713333333333331
+        },
+        {
+          "text": "Pause",
+          "start": 4.7433333333333305,
+          "end": 5.073333333333331
+        },
+        {
+          "text": "करो!",
+          "start": 5.10333333333333,
+          "end": 5.43333333333333
+        }
+      ],
+      "hold": 5
+    },
+    {
+      "from": 513,
+      "frames": 145,
+      "audio": null,
+      "words": [
+        {
+          "text": "Trap:",
+          "start": 0.07999999999999474,
+          "end": 0.4099999999999966
+        },
+        {
+          "text": "सिर्फ",
+          "start": 0.4399999999999942,
+          "end": 0.769999999999996
+        },
+        {
+          "text": "centre",
+          "start": 0.7999999999999936,
+          "end": 1.1299999999999955
+        },
+        {
+          "text": "की",
+          "start": 1.159999999999993,
+          "end": 1.4899999999999949
+        },
+        {
+          "text": "force",
+          "start": 1.5199999999999925,
+          "end": 1.8499999999999943
+        },
+        {
+          "text": "लेना,",
+          "start": 1.879999999999992,
+          "end": 2.2099999999999937
+        },
+        {
+          "text": "बाकी",
+          "start": 2.2399999999999913,
+          "end": 2.569999999999993
+        },
+        {
+          "text": "सात",
+          "start": 2.5999999999999908,
+          "end": 2.9299999999999926
+        },
+        {
+          "text": "charges",
+          "start": 2.95999999999999,
+          "end": 3.289999999999992
+        },
+        {
+          "text": "भी",
+          "start": 3.3199999999999896,
+          "end": 3.6499999999999915
+        },
+        {
+          "text": "धक्का",
+          "start": 3.679999999999989,
+          "end": 4.009999999999987
+        },
+        {
+          "text": "देते",
+          "start": 4.0399999999999885,
+          "end": 4.369999999999987
+        },
+        {
+          "text": "हैं।",
+          "start": 4.399999999999988,
+          "end": 4.729999999999986
+        }
+      ]
+    },
+    {
+      "from": 658,
+      "frames": 177,
+      "audio": null,
+      "words": [
+        {
+          "text": "सातों",
+          "start": 0.07666666666665378,
+          "end": 0.4066666666666521
+        },
+        {
+          "text": "के",
+          "start": 0.4366666666666532,
+          "end": 0.7666666666666515
+        },
+        {
+          "text": "radial",
+          "start": 0.7966666666666526,
+          "end": 1.126666666666651
+        },
+        {
+          "text": "components",
+          "start": 1.156666666666652,
+          "end": 1.4866666666666504
+        },
+        {
+          "text": "जोड़ो,",
+          "start": 1.5166666666666515,
+          "end": 1.8466666666666498
+        },
+        {
+          "text": "centre",
+          "start": 1.876666666666651,
+          "end": 2.2066666666666492
+        },
+        {
+          "text": "मिलाकर",
+          "start": 2.2366666666666504,
+          "end": 2.5666666666666487
+        },
+        {
+          "text": "net",
+          "start": 2.59666666666665,
+          "end": 2.926666666666648
+        },
+        {
+          "text": "force",
+          "start": 2.9566666666666492,
+          "end": 3.2866666666666475
+        },
+        {
+          "text": "3.8",
+          "start": 3.3166666666666487,
+          "end": 3.646666666666647
+        },
+        {
+          "text": "k",
+          "start": 3.676666666666648,
+          "end": 4.006666666666646
+        },
+        {
+          "text": "q",
+          "start": 4.0366666666666475,
+          "end": 4.366666666666646
+        },
+        {
+          "text": "square",
+          "start": 4.396666666666647,
+          "end": 4.726666666666645
+        },
+        {
+          "text": "by",
+          "start": 4.756666666666646,
+          "end": 5.086666666666645
+        },
+        {
+          "text": "r",
+          "start": 5.116666666666646,
+          "end": 5.446666666666644
+        },
+        {
+          "text": "square।",
+          "start": 5.476666666666645,
+          "end": 5.8066666666666436
+        }
+      ]
+    },
+    {
+      "from": 835,
+      "frames": 156,
+      "audio": null,
+      "words": [
+        {
+          "text": "इस",
+          "start": 0.08666666666664469,
+          "end": 0.416666666666643
+        },
+        {
+          "text": "outward",
+          "start": 0.4466666666666441,
+          "end": 0.7766666666666424
+        },
+        {
+          "text": "force",
+          "start": 0.8066666666666436,
+          "end": 1.1366666666666418
+        },
+        {
+          "text": "को",
+          "start": 1.166666666666643,
+          "end": 1.4966666666666413
+        },
+        {
+          "text": "दो",
+          "start": 1.5266666666666424,
+          "end": 1.8566666666666407
+        },
+        {
+          "text": "tensions",
+          "start": 1.8866666666666418,
+          "end": 2.21666666666664
+        },
+        {
+          "text": "balance",
+          "start": 2.2466666666666413,
+          "end": 2.5766666666666396
+        },
+        {
+          "text": "करते",
+          "start": 2.6066666666666407,
+          "end": 2.936666666666639
+        },
+        {
+          "text": "हैं,",
+          "start": 2.96666666666664,
+          "end": 3.2966666666666384
+        },
+        {
+          "text": "हर",
+          "start": 3.3266666666666396,
+          "end": 3.656666666666638
+        },
+        {
+          "text": "एक",
+          "start": 3.686666666666639,
+          "end": 4.016666666666637
+        },
+        {
+          "text": "22.5",
+          "start": 4.046666666666638,
+          "end": 4.376666666666633
+        },
+        {
+          "text": "degree",
+          "start": 4.406666666666634,
+          "end": 4.736666666666633
+        },
+        {
+          "text": "पर।",
+          "start": 4.766666666666634,
+          "end": 5.096666666666632
+        }
+      ]
+    },
+    {
+      "from": 991,
+      "frames": 188,
+      "audio": null,
+      "words": [
+        {
+          "text": "Trick:",
+          "start": 0.07666666666663957,
+          "end": 0.40666666666663787
+        },
+        {
+          "text": "two",
+          "start": 0.436666666666639,
+          "end": 0.7666666666666373
+        },
+        {
+          "text": "T",
+          "start": 0.7966666666666384,
+          "end": 1.1266666666666367
+        },
+        {
+          "text": "sine",
+          "start": 1.1566666666666379,
+          "end": 1.4866666666666362
+        },
+        {
+          "text": "22.5",
+          "start": 1.5166666666666373,
+          "end": 1.8466666666666356
+        },
+        {
+          "text": "equals",
+          "start": 1.8766666666666367,
+          "end": 2.206666666666635
+        },
+        {
+          "text": "F,",
+          "start": 2.236666666666636,
+          "end": 2.5666666666666345
+        },
+        {
+          "text": "तो",
+          "start": 2.5966666666666356,
+          "end": 2.926666666666634
+        },
+        {
+          "text": "T",
+          "start": 2.956666666666635,
+          "end": 3.2866666666666333
+        },
+        {
+          "text": "लगभग",
+          "start": 3.3166666666666345,
+          "end": 3.6466666666666328
+        },
+        {
+          "text": "4.97",
+          "start": 3.676666666666634,
+          "end": 4.006666666666632
+        },
+        {
+          "text": "k",
+          "start": 4.036666666666633,
+          "end": 4.366666666666632
+        },
+        {
+          "text": "q",
+          "start": 4.396666666666633,
+          "end": 4.726666666666631
+        },
+        {
+          "text": "square",
+          "start": 4.756666666666632,
+          "end": 5.0866666666666305
+        },
+        {
+          "text": "by",
+          "start": 5.116666666666632,
+          "end": 5.44666666666663
+        },
+        {
+          "text": "r",
+          "start": 5.476666666666631,
+          "end": 5.806666666666629
+        },
+        {
+          "text": "square।",
+          "start": 5.8366666666666305,
+          "end": 6.166666666666629
+        }
+      ]
+    },
+    {
+      "from": 1179,
+      "frames": 112,
+      "audio": null,
+      "words": [
+        {
+          "text": "Answer:",
+          "start": 0.07999999999996277,
+          "end": 0.40999999999996106
+        },
+        {
+          "text": "tension",
+          "start": 0.4399999999999622,
+          "end": 0.7699999999999605
+        },
+        {
+          "text": "लगभग",
+          "start": 0.7999999999999616,
+          "end": 1.12999999999996
+        },
+        {
+          "text": "4.97",
+          "start": 1.159999999999961,
+          "end": 1.4899999999999594
+        },
+        {
+          "text": "k",
+          "start": 1.5199999999999605,
+          "end": 1.8499999999999588
+        },
+        {
+          "text": "q",
+          "start": 1.87999999999996,
+          "end": 2.209999999999958
+        },
+        {
+          "text": "square",
+          "start": 2.2399999999999594,
+          "end": 2.5699999999999577
+        },
+        {
+          "text": "by",
+          "start": 2.599999999999959,
+          "end": 2.929999999999957
+        },
+        {
+          "text": "r",
+          "start": 2.959999999999958,
+          "end": 3.2899999999999565
+        },
+        {
+          "text": "square।",
+          "start": 3.3199999999999577,
+          "end": 3.649999999999956
+        }
+      ]
+    },
+    {
+      "from": 1291,
+      "frames": 171,
+      "audio": null,
+      "words": [
+        {
+          "text": "Comment",
+          "start": 0.09666666666662138,
+          "end": 0.4266666666666197
+        },
+        {
+          "text": "LINK",
+          "start": 0.4566666666666208,
+          "end": 0.7866666666666191
+        },
+        {
+          "text": "करो,",
+          "start": 0.8166666666666202,
+          "end": 1.1466666666666185
+        },
+        {
+          "text": "पूरा",
+          "start": 1.1766666666666197,
+          "end": 1.506666666666618
+        },
+        {
+          "text": "mock",
+          "start": 1.536666666666619,
+          "end": 1.8666666666666174
+        },
+        {
+          "text": "paper",
+          "start": 1.8966666666666185,
+          "end": 2.226666666666617
+        },
+        {
+          "text": "भेजेंगे,",
+          "start": 2.256666666666618,
+          "end": 2.5866666666666163
+        },
+        {
+          "text": "या",
+          "start": 2.6166666666666174,
+          "end": 2.9466666666666157
+        },
+        {
+          "text": "bio",
+          "start": 2.976666666666617,
+          "end": 3.306666666666615
+        },
+        {
+          "text": "में",
+          "start": 3.3366666666666163,
+          "end": 3.6666666666666146
+        },
+        {
+          "text": "link",
+          "start": 3.6966666666666157,
+          "end": 4.026666666666614
+        },
+        {
+          "text": "से",
+          "start": 4.056666666666615,
+          "end": 4.386666666666613
+        },
+        {
+          "text": "download",
+          "start": 4.416666666666615,
+          "end": 4.746666666666613
+        },
+        {
+          "text": "करो।",
+          "start": 4.776666666666614,
+          "end": 5.106666666666612
+        }
+      ]
+    }
+  ],
+  "totalFrames": 1462
+}

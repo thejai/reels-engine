@@ -6,6 +6,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { speakable } from "./speak.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,21 +74,6 @@ const MAX_CHARS = 4500;
  * respelled with a halant they come out right ("ओम् ह्रीम् श्रीम्"). A shot can also carry its own
  * \`say\` text, edited by the user on the storyboard.
  */
-const SPEAK = {
-  "ॐ": "ओम्", "ओं": "ओम्", "ओ३म्": "ओम्",
-  "श्रीं": "श्रीम्", "ह्रीं": "ह्रीम्", "क्लीं": "क्लीम्", "ऐं": "ऐम्", "क्रीं": "क्रीम्", "स्त्रीं": "स्त्रीम्",
-  "हूं": "हूम्", "हुं": "हुम्", "हुम": "हुम्", "गं": "गम्", "दुं": "दुम्", "ग्लौं": "ग्लौम्", "हौं": "हौम्", "क्ष्रौं": "क्ष्रौम्",
-  "भ्रां": "भ्राम्", "भ्रीं": "भ्रीम्", "भ्रौं": "भ्रौम्", "प्रां": "प्राम्", "प्रीं": "प्रीम्", "प्रौं": "प्रौम्", "बुं": "बुम्", "रां": "राम्", "रीं": "रीम्",
-};
-const speakable = (t) =>
-  t
-    .split(/(\s+)/)
-    .map((tok) => {
-      const m = tok.match(/^(["“'(]*)(.*?)([,।.!?;:"”')]*)$/u);
-      if (!m) return tok;
-      return m[1] + (SPEAK[m[2]] ?? m[2]) + m[3];
-    })
-    .join("");
 const texts = script.shots.map((s) => speakable((s.say || s.vo).trim()));
 const chunks = [];
 {

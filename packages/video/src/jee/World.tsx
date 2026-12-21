@@ -10,9 +10,9 @@ import type { JeeObject, MaterialPreset, PointRef, Vec3 } from "./types";
 const DEG = Math.PI / 180;
 
 export const THEMES = {
-  "studio-dark": { bg: "#2b2f36", floor: "#3a3f47", fog: "#2b2f36", key: "#ffffff", fill: "#9fb4ff", rim: "#ffd9a8" },
-  "studio-light": { bg: "#dcd6cc", floor: "#e6e0d6", fog: "#dcd6cc", key: "#fff6e8", fill: "#cfe0ff", rim: "#ffffff" },
-  sand: { bg: "#c9a77c", floor: "#d8b98e", fog: "#c9a77c", key: "#fff1dc", fill: "#ffd6a0", rim: "#ffffff" },
+  "studio-dark": { bg: "#2a3550", floor: "#1d2638", fog: "#2a3550", key: "#ffffff", fill: "#7fb0ff", rim: "#ffb36a", top: "#0e1526" },
+  "studio-light": { bg: "#dcd6cc", floor: "#e6e0d6", fog: "#dcd6cc", key: "#fff6e8", fill: "#cfe0ff", rim: "#ffffff", top: "#b9b2a6" },
+  sand: { bg: "#c9a77c", floor: "#d8b98e", fog: "#c9a77c", key: "#fff1dc", fill: "#ffd6a0", rim: "#ffffff", top: "#8a6a48" },
 } as const;
 
 const matCache = new Map<string, THREE.Material>();
@@ -106,6 +106,61 @@ export const Label: React.FC<{ text: string; at: Vec3; size?: number; color?: st
   );
 };
 
+// ------------------------------------------------------------------ glow + flow
+let glowTex: THREE.Texture | null = null;
+function glowTexture() {
+  if (glowTex) return glowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.25, "rgba(255,255,255,0.55)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  return glowTex;
+}
+export const Glow: React.FC<{ at: Vec3; size: number; color: string; opacity?: number }> = ({ at, size, color, opacity = 0.9 }) => (
+  <sprite position={at} scale={[size, size, 1]} renderOrder={5}>
+    <spriteMaterial map={glowTexture()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} />
+  </sprite>
+);
+
+/** bright dots travelling along a polyline: energy / force / light "flowing" */
+const FlowDots: React.FC<{ pts: Vec3[]; color: string; frame: number; n?: number; speed?: number; r?: number }> = ({ pts, color, frame, n = 4, speed = 0.012, r = 0.03 }) => {
+  if (pts.length < 2) return null;
+  const v = pts.map((p) => new THREE.Vector3(...p));
+  const lens = v.slice(1).map((p, i) => p.distanceTo(v[i]!));
+  const total = lens.reduce((a, b) => a + b, 0);
+  if (total < 0.05) return null;
+  const at = (u: number) => {
+    let d = u * total;
+    for (let i = 0; i < lens.length; i++) {
+      if (d <= lens[i]!) return v[i]!.clone().lerp(v[i + 1]!, d / lens[i]!);
+      d -= lens[i]!;
+    }
+    return v.at(-1)!.clone();
+  };
+  return (
+    <group>
+      {Array.from({ length: n }, (_, k) => {
+        const u = (frame * speed + k / n) % 1;
+        const p = at(u);
+        return (
+          <group key={k}>
+            <mesh position={p} material={material("glow", "#ffffff")}>
+              <sphereGeometry args={[r, 12, 12]} />
+            </mesh>
+            <Glow at={p.toArray() as Vec3} size={r * 9} color={color} opacity={0.7} />
+          </group>
+        );
+      })}
+    </group>
+  );
+};
+
 // ------------------------------------------------------------------ helpers
 const Tube: React.FC<{ pts: Vec3[]; r: number; mat: THREE.Material; progress?: number; closed?: boolean }> = ({ pts, r, mat, progress = 1 }) => {
   const geo = useMemo(() => {
@@ -134,7 +189,7 @@ const Tube: React.FC<{ pts: Vec3[]; r: number; mat: THREE.Material; progress?: n
   return <mesh geometry={geo} material={mat} castShadow />;
 };
 
-const Arrow: React.FC<{ from: Vec3; to: Vec3; color: string; r?: number; label?: string; progress?: number }> = ({ from, to, color, r = 0.035, label, progress = 1 }) => {
+const Arrow: React.FC<{ from: Vec3; to: Vec3; color: string; r?: number; label?: string; progress?: number; frame?: number }> = ({ from, to, color, r = 0.035, label, progress = 1, frame }) => {
   const a = new THREE.Vector3(...from);
   const b0 = new THREE.Vector3(...to);
   const b = a.clone().lerp(b0, Math.max(0.001, progress));
@@ -154,6 +209,8 @@ const Arrow: React.FC<{ from: Vec3; to: Vec3; color: string; r?: number; label?:
       <mesh position={tip} quaternion={q} material={mat}>
         <coneGeometry args={[r * 2.6, head, 20]} />
       </mesh>
+      {frame !== undefined && progress > 0.9 && len > 0.3 && <FlowDots pts={[a.toArray() as Vec3, b.toArray() as Vec3]} color={color} frame={frame} n={3} speed={0.02} r={r * 0.7} />}
+      <Glow at={tip.toArray() as Vec3} size={r * 10} color={color} opacity={0.45} />
       {label && progress > 0.6 && <Label text={label} at={[b.x + 0.1, b.y + 0.1, b.z]} size={0.14} color={color} />}
     </group>
   );
@@ -260,14 +317,24 @@ export const WorldObject: React.FC<{ o: JeeObject; tl: Timeline; frame: number; 
       const pts = (o.points ?? []).map((p) => resolvePoint(p, posOf));
       const r = o.kind === "rope" ? 0.018 : o.kind === "wire" ? 0.02 : 0.012;
       const m = o.kind === "path" ? material("glow", color ?? "#ffd166", 0.85) : o.kind === "wire" ? material("copper", color) : material("rubber", color ?? "#c9a46a");
-      return <Tube pts={pts} r={r} mat={m} progress={progress} />;
+      return (
+        <group>
+          <Tube pts={pts} r={r} mat={m} progress={progress} />
+          {o.kind !== "rope" && progress > 0.95 && <FlowDots pts={pts} color={color ?? (o.kind === "wire" ? "#ffd166" : "#ffe066")} frame={frame} n={o.kind === "wire" ? 6 : 4} />}
+        </group>
+      );
     }
     case "ray": {
       const pts = (o.points ?? []).map((p) => resolvePoint(p, posOf));
-      return <Tube pts={pts} r={0.022} mat={material("glow", color ?? "#ffe066")} progress={progress} />;
+      return (
+        <group>
+          <Tube pts={pts} r={0.022} mat={material("glow", color ?? "#ffe066")} progress={progress} />
+          {progress > 0.95 && <FlowDots pts={pts} color={color ?? "#ffe066"} frame={frame} n={5} speed={0.016} />}
+        </group>
+      );
     }
     case "arrow":
-      return <Arrow from={resolvePoint(o.from, posOf)} to={resolvePoint(o.to, posOf)} color={color ?? "#ff5a4a"} label={label} progress={progress} />;
+      return <Arrow from={resolvePoint(o.from, posOf)} to={resolvePoint(o.to, posOf)} color={color ?? "#ff5a4a"} label={label} progress={progress} frame={frame} />;
     case "spring": {
       const a = new THREE.Vector3(...resolvePoint(o.from, posOf));
       const b = new THREE.Vector3(...resolvePoint(o.to, posOf));
@@ -422,12 +489,26 @@ export const WorldObject: React.FC<{ o: JeeObject; tl: Timeline; frame: number; 
       break;
     case "charge": {
       const pos2 = (o.sign ?? 1) > 0;
+      const cr = s[0] ?? 0.14;
+      const col = color ?? (pos2 ? "#ff4a3d" : "#3d8bff");
       body = (
         <group>
-          <mesh material={material("glow", pos2 ? "#ff5a4a" : "#4a8aff", 1)}>
-            <sphereGeometry args={[s[0] ?? 0.14, 32, 32]} />
+          <mesh material={material("plastic", col)} castShadow>
+            <sphereGeometry args={[cr, 40, 40]} />
           </mesh>
-          <Label text={pos2 ? "+" : "−"} at={[0, 0, (s[0] ?? 0.14) + 0.02]} size={0.18} bg="rgba(0,0,0,0)" />
+          <mesh material={material("glow", col, 0.35)}>
+            <sphereGeometry args={[cr * 1.15, 24, 24]} />
+          </mesh>
+          <Glow at={[0, 0, 0]} size={cr * 7 * (1 + 0.08 * Math.sin(frame / 6))} color={col} opacity={0.55} />
+          {/* the sign as solid bars, readable from any angle */}
+          <mesh position={[0, 0, cr * 0.98]} material={material("glow", "#ffffff")}>
+            <boxGeometry args={[cr * 0.9, cr * 0.2, cr * 0.1]} />
+          </mesh>
+          {pos2 && (
+            <mesh position={[0, 0, cr * 0.98]} material={material("glow", "#ffffff")}>
+              <boxGeometry args={[cr * 0.2, cr * 0.9, cr * 0.1]} />
+            </mesh>
+          )}
         </group>
       );
       break;
@@ -753,12 +834,37 @@ export const WorldObject: React.FC<{ o: JeeObject; tl: Timeline; frame: number; 
 /** Infinite studio: floor + a huge dome; fog melts both into the background colour (no visible edges). */
 export const Studio: React.FC<{ theme: keyof typeof THEMES }> = ({ theme }) => {
   const t = THEMES[theme];
-  const floor = useMemo(() => new THREE.MeshStandardMaterial({ color: t.floor, roughness: 0.9 }), [t.floor]);
-  const dome = useMemo(() => new THREE.MeshBasicMaterial({ color: t.bg, side: THREE.BackSide }), [t.bg]);
+  // matte floor whose edge fades to transparent, so it melts into the backdrop (no hard horizon, no fog on the scene)
+  const floor = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d")!;
+    const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grd.addColorStop(0, "#fff");
+    grd.addColorStop(0.35, "#fff");
+    grd.addColorStop(1, "#000");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 256, 256);
+    const alpha = new THREE.CanvasTexture(c);
+    return new THREE.MeshStandardMaterial({ color: t.floor, roughness: 0.85, metalness: 0, envMapIntensity: 0.3, transparent: true, alphaMap: alpha, depthWrite: false });
+  }, [t.floor]);
+  // vertical gradient: dark at the top, a soft glow at the horizon (no fog on the dome)
+  const dome = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false,
+        uniforms: { top: { value: new THREE.Color(t.top) }, mid: { value: new THREE.Color(t.bg) } },
+        vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+        fragmentShader: "uniform vec3 top; uniform vec3 mid; varying vec3 vP; void main(){ float h = smoothstep(0.0, 0.75, vP.y); gl_FragColor = vec4(mix(mid, top, h), 1.0); }",
+      }),
+    [t.top, t.bg],
+  );
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={floor}>
-        <circleGeometry args={[40, 64]} />
+        <circleGeometry args={[16, 64]} />
       </mesh>
       <mesh material={dome}>
         <sphereGeometry args={[45, 32, 16]} />

@@ -97,12 +97,15 @@ const Scene3D: React.FC<{ script: JeeScript; tl: Timeline }> = ({ script, tl }) 
       camera={{ fov: 38, position: [0, 1.6, 6], near: 0.05, far: 80 }}
     >
       <color attach="background" args={[theme.bg]} />
-      <fog attach="fog" args={[theme.fog, 7, 22]} />
+      <fog attach="fog" args={[theme.fog, 14, 40]} />
       <CameraRig tl={tl} frame={frame} />
       <hemisphereLight args={["#ffffff", theme.floor, 0.5]} />
       <directionalLight position={[3, 6, 4]} intensity={2.2} color={theme.key} castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-bias={-0.0005} />
       <directionalLight position={[-4, 3, 2]} intensity={0.6} color={theme.fill} />
       <directionalLight position={[0, 4, -5]} intensity={0.9} color={theme.rim} />
+      {/* coloured rim lights: cool from the back-left, warm from the back-right */}
+      <spotLight position={[-5, 3, -3]} angle={0.6} penumbra={0.8} intensity={30} distance={14} color="#4ad0ff" />
+      <spotLight position={[5, 3, -3]} angle={0.6} penumbra={0.8} intensity={30} distance={14} color="#ff9a4a" />
       <EnvOnce />
       <Studio theme={script.theme ?? "studio-dark"} />
       {script.world.map((o) => (
@@ -252,12 +255,12 @@ const Subtitle: React.FC<{ top: string; punch: string; words: { start: number }[
   const now = f / fps;
   const timeOf = (i: number) => words[Math.min(words.length - 1, Math.floor((i / toks.length) * words.length))]?.start ?? i * 0.3;
   return (
-    <div style={{ position: "absolute", left: W * 0.06, right: W * 0.06, top: H * 0.73, textAlign: "center" }}>
+    <div style={{ position: "absolute", left: W * 0.05, right: W * 0.05, top: H * 0.735, textAlign: "center", lineHeight: 1.45 }}>
       {toks.map((w, i) => {
         const on = timeOf(i) <= now + 0.05;
         const hot = i >= pStart;
         return (
-          <span key={i} style={{ fontFamily: FONT, fontWeight: 800, fontSize: 46, color: hot ? "#111" : "#fff", background: hot && on ? "#ffcc33" : undefined, padding: hot ? "2px 10px" : undefined, borderRadius: 8, marginRight: 10, opacity: on ? 1 : 0.0, textShadow: hot ? undefined : "0 3px 12px rgba(0,0,0,0.7)", WebkitTextStroke: hot ? undefined : "1.5px rgba(0,0,0,0.6)" }}>
+          <span key={i} style={{ fontFamily: FONT, fontWeight: 900, fontSize: 54, color: hot ? "#111" : "#fff", background: hot && on ? "#ffcc33" : undefined, padding: hot ? "2px 10px" : undefined, borderRadius: 8, marginRight: 10, opacity: on ? 1 : 0.0, textShadow: hot ? undefined : "0 3px 12px rgba(0,0,0,0.7)", WebkitTextStroke: hot ? undefined : "1.5px rgba(0,0,0,0.6)" }}>
             {w}
           </span>
         );
@@ -317,7 +320,18 @@ export const JeeReel: React.FC<JeeReelProps> = ({ timeline, assetBase }) => {
       {/* soft vignette like a studio lens */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%)", pointerEvents: "none" }} />
       {timeline.audio && <Audio src={src(timeline.audio)} />}
-      {script.music && <Audio src={staticFile(script.music)} volume={0.08} loop />}
+      {/* music bed under the voice (a little louder in the timer, when nobody speaks) */}
+      <Audio
+        src={staticFile(script.music ?? "music/jee-pulse.mp3")}
+        loop
+        volume={(f) => {
+          const i = timeline.shots.findIndex((t) => f >= t.from && f < t.from + t.frames);
+          const t = timeline.shots[i];
+          const inHold = t && t.hold ? f >= t.from + t.frames - t.hold * fps : false;
+          const fadeOut = Math.min(1, (timeline.totalFrames - f) / 20);
+          return (inHold ? 0.2 : 0.09) * Math.max(0, fadeOut);
+        }}
+      />
       {timeline.shots.map((t, i) => {
         const shot = script.shots[i]!;
         const overlays = shot.overlays ?? [];
@@ -329,10 +343,21 @@ export const JeeReel: React.FC<JeeReelProps> = ({ timeline, assetBase }) => {
             {overlays.some((o) => o.kind === "timer") &&
               Array.from({ length: Math.round((t.hold ?? shot.hold ?? 0)) }, (_, k) => (
                 <Sequence key={k} from={Math.max(0, t.frames - Math.round((t.hold ?? shot.hold ?? 0) * fps) + k * fps)} durationInFrames={fps}>
-                  <Audio src={staticFile("sfx/tick.mp3")} volume={0.5} />
+                  <Audio src={staticFile("sfx/tick.mp3")} volume={0.55} />
                 </Sequence>
               ))}
-            {i > 0 && shot.sfx && shot.sfx !== "none" && shot.sfx !== "tick" && <Audio src={staticFile(`sfx/${shot.sfx}.mp3`)} volume={0.25} />}
+            {overlays.some((o) => o.kind === "timer") && (t.hold ?? shot.hold ?? 0) > 0 && (
+              <Sequence from={Math.max(0, t.frames - Math.round((t.hold ?? shot.hold ?? 0) * fps))}>
+                <Audio src={staticFile("music/jee-tension.mp3")} volume={0.35} />
+              </Sequence>
+            )}
+            {/* a whoosh on every cut, a pop when a formula or the answer lands */}
+            {i > 0 && shot.sfx !== "none" && <Audio src={staticFile(`sfx/${shot.sfx && shot.sfx !== "tick" ? shot.sfx : "whoosh"}.mp3`)} volume={0.16} />}
+            {overlays.some((o) => o.kind === "formula" || o.kind === "answer") && (
+              <Sequence from={8}>
+                <Audio src={staticFile(overlays.some((o) => o.kind === "answer") ? "sfx/ding.mp3" : "sfx/pop.mp3")} volume={0.22} />
+              </Sequence>
+            )}
           </Sequence>
         );
       })}

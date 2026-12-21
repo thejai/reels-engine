@@ -90,15 +90,28 @@ OVERLAYS (per shot): {kind:"stat", text} hook banner | {kind:"question"} the que
 const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram, in the style of the best 3D maths/physics reels: one beautiful physical scene where the answer becomes OBVIOUS by watching it happen. Not pen and paper: SHOW the forces, the motion, the rays, the molecules, the geometry, and only label them with short formulas.
 ${ENGINE}
 
-REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 8 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
+REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 5 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
 1. HOOK (stat overlay): the series hook if given (e.g. "Day 7 of 30: ..."), else "ये सवाल JEE Main <year> में आया था, toppers इसे <N> seconds में करते हैं।" The scene is already visible and moving.
-2. SETUP + CHALLENGE (one shot): the situation in one line, then the exact question; overlays question + timer {seconds: 8}; this shot has "hold": 8 (eight silent seconds with ticking). VO ends with "Pause करो!"
+2. SETUP + CHALLENGE (one shot): the situation in one line, then the exact question; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!"
 3. TRAP: the mistake most students make (trap overlay), shown visually.
 4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
 7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
 8. CTA: cta overlay, VO: the creator's CTA (given), short.
 Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
-LANGUAGE: Hinglish like Indian JEE reels: VO in Devanagari Hindi with technical words in English Latin script (force, tension, acceleration, option C, ...), numbers spoken naturally. Captions: Latin-script Hinglish, top = 1-4 words, punch = the key 1-2 words.
+LANGUAGE (the voice reads "vo" literally, so write it EXACTLY as it should be spoken):
+- Hinglish: Devanagari Hindi with English technical words in Latin script (force, tension, acceleration, option C).
+- Acronyms in Devanagari letters, never Latin: "जे ई ई मेन" (not JEE Main), "पी वाई क्यू" (not PYQ), "एन सी ई आर टी", "एस एच एम", "ई एम एफ".
+- EVERY formula in spoken English words, never symbols: "k q square by r square" (not kq²/r²), "two T sine twenty two point five degree" (not 2T sin 22.5°), "m g h", "root three", "theta", "v square by r", "one by two m v square", "ten to the power minus three". No ², /, =, °, √, θ, π, ×, ^ characters in vo at all.
+- Numbers: simple ones as digits are fine (8 charges, 2024); decimals and answers spoken clearly ("four point nine seven").
+- Natural teacher rhythm: short sentences, commas where a breath belongs, no run-on lists. Never say "previous year question" when the screen says PYQ: say "पी वाई क्यू".
+- On-screen text (stat, formula, question, labels) keeps normal notation; only vo is spoken words.
+CAPTIONS: Latin-script Hinglish ONLY (no Devanagari), top = 1-4 words, punch = the key 1-2 words, e.g. {"top":"Day 1 of 30:","punch":"toughest PYQ"}.
+VISUALS (make it beautiful and alive, like premium 3D maths reels):
+- The hero object fills the frame: main objects 1.5-2.5 m across, sitting around y = 1-2.
+- Strong, distinct colours by role: charges red (+) / blue (-) with material "glow", forces yellow, tension/normal cyan, velocity green, accent orange; neutral objects white "ceramic" or "metal"; glass for containers.
+- Something MOVES in every shot (a motion, a growing arrow, a rotation, a rope drawing on); reveal arrows with progress 0->1 at the moment the vo names them.
+- At most 4 labels visible at once; labels are 1-3 characters or a short value ("T", "mg", "+q", "30°").
+- Cinematic camera: start wide and slightly low, push in on the key moment, orbit a little; never a static camera.
 RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; ONE short sentence of VO per shot (max ~16 words); never explain the same step twice.
 Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...], "caption":"...", "hashtags":[...]}.`;
 
@@ -153,9 +166,14 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
       if (words > JEE_MAX_WORDS + 12) throw new Error(`the voice-over is ${words} words; it must be at most ${JEE_MAX_WORDS} so the reel stays under 50 seconds. Cut sentences, merge shots`);
       const ids = new Set(plan.world.map((o) => o.id));
       for (const s of plan.shots) {
+        // subtitles are Latin-script Hinglish: drop any Devanagari the model slipped in
+        if (s.caption) {
+          const latin = (x: string) => x.split(/\s+/).filter((w) => w && !/[\u0900-\u097F]/.test(w)).join(" ");
+          s.caption = { top: latin(s.caption.top), punch: latin(s.caption.punch) };
+        }
         if (!s.caption || (!s.caption.top && !s.caption.punch)) {
           // subtitle from the line itself: first words + the last word as the punch
-          const w = s.vo.replace(/[।.!?,]/g, "").split(/\s+/).filter(Boolean);
+          const w = s.vo.replace(/[।.!?,]/g, "").split(/\s+/).filter((x) => x && !/[\u0900-\u097F]/.test(x));
           s.caption = { top: w.slice(0, 3).join(" "), punch: w.at(-1) ?? "" };
         }
         s.tracks = (s.tracks ?? []).filter((t) => t.target === "camera" || ids.has(t.target));
