@@ -533,16 +533,34 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
 const jeeCtx: JeeCtx = { log, loadKeys, VIDEO, set, renderJee };
 
 let busy = false;
+let current: string | null = null;
+let stopping = false;
+/** A redeploy or restart stops this replica: hand its unfinished reel straight back to the queue (no 10-minute freeze). */
+async function handBack(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  if (current) {
+    await pool
+      .query(`update videos set render_status = 'pending', stage = 'Queued (worker restarted, resuming)', progress = 0.01, updated_at = now() where id = $1 and render_status not in ('done', 'failed', 'storyboard')`, [current])
+      .then(() => log(`${signal}: handed ${current} back to the queue`), () => undefined);
+  }
+  process.exit(0);
+}
+process.on("SIGTERM", () => void handBack("SIGTERM"));
+process.on("SIGINT", () => void handBack("SIGINT"));
+
 async function tick() {
-  if (busy) return;
+  if (busy || stopping) return;
   busy = true;
   try {
     let id: string | null;
-    while ((id = await claim())) {
+    while (!stopping && (id = await claim())) {
       log(`claimed ${id}`);
+      current = id;
       try {
         await run(id);
       } catch (e) {
+        if (stopping) break; // shutting down: the reel was handed back to the queue
         log(`failed ${id}`, e);
         const msg = e instanceof Error ? e.message : String(e);
         const quota = msg.startsWith(QUOTA) || msg.includes("quota_exceeded");
@@ -558,6 +576,7 @@ async function tick() {
     log("poll error", e);
   } finally {
     busy = false;
+    current = null;
   }
 }
 
