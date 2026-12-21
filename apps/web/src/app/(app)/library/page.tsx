@@ -8,7 +8,7 @@ const ACTIVE = ["pending", "approved", "voicing", "rendering"];
 
 export default async function Library() {
   const rows = await db.select({ v: t.videos, p: t.contentPlan }).from(t.videos).leftJoin(t.contentPlan, eq(t.contentPlan.id, t.videos.planId)).orderBy(desc(t.videos.createdAt)).limit(60);
-  const vids = rows.filter(({ v }) => v.format === "toon" || v.reelId);
+  const vids = rows.filter(({ v }) => v.format === "toon" || v.format === "jee" || v.reelId);
   const active = vids.some(({ v }) => ACTIVE.includes(v.renderStatus));
   return (
     <div className="mx-auto max-w-7xl">
@@ -37,7 +37,7 @@ export default async function Library() {
               <Link key={v.id} href={`/library/${v.id}`} className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-white/20">
                 <div className="relative aspect-[9/16] overflow-hidden bg-black">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={style?.preview ?? "/formats/3d-cartoon-story.jpg"} alt="" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${busy ? "opacity-40 blur-[2px]" : ""}`} />
+                  <img src={style?.preview ?? (v.format === "jee" ? "/formats/jee.jpg" : "/formats/3d-cartoon-story.jpg")} alt="" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${busy ? "opacity-40 blur-[2px]" : ""}`} />
                   {busy && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
                       <div className="text-2xl font-bold">{pct}%</div>

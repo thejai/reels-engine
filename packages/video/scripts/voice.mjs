@@ -219,6 +219,50 @@ if (voiceOff) {
   audio = `reels/${id}/voice.mp3`;
 }
 
+// timer holds: a shot can ask for N silent seconds after its line (the "pause and solve" countdown)
+const holds = script.shots.map((sh) => Math.max(0, Number(sh.hold ?? 0)));
+if (audio && holds.some((h) => h > 0)) {
+  const file = join(dir, "voice.mp3");
+  const bounds = holds.map((h, i) => (h > 0 ? (i === holds.length - 1 ? total : starts[i + 1]) - 0.05 : null));
+  const parts2 = [];
+  let prev = 0;
+  let filt = "";
+  let n = 0;
+  holds.forEach((h, i) => {
+    if (!h) return;
+    const b = bounds[i];
+    filt += `[0:a]atrim=${prev.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS[a${n}];anullsrc=r=44100:cl=mono,atrim=0:${h}[z${n}];`;
+    parts2.push(`[a${n}]`, `[z${n}]`);
+    prev = b;
+    n++;
+  });
+  filt += `[0:a]atrim=${prev.toFixed(3)},asetpts=PTS-STARTPTS[a${n}];`;
+  parts2.push(`[a${n}]`);
+  filt += `${parts2.map((x) => `${x}aresample=44100,aformat=channel_layouts=mono`).length ? "" : ""}`;
+  const norm = parts2.map((x, k) => `${x}aresample=44100,aformat=sample_fmts=fltp:channel_layouts=mono[n${k}]`).join(";");
+  const graph = `${filt}${norm};${parts2.map((_, k) => `[n${k}]`).join("")}concat=n=${parts2.length}:v=0:a=1[out]`;
+  const tmp = join(dir, "voice-held.mp3");
+  const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-filter_complex", graph, "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "160k", tmp]);
+  if (r.status !== 0) throw new Error(`ffmpeg hold failed: ${r.stderr}`);
+  writeFileSync(file, readFileSync(tmp));
+  const shiftH = (t) => t + holds.reduce((acc, h, i) => acc + (h && t >= bounds[i] ? h : 0), 0);
+  for (const w of allWords) {
+    w.start = shiftH(w.start);
+    w.end = shiftH(w.end);
+  }
+  for (let i = 0; i < starts.length; i++) starts[i] = shiftH(starts[i]);
+  total = total + holds.reduce((a, b) => a + b, 0);
+  console.log(`holds: +${holds.reduce((a, b) => a + b, 0)} s of silence for the timer`);
+} else if (voiceOff && holds.some((h) => h > 0)) {
+  let add = 0;
+  texts.forEach((_, i) => {
+    starts[i] += add;
+    for (const w of allWords) if (w.shot === i) { w.start += add; w.end += add; }
+    add += holds[i];
+  });
+  total += add;
+}
+
 // cut on the voice: each shot lasts until the next one's first syllable (a hair early so the picture leads the word)
 const LEAD = 0.08;
 const shots = texts.map((_, i) => {
@@ -226,7 +270,7 @@ const shots = texts.map((_, i) => {
   const to = i === texts.length - 1 ? Math.ceil(total * FPS) + 12 : Math.round((starts[i + 1] - LEAD) * FPS);
   const shotStart = from / FPS;
   const words = allWords.filter((w) => w.shot === i).map((w) => ({ text: w.text, start: Math.max(0, w.start - shotStart), end: w.end - shotStart }));
-  return { from, frames: Math.max(12, to - from), audio: null, words };
+  return { from, frames: Math.max(12, to - from), audio: null, words, hold: holds[i] || undefined };
 });
 // make shots contiguous
 for (let i = 1; i < shots.length; i++) shots[i].from = shots[i - 1].from + shots[i - 1].frames;

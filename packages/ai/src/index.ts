@@ -10,3 +10,5 @@ export * from "./images";
 export * from "./visual";
 export * from "./director";
 export * from "./topic";
+export * from "./jee";
+export * from "./jee-director";

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const MAIN = [
   ["/create", "Create", "✦"],
   ["/library", "Library", "▦"],
+  ["/jee", "JEE Mains", "∑"],
   ["/settings", "Settings", "⚙"],
 ] as const;
 const INSIGHTS = [

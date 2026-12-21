@@ -4,6 +4,7 @@ import { StoryReel, calculateStoryMetadata } from "./formats/cartoon3d/StoryReel
 import { Clip3D } from "./clips/Clip3D";
 import { CLIP_FRAMES } from "./clips/clips";
 import { PlaceSheet, TestSheet } from "./toon/TestSheet";
+import { calculateJeeMetadata, JeeReel } from "./jee/JeeReel";
 import { ToonReel, calculateToonMetadata } from "./toon/ToonReel";
 import { Placeholder } from "./compositions/placeholder/Placeholder";
 import { SugarCrashReel } from "./compositions/sugar-crash/SugarCrashReel";
@@ -29,6 +30,7 @@ export const RemotionRoot: React.FC = () => (
     />
     <Composition id="Clip3D" component={Clip3D} durationInFrames={CLIP_FRAMES} defaultProps={{ scene: { kind: "walk" as const } }} {...REEL} />
     <Composition id="ToonReel" component={ToonReel} durationInFrames={300} defaultProps={{ reelId: "toon-demo" }} calculateMetadata={calculateToonMetadata} {...REEL} />
+    <Composition id="JeeReel" component={JeeReel} durationInFrames={300} defaultProps={{ reelId: "jee-test" }} calculateMetadata={calculateJeeMetadata} {...REEL} />
     <Composition id="ToonTest" component={TestSheet} durationInFrames={60} {...REEL} />
     <Composition id="PlaceSheet" component={PlaceSheet} durationInFrames={60} defaultProps={{ style: "cel", time: "day" as const }} {...REEL} />
     <Composition

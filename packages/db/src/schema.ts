@@ -53,7 +53,7 @@ export const igStatus = pgEnum("ig_status", ["active", "token_expired", "disconn
 export const offerType = pgEnum("offer_type", ["product", "lead_magnet", "app_install"]);
 export const planStatus = pgEnum("plan_status", ["planned", "scripted", "rendered", "approved", "published", "failed", "skipped"]);
 export const renderStatus = pgEnum("render_status", ["pending", "voicing", "rendering", "done", "failed", "storyboard", "approved"]);
-export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse", "toon"]);
+export const videoFormat = pgEnum("video_format", ["3d-cartoon-story", "flat-vector-science", "infographic-explainer", "pixel-cutaway-timelapse", "toon", "jee"]);
 export const scriptProvider = pgEnum("script_provider", ["auto", "anthropic", "gemini", "openai", "openrouter", "template"]);
 export const connectorProvider = pgEnum("connector_provider", ["anthropic", "gemini", "openai", "openrouter", "elevenlabs", "kie"]);
 
@@ -267,5 +267,83 @@ export const products = pgTable("products", {
   /** public URL of the product photo (reference image for URL-based image models) */
   imageUrl: text("image_url"),
   imageMime: text("image_mime"),
+  ...ts,
+});
+
+// ------------------------------------------------------------------ JEE Mains module
+export const jeePaperStatus = pgEnum("jee_paper_status", ["discovered", "extracting", "extracted", "rating", "rated", "failed"]);
+export const jeeSubject = pgEnum("jee_subject", ["physics", "chemistry", "maths"]);
+
+/** One JEE Main shift paper (e.g. 2025, 2 April, Shift 1). */
+export const jeePapers = pgTable(
+  "jee_papers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    year: integer("year").notNull(),
+    /** "2 April", "21 January", "Set A" */
+    dateLabel: text("date_label").notNull(),
+    shift: integer("shift"),
+    sourceUrl: text("source_url").notNull(),
+    status: jeePaperStatus("status").notNull().default("discovered"),
+    pages: integer("pages"),
+    questionCount: integer("question_count").notNull().default(0),
+    error: text("error"),
+    ...ts,
+  },
+  (t) => [index("jee_papers_status_idx").on(t.status, t.year)],
+);
+
+/** One question, read from the paper, tagged, solved and rated. */
+export const jeeQuestions = pgTable(
+  "jee_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    paperId: uuid("paper_id").notNull().references(() => jeePapers.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    subject: jeeSubject("subject").notNull(),
+    chapter: text("chapter"),
+    concept: text("concept"),
+    /** mcq | numerical */
+    kind: text("kind").notNull().default("mcq"),
+    /** question text with LaTeX between $...$ */
+    text: text("text").notNull(),
+    options: jsonb("options").$type<string[]>(),
+    /** official / published answer: "a".."d" or a number */
+    answer: text("answer"),
+    /** the figure, described in words (for the 3D scene) */
+    figure: text("figure"),
+    page: integer("page"),
+    /** 1 (easy) .. 10 (hardest) */
+    difficulty: real("difficulty"),
+    /** 1..10: how well the question can be SHOWN physically/visually */
+    visualScore: real("visual_score"),
+    /** combined ranking used for the daily pick */
+    reelScore: real("reel_score"),
+    rating: jsonb("rating").$type<Record<string, unknown>>(),
+    /** our independent solution agrees with the published answer */
+    verified: boolean("verified"),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+    ...ts,
+  },
+  (t) => [index("jee_questions_pick_idx").on(t.usedAt, t.reelScore), uniqueIndex("jee_questions_paper_num_uq").on(t.paperId, t.subject, t.number)],
+);
+
+/** Module settings (single row). */
+export const jeeSettings = pgTable("jee_settings", {
+  id: integer("id").primaryKey().default(1),
+  /** daily auto-generation on/off */
+  enabled: boolean("enabled").notNull().default(true),
+  /** local time (Asia/Kolkata) the daily reel is generated, "06:00" */
+  dailyAt: text("daily_at").notNull().default("06:00"),
+  cta: text("cta").notNull().default("Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।"),
+  ctaKeyword: text("cta_keyword").notNull().default("LINK"),
+  handle: text("handle").notNull().default("@crackjeemains"),
+  language: text("language").notNull().default("hinglish"),
+  voiceId: text("voice_id"),
+  minDifficulty: real("min_difficulty").notNull().default(7),
+  ingestEnabled: boolean("ingest_enabled").notNull().default(true),
+  lastDailyRun: date("last_daily_run"),
   ...ts,
 });

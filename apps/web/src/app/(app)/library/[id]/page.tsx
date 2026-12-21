@@ -21,7 +21,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
   const busy = ACTIVE.includes(v.renderStatus);
   const pct = Math.round(v.progress * 100);
   const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}` : null;
-  const shots = ((v.script as { shots?: { vo: string; caption: { top: string; punch: string }; scene: { kind: string; set?: string; organ?: string } }[] } | null)?.shots ?? []).filter((s) => s.vo);
+  const shots = ((v.script as { shots?: { vo: string; caption: { top: string; punch: string }; scene?: { kind: string; set?: string; organ?: string }; overlays?: { kind: string }[] }[] } | null)?.shots ?? []).filter((s) => s.vo);
   const landscape = plat?.aspect === "16:9";
   const stepIdx = Math.max(0, STEPS.findIndex((s) => (v.stage ?? "").startsWith(s.split(" ")[0]!)));
 
@@ -119,7 +119,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
                       </div>
                       <div className="text-xs text-zinc-500">{s.vo}</div>
                     </div>
-                    <span className="ml-auto shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">{s.scene.kind === "body" ? `inside: ${s.scene.organ}` : s.scene.kind === "product-hero" ? "product" : s.scene.kind === "toon" ? s.scene.set : s.scene.set ? `${s.scene.kind}: ${s.scene.set}` : s.scene.kind}</span>
+                    <span className="ml-auto shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">{!s.scene ? (s.overlays ?? []).map((o) => o.kind).join(" + ") || "3D" : s.scene.kind === "body" ? `inside: ${s.scene.organ}` : s.scene.kind === "product-hero" ? "product" : s.scene.kind === "toon" ? s.scene.set : s.scene.set ? `${s.scene.kind}: ${s.scene.set}` : s.scene.kind}</span>
                   </li>
                 ))}
               </ol>

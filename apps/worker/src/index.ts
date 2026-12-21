@@ -33,6 +33,7 @@ import { renderFrames } from "@remotion/renderer";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
+import { runJee, startJee, type JeeCtx } from "./jee";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -84,6 +85,7 @@ async function run(videoId: string) {
   const video = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
   if (!video) throw new Error("video not found");
   if (video.format === "toon") return runToon(videoId);
+  if (video.format === "jee") return runJee(jeeCtx, videoId);
   if (!video.planId) throw new Error("video has no plan");
   const legacyFormat = video.format; // narrowed: not "toon" (closures lose the narrowing)
   const plan = await db.query.contentPlan.findFirst({ where: eq(t.contentPlan.id, video.planId) });
@@ -404,6 +406,52 @@ async function runToon(videoId: string) {
   if (video.planId) await db.update(t.contentPlan).set({ status: "rendered" }).where(eq(t.contentPlan.id, video.planId));
 }
 
+/** Voice + render a JEE 3D reel from public/reels/<reelId>/script.json. */
+async function renderJee(videoId: string, reelId: string, stage: (s: string, p: number) => Promise<unknown>) {
+  await stage("Recording voiceover", 0.3);
+  const keys = await loadKeys();
+  const el = keys.elevenlabs?.key;
+  const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
+    cwd: VIDEO,
+    encoding: "utf8",
+    env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
+  });
+  if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
+  const timeline = JSON.parse(readFileSync(join(VIDEO, "public", "reels", reelId, "timeline.json"), "utf8")) as { totalFrames: number };
+  await set(videoId, { renderStatus: "rendering", stage: "Rendering 3D", progress: 0.38, durationS: timeline.totalFrames / 30 });
+  const serveUrl = await getServeUrl();
+  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 10), cpus().length));
+  const inputProps = { reelId, timeline, assetBase: ASSET_BASE };
+  const composition = await selectComposition({ serveUrl, id: "JeeReel", inputProps, browserExecutable, chromiumOptions });
+  const out = join(RENDERS, `${reelId}.mp4`);
+  let last = 0;
+  const t0 = Date.now();
+  await renderMedia({
+    composition, serveUrl, codec: "h264", crf: 19, x264Preset: "veryfast", outputLocation: out, inputProps, browserExecutable, chromiumOptions, concurrency,
+    timeoutInMilliseconds: 300_000,
+    scale: 2 / 3,
+    ffmpegOverride: ({ type, args }) => {
+      if (type !== "pre-stitcher") return args;
+      const vf = args.indexOf("-vf");
+      const filter = `scale=${composition.width}:${composition.height}:flags=lanczos`;
+      return vf >= 0 ? args.map((a, i) => (i === vf + 1 ? filter : a)) : [...args.slice(0, -1), "-vf", filter, args[args.length - 1]!];
+    },
+    onBrowserLog: () => undefined,
+    onProgress: ({ progress, renderedFrames }) => {
+      if (progress - last > 0.02) {
+        last = progress;
+        void set(videoId, { stage: `Rendering 3D ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, progress: 0.4 + progress * 0.58 });
+      }
+    },
+  });
+  log(`jee rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  const data = readFileSync(out);
+  await db.insert(t.videoFiles).values({ videoId, size: data.length, data }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data } });
+  await set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, localPath: `${reelId}.mp4`, error: null });
+}
+
+const jeeCtx: JeeCtx = { log, loadKeys, VIDEO, set, renderJee };
+
 let busy = false;
 async function tick() {
   if (busy) return;
@@ -429,6 +477,7 @@ async function tick() {
 // reset jobs that were mid-flight when the worker restarted
 await pool.query(`update videos set render_status = 'pending', stage = 'Queued (worker restarted)' where render_status in ('voicing', 'rendering')`);
 setInterval(tick, 5000);
+startJee(jeeCtx);
 void tick();
 const health = createServer((req, res) => {
   const url = req.url ?? "/";
