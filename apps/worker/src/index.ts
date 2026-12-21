@@ -355,8 +355,6 @@ async function runToon(videoId: string) {
     script = approvedScript as ReturnType<typeof planToToonScript>;
     style = script.style;
     script.id = reelId;
-    // another worker replica may have written the storyboard: bring back the product photo it saved
-    if (brief.productUrl && (script as { productImage?: string }).productImage && !existsSync(join(dir, "product.png"))) await productFor(brief.productUrl, keys, brief.hook, dir, () => undefined);
     await stage("Storyboard approved", 0.3);
   } else {
     let product: ProductBrief | null = null;
@@ -389,6 +387,14 @@ async function runToon(videoId: string) {
       return;
     }
     await set(videoId, { script, scriptBy: plan.by, brief: nextBrief as never, caption: plan.title, commentKeyword: script.keyword ?? null });
+  }
+  // every reel file the script points at must exist on THIS replica before the render starts
+  if (JSON.stringify(script).includes(`reels/${reelId}/product.png`) && !existsSync(join(dir, "product.png"))) {
+    if (brief.productUrl) await productFor(brief.productUrl, keys, brief.hook, dir, () => undefined).catch((e) => log("product photo restore", e instanceof Error ? e.message : e));
+    if (!existsSync(join(dir, "product.png"))) {
+      log(`${videoId.slice(0, 8)} product photo missing: using a blank so the render still finishes`);
+      writeFileSync(join(dir, "product.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+    }
   }
   writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));
   await set(videoId, { stage: "Recording voiceover", progress: 0.34 });
