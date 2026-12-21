@@ -58,7 +58,21 @@ const getServeUrl = () =>
     log("bundle ready");
     return u;
   })));
-const set = (id: string, v: Partial<typeof t.videos.$inferInsert>) => db.update(t.videos).set(v).where(eq(t.videos.id, id));
+// updated_at doubles as a heartbeat: with several worker replicas, only jobs silent for 10+ minutes are treated as abandoned
+const set = (id: string, v: Partial<typeof t.videos.$inferInsert>) => db.update(t.videos).set({ ...v, updatedAt: new Date() }).where(eq(t.videos.id, id));
+
+/** Characters left on the ElevenLabs account (null if it cannot be checked). */
+async function voiceCreditsLeft(key: string | undefined): Promise<number | null> {
+  try {
+    const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key ?? "proxy-injected" } });
+    if (!res.ok) return null;
+    const d = (await res.json()) as { character_count?: number; character_limit?: number };
+    return (d.character_limit ?? 0) - (d.character_count ?? 0);
+  } catch {
+    return null;
+  }
+}
+const QUOTA = "QUOTA:";
 
 async function loadKeys(): Promise<Keys> {
   const keys = envKeys();
@@ -84,6 +98,11 @@ async function claim() {
 async function run(videoId: string) {
   const video = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
   if (!video) throw new Error("video not found");
+  if (video.format === "toon" || video.format === "jee") {
+    // fail fast (before paying for a script) when the voice account is empty; these jobs restart by themselves later
+    const left = await voiceCreditsLeft((await loadKeys()).elevenlabs?.key);
+    if (left !== null && left < 900) throw new Error(`${QUOTA} ElevenLabs is out of credits (${Math.max(0, left)} characters left). Top up at elevenlabs.io; this reel will restart automatically.`);
+  }
   if (video.format === "toon") return runToon(videoId);
   if (video.format === "jee") return runJee(jeeCtx, videoId);
   if (!video.planId) throw new Error("video has no plan");
@@ -498,7 +517,13 @@ async function tick() {
         await run(id);
       } catch (e) {
         log(`failed ${id}`, e);
-        await set(id, { renderStatus: "failed", stage: "Failed", error: e instanceof Error ? e.message.slice(0, 1500) : String(e) });
+        const msg = e instanceof Error ? e.message : String(e);
+        const quota = msg.startsWith(QUOTA) || msg.includes("quota_exceeded");
+        await set(id, {
+          renderStatus: "failed",
+          stage: quota ? "Waiting for ElevenLabs credits" : "Failed",
+          error: quota && !msg.startsWith(QUOTA) ? `${QUOTA} ElevenLabs is out of credits. Top up at elevenlabs.io; this reel will restart automatically.` : msg.slice(0, 1500),
+        });
       }
     }
   } catch (e) {
@@ -508,11 +533,48 @@ async function tick() {
   }
 }
 
-// reset jobs that were mid-flight when the worker restarted
-await pool.query(`update videos set render_status = 'pending', stage = 'Queued (worker restarted)' where render_status in ('voicing', 'rendering')`);
+// Jobs abandoned by a worker that died (no heartbeat for 10 minutes) go back in the queue.
+// Safe with several replicas: a job another replica is busy with keeps updating its heartbeat.
+const requeueAbandoned = () =>
+  pool
+    .query(`update videos set render_status = 'pending', stage = 'Queued (worker restarted)' where render_status in ('voicing', 'rendering') and updated_at < now() - interval '10 minutes'`)
+    .then((r) => r.rowCount && log(`requeued ${r.rowCount} abandoned job(s)`), () => undefined);
+await requeueAbandoned();
+setInterval(requeueAbandoned, 120_000);
+
+// Reels that failed only because the voice account was empty restart once credits are back.
+setInterval(async () => {
+  try {
+    const waiting = await pool.query(`select count(*)::int as n from videos where render_status = 'failed' and (error like '${QUOTA}%' or error like '%quota_exceeded%')`);
+    if (!waiting.rows[0]?.n) return;
+    const left = await voiceCreditsLeft((await loadKeys()).elevenlabs?.key);
+    if (left !== null && left >= 900) {
+      const r = await pool.query(`update videos set render_status = 'pending', stage = 'Queued (voice credits are back)', error = null, progress = 0.01 where render_status = 'failed' and (error like '${QUOTA}%' or error like '%quota_exceeded%')`);
+      log(`voice credits back: requeued ${r.rowCount} reel(s)`);
+    }
+  } catch (e) {
+    log("credit check failed", e);
+  }
+}, 10 * 60_000);
+
 setInterval(tick, 5000);
-startJee(jeeCtx);
 void tick();
+
+// Only ONE replica reads/rates papers and schedules daily reels (a Postgres advisory lock picks it);
+// every replica renders. If the leader dies its lock is released and another takes over.
+const leader = await pool.connect();
+let isLeader = false;
+const tryLead = async () => {
+  if (isLeader) return;
+  const r = await leader.query("select pg_try_advisory_lock(424242) as ok");
+  if (r.rows[0]?.ok) {
+    isLeader = true;
+    log("this replica leads the JEE background loops");
+    startJee(jeeCtx);
+  }
+};
+await tryLead();
+setInterval(() => void tryLead().catch(() => undefined), 60_000);
 const health = createServer((req, res) => {
   const url = req.url ?? "/";
   if (url.startsWith("/files/")) {
