@@ -102,7 +102,7 @@ async function extractPaper(ctx: JeeCtx, paper: typeof t.jeePapers.$inferSelect,
     }
     if (!rows.length) throw new Error("no questions found in the PDF");
     for (let i = 0; i < rows.length; i += 50) await db.insert(t.jeeQuestions).values(rows.slice(i, i + 50)).onConflictDoNothing();
-    await db.update(t.jeePapers).set({ status: "extracted", questionCount: rows.length, error: null, updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
+    await db.update(t.jeePapers).set({ status: "extracted", questionCount: rows.length, error: paper.error === "reread" ? "reread" : null, updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
     ctx.log(`jee: ${label}: ${rows.length} questions (${count.physics} P, ${count.chemistry} C, ${count.maths} M)`);
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -131,7 +131,7 @@ async function extractLoop(ctx: JeeCtx) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       ctx.log(`jee: ${paper.slug} failed: ${msg}`);
-      await db.update(t.jeePapers).set({ status: "failed", error: msg.slice(0, 800), updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
+      await db.update(t.jeePapers).set({ status: "failed", error: `${paper.error === "reread" ? "reread: " : ""}${msg}`.slice(0, 800), updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
     }
   } finally {
     extracting = false;
@@ -232,7 +232,18 @@ async function dailyLoop(ctx: JeeCtx) {
   ctx.log(id ? `jee: daily reel queued ${id}` : "jee: no rated question available yet for the daily reel");
 }
 
+/** Papers read before the parser fixes came out thin (a handful of questions): read them again, once. */
+async function requeueThinPapers(ctx: JeeCtx) {
+  const thin = await db.select().from(t.jeePapers).where(sql`(status in ('extracted','rated') and question_count < 25 and coalesce(error,'') <> 'reread') or (status = 'failed' and coalesce(error,'') not like 'reread%')`);
+  for (const p of thin) {
+    await db.delete(t.jeeQuestions).where(eq(t.jeeQuestions.paperId, p.id));
+    await db.update(t.jeePapers).set({ status: "discovered", questionCount: 0, error: "reread", updatedAt: new Date() }).where(eq(t.jeePapers.id, p.id));
+  }
+  if (thin.length) ctx.log(`jee: re-reading ${thin.length} papers`);
+}
+
 export function startJee(ctx: JeeCtx) {
+  void requeueThinPapers(ctx).catch(() => undefined);
   const safe = (f: (c: JeeCtx) => Promise<void>) => () => void f(ctx).catch((e) => ctx.log("jee loop error", e instanceof Error ? e.message : e));
   setInterval(safe(extractLoop), 20_000);
   setInterval(safe(rateLoop), 15_000);

@@ -49,15 +49,22 @@ export async function downloadPdf(url: string): Promise<Buffer> {
 }
 
 // ------------------------------------------------------------------ reading pages
+const str = z.union([z.string(), z.number()]).transform((v) => String(v));
 export const ExtractedQuestion = z.object({
-  subject: z.enum(["physics", "chemistry", "maths"]),
-  kind: z.enum(["mcq", "numerical"]).catch("mcq"),
+  subject: z
+    .string()
+    .transform((v) => v.toLowerCase())
+    .transform((v) => (v.startsWith("math") ? "maths" : v.startsWith("chem") ? "chemistry" : v.startsWith("phy") ? "physics" : v))
+    .pipe(z.enum(["physics", "chemistry", "maths"])),
+  kind: z
+    .string()
+    .transform((v) => (/num|integer|int/i.test(v) ? "numerical" : "mcq"))
+    .catch("mcq"),
   text: z.string(),
-  options: z.array(z.string()).default([]),
-  answer: z.string().default(""),
-  figure: z.string().default(""),
-  page: z.number().default(1),
-  numberOnPaper: z.number().nullable().default(null),
+  options: z.array(str).default([]),
+  answer: str.default("").transform((v) => v.replace(/[()]/g, "").trim().toLowerCase().replace(/^([1-4])$/, (d) => "abcd"[Number(d) - 1]!)),
+  figure: z.string().nullable().default("").transform((v) => v ?? ""),
+  page: z.union([z.number(), z.string()]).transform((v) => Number(v) || 1).default(1),
 });
 export type ExtractedQuestion = z.infer<typeof ExtractedQuestion>;
 
@@ -68,13 +75,7 @@ const EXTRACT_SYSTEM = `You transcribe JEE Main exam papers into clean structure
 - options: the 4 option texts without the (a)/(1) labels; [] for numerical-answer questions.
 - answer: the published answer printed on the paper: "a","b","c","d" for MCQ (convert (1)-(4) to a-d), or the number for numerical questions; "" if not printed.
 - subject from the section heading or the content.
-Return ONLY JSON: {"questions":[...]}.`;
-
-const jsonOf = (t: string) => {
-  const a = t.indexOf("{");
-  const b = t.lastIndexOf("}");
-  return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
-};
+Save them with the save_questions tool.`;
 
 /** Read the questions that START on the first `own` page images (the rest is look-ahead for questions that continue). */
 export async function extractQuestionsFromPages(pages: Buffer[], own: number, ctx: { paper: string; firstPage: number; lastSubject: string | null }, keys: Keys): Promise<ExtractedQuestion[]> {
@@ -91,14 +92,44 @@ export async function extractQuestionsFromPages(pages: Buffer[], own: number, ct
     text: `Paper: ${ctx.paper}. The section in progress before these pages: ${ctx.lastSubject ?? "unknown"}.
 Extract every question that STARTS on page ${ctx.firstPage}${own > 1 ? `-${ctx.firstPage + own - 1}` : ""}. Use the look-ahead page only to finish a question that continues onto it. Skip instructions, headers and solutions-only text. Set "page" to the page number where the question starts.`,
   });
+  // tool output = always valid JSON (LaTeX backslashes broke plain-text JSON)
   const msg = await client.messages.create({
     model: process.env.JEE_READ_MODEL ?? "claude-sonnet-5-5",
     max_tokens: 16000,
     system: EXTRACT_SYSTEM,
+    tools: [
+      {
+        name: "save_questions",
+        description: "Save the questions transcribed from these pages.",
+        input_schema: {
+          type: "object",
+          properties: {
+            questions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  subject: { type: "string", enum: ["physics", "chemistry", "maths"] },
+                  kind: { type: "string", enum: ["mcq", "numerical"] },
+                  text: { type: "string" },
+                  options: { type: "array", items: { type: "string" } },
+                  answer: { type: "string" },
+                  figure: { type: "string" },
+                  page: { type: "integer" },
+                },
+                required: ["subject", "kind", "text", "options", "answer", "figure", "page"],
+              },
+            },
+          },
+          required: ["questions"],
+        },
+      },
+    ],
+    tool_choice: { type: "tool", name: "save_questions" },
     messages: [{ role: "user", content }],
   });
-  const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-  const parsed = jsonOf(text) as { questions?: unknown[] };
+  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { questions?: unknown[] } } | undefined;
+  const parsed = tool?.input ?? { questions: [] };
   return (parsed.questions ?? []).flatMap((q) => {
     const r = ExtractedQuestion.safeParse(q);
     return r.success && r.data.text.trim().length > 10 ? [r.data] : [];
@@ -106,17 +137,18 @@ Extract every question that STARTS on page ${ctx.firstPage}${own > 1 ? `-${ctx.f
 }
 
 // ------------------------------------------------------------------ rating
+const num = z.union([z.number(), z.string()]).transform((v) => Math.max(1, Math.min(10, Number(v) || 1)));
 export const QuestionRating = z.object({
   id: z.string(),
-  chapter: z.string(),
-  concept: z.string(),
+  chapter: z.string().default(""),
+  concept: z.string().default(""),
   /** our own answer, solved independently */
-  ourAnswer: z.string(),
-  difficulty: z.number().min(1).max(10),
-  visualScore: z.number().min(1).max(10),
+  ourAnswer: z.union([z.string(), z.number()]).transform((v) => String(v).replace(/[()]/g, "").trim().toLowerCase()),
+  difficulty: num,
+  visualScore: num,
   why: z.string().describe("one line: what makes it hard / the trap"),
   visualIdea: z.string().describe("how the reel would SHOW it in 3D (objects, motion, what the viewer sees), or '' if not visual"),
-  topperSeconds: z.number().describe("how fast a top ranker solves it, seconds"),
+  topperSeconds: z.union([z.number(), z.string()]).transform((v) => Number(v) || 10).describe("how fast a top ranker solves it, seconds"),
 });
 export type QuestionRating = z.infer<typeof QuestionRating>;
 
@@ -127,7 +159,7 @@ For each question:
 3. visualScore 1-10: how well the question can be SHOWN as a physical 3D animation that makes the answer obvious (pulleys, a monkey on a rope, projectiles, rotation, collisions, optics rays, fields, circuits, 3D geometry, molecules, orbitals, crystal lattices = high; pure algebra, number theory, rote chemistry facts = low).
 4. chapter (NCERT/JEE chapter name) and concept (the key idea in a few words).
 5. why: the trap or the insight. visualIdea: the 3D demonstration. topperSeconds: realistic time for a topper.
-Return ONLY JSON: {"ratings":[...]} with one entry per question id.`;
+Save one rating per question id with the save_ratings tool. Think through each solution before saving.`;
 
 export async function rateQuestions(qs: { id: string; subject: string; text: string; options: string[] | null; figure: string | null }[], keys: Keys): Promise<QuestionRating[]> {
   const key = keys.anthropic?.key;
@@ -137,10 +169,47 @@ export async function rateQuestions(qs: { id: string; subject: string; text: str
     .map((q) => `### id=${q.id} [${q.subject}]\n${q.text}${q.figure ? `\nFIGURE: ${q.figure}` : ""}${q.options?.length ? `\nOPTIONS: ${q.options.map((o, i) => `(${"abcd"[i]}) ${o}`).join("  ")}` : "\n(numerical answer)"}`)
     .join("\n\n");
   const msg = await client.messages
-    .stream({ model: process.env.JEE_RATE_MODEL ?? "claude-sonnet-5-5", max_tokens: 24000, system: RATE_SYSTEM, messages: [{ role: "user", content: list }] })
+    .stream({
+      model: process.env.JEE_RATE_MODEL ?? "claude-sonnet-5-5",
+      max_tokens: 24000,
+      system: RATE_SYSTEM,
+      tools: [
+        {
+          name: "save_ratings",
+          description: "Save one rating per question id.",
+          input_schema: {
+            type: "object",
+            properties: {
+              ratings: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    chapter: { type: "string" },
+                    concept: { type: "string" },
+                    ourAnswer: { type: "string" },
+                    difficulty: { type: "number" },
+                    visualScore: { type: "number" },
+                    why: { type: "string" },
+                    visualIdea: { type: "string" },
+                    topperSeconds: { type: "number" },
+                  },
+                  required: ["id", "chapter", "concept", "ourAnswer", "difficulty", "visualScore", "why", "visualIdea", "topperSeconds"],
+                },
+              },
+            },
+            required: ["ratings"],
+          },
+        },
+      ],
+      // auto: the model may work each question out in text first, then save (forced tool calls skip the reasoning)
+      tool_choice: { type: "auto" },
+      messages: [{ role: "user", content: `${list}\n\nWork out each answer briefly first, then call save_ratings once with all ${qs.length} ratings.` }],
+    })
     .finalMessage();
-  const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-  const parsed = jsonOf(text) as { ratings?: unknown[] };
+  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { ratings?: unknown[] } } | undefined;
+  const parsed = tool?.input ?? { ratings: [] };
   return (parsed.ratings ?? []).flatMap((r) => {
     const p = QuestionRating.safeParse(r);
     return p.success ? [p.data] : [];
