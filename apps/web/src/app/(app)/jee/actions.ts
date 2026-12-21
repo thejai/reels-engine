@@ -111,6 +111,8 @@ export async function createSeries(fd: FormData) {
   const idea = {
     title: String(fd.get("title") ?? "").trim(),
     hook: String(fd.get("hook") ?? "").trim(),
+    hooks: String(fd.get("hooks") ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
+    dayCounter: fd.get("dayCounter") === "on",
     angle: String(fd.get("angle") ?? "").trim(),
     captionStyle: String(fd.get("captionStyle") ?? "").trim(),
     hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean),
@@ -139,7 +141,15 @@ export async function createSeries(fd: FormData) {
 export async function updateSeries(id: string, fd: FormData) {
   const [cur] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, id));
   if (!cur) return;
-  const idea = { ...(cur.idea as Record<string, unknown>), title: String(fd.get("title") ?? ""), hook: String(fd.get("hook") ?? ""), angle: String(fd.get("angle") ?? ""), hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean) };
+  const idea = {
+    ...(cur.idea as Record<string, unknown>),
+    title: String(fd.get("title") ?? ""),
+    hook: String(fd.get("hook") ?? ""),
+    hooks: String(fd.get("hooks") ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
+    dayCounter: fd.get("dayCounter") === "on",
+    angle: String(fd.get("angle") ?? ""),
+    hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean),
+  };
   await db
     .update(t.jeeSeries)
     .set({

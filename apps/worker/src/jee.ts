@@ -352,11 +352,22 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
     const keys = await ctx.loadKeys();
     const rating = (q.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
     const sr = brief.seriesId ? (await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)))[0] : undefined;
-    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; angle?: string; dayThemes?: string[] };
+    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; angle?: string; dayThemes?: string[]; dayCounter?: boolean };
     const fill = (x: string) => x.replace(/\{day\}/g, String(brief.day ?? 1)).replace(/\{total\}/g, String(sr?.totalDays ?? ""));
     const cta = sr?.cta || s.cta;
     const plan = await directJeeReel({
-      series: sr && brief.day ? { title: idea.title ?? sr.name, day: brief.day, total: sr.totalDays, hook: idea.hook ? fill(idea.hook) : undefined, angle: idea.angle } : null,
+      series:
+        sr && brief.day
+          ? {
+              title: idea.title ?? sr.name,
+              day: brief.day,
+              total: sr.totalDays,
+              // rotate through the series' hook lines so every day opens differently
+              hook: ((h) => (h ? fill(h) : undefined))(idea.hooks?.length ? idea.hooks[(brief.day - 1) % idea.hooks.length] : idea.hook),
+              angle: idea.angle,
+              dayCounter: idea.dayCounter !== false,
+            }
+          : null,
       question: { source, year: p.year, subject: q.subject, text: q.text, options: q.options ?? [], answer: q.answer ?? "", figure: q.figure, kind: q.kind },
       rating: { ...rating, concept: q.concept ?? rating.concept },
       cta,

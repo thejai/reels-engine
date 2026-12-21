@@ -13,7 +13,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const [sr] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, id));
   if (!sr) notFound();
-  const idea = (sr.idea ?? {}) as { title?: string; hook?: string; angle?: string; hashtags?: string[]; dayThemes?: string[] };
+  const idea = (sr.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; dayCounter?: boolean; angle?: string; hashtags?: string[]; dayThemes?: string[] };
   const eps = await db
     .select({ e: t.jeeEpisodes, v: t.videos, q: t.jeeQuestions })
     .from(t.jeeEpisodes)
@@ -142,9 +142,16 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
               <input name="title" defaultValue={idea.title ?? ""} className="input" />
             </div>
             <div>
-              <label className="label">Daily hook</label>
+              <label className="label">Main hook</label>
               <input name="hook" defaultValue={idea.hook ?? ""} className="input" />
             </div>
+            <div>
+              <label className="label">Hook lines (rotated day to day)</label>
+              <textarea name="hooks" rows={4} defaultValue={(idea.hooks ?? []).join("\n")} className="input resize-none" />
+            </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="dayCounter" defaultChecked={idea.dayCounter !== false} className="accent-violet-500" /> Open each reel with &quot;Day N of {sr.totalDays}&quot;
+            </label>
             <div>
               <label className="label">Angle</label>
               <textarea name="angle" rows={2} defaultValue={idea.angle ?? ""} className="input resize-none" />

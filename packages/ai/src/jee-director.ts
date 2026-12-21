@@ -91,7 +91,7 @@ const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram
 ${ENGINE}
 
 REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 5 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
-1. HOOK (stat overlay): the series hook if given (e.g. "Day 7 of 30: ..."), else "ये सवाल JEE Main <year> में आया था, toppers इसे <N> seconds में करते हैं।" The scene is already visible and moving.
+1. HOOK (stat overlay): the series hook if given (with or without a day counter, as instructed), else "ये सवाल JEE Main <year> में आया था, toppers इसे <N> seconds में करते हैं।" The scene is already visible and moving.
 2. SETUP + CHALLENGE (one shot): the situation in one line, then the exact question; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!"
 3. TRAP: the mistake most students make (trap overlay), shown visually.
 4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
@@ -126,7 +126,7 @@ export type JeeDirectInput = {
   rating?: { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number } | null;
   cta: string;
   /** a series this reel belongs to: "Day n of N" framing */
-  series?: { title: string; day: number; total: number; hook?: string; angle?: string } | null;
+  series?: { title: string; day: number; total: number; hook?: string; angle?: string; dayCounter?: boolean } | null;
   keys: Keys;
 };
 
@@ -143,7 +143,11 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     input.rating ? `TEACHER NOTES: concept: ${input.rating.concept ?? ""}; trap: ${input.rating.why ?? ""}; 3D idea: ${input.rating.visualIdea ?? ""}; topper time: ${input.rating.topperSeconds ?? 10} s` : "",
     `CTA to say at the end (Hinglish): ${input.cta}`,
     `Year for the hook: ${q.year}.`,
-    input.series ? `SERIES: "${input.series.title}", this is Day ${input.series.day} of ${input.series.total}. Hook pattern: ${input.series.hook || `Day ${input.series.day} of ${input.series.total}`}. Series angle: ${input.series.angle ?? ""}. Open the reel with the day ("Day ${input.series.day} of ${input.series.total}") in the VO and in the stat overlay.` : "",
+    input.series
+      ? input.series.dayCounter === false
+        ? `SERIES: "${input.series.title}". Series angle: ${input.series.angle ?? ""}. Open with THIS hook idea (adapt it to the question, Hinglish, spoken rules apply): "${input.series.hook ?? ""}". Do NOT say "Day N" anywhere.`
+        : `SERIES: "${input.series.title}", this is Day ${input.series.day} of ${input.series.total}. Hook: ${input.series.hook || `Day ${input.series.day} of ${input.series.total}`}. Series angle: ${input.series.angle ?? ""}. Open the reel with the day ("Day ${input.series.day} of ${input.series.total}") in the VO and in the stat overlay.`
+      : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -191,7 +195,9 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
 export const SeriesIdeaSchema = z.object({
   name: z.string().describe("short series name for the dashboard"),
   title: z.string().describe("on-screen series title, e.g. Crack JEE Mains in 30 Days"),
-  hook: z.string().describe("spoken hook pattern with {day} and {total}, Hinglish, e.g. 'Day {day} of {total}: JEE ka sabse tricky Physics sawaal'"),
+  hook: z.string().describe("main hook line, Hinglish"),
+  hooks: z.array(z.string()).describe("6-8 different hook lines to rotate day to day"),
+  dayCounter: z.boolean().describe("open each reel with 'Day N of M'?"),
   angle: z.string().describe("what makes the series addictive, 1-2 lines"),
   subject: z.enum(["all", "physics", "chemistry", "maths"]),
   totalDays: z.number(),
@@ -207,10 +213,12 @@ export async function ideateSeries(brief: string, keys: Keys): Promise<SeriesIde
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings first.");
   const client = new Anthropic({ apiKey: key });
+  // a short creative task: fast model, low effort (Opus at default effort took minutes here)
   const msg = await client.messages.create({
-    model: keys.anthropic?.model || "claude-opus-5-5",
-    max_tokens: 4000,
-    system: `You design daily Instagram reel SERIES for the account "Crack JEE Mains" (JEE Main aspirants, Hinglish). Each day's reel is one hard JEE Main past-paper question solved visually in 3D in under 50 seconds, ending with "Comment LINK / mock paper link in bio". A series gives followers a reason to come back daily (Day N of M, challenges, streaks). Return ONLY JSON: {"name","title","hook","angle","subject":"all"|"physics"|"chemistry"|"maths","totalDays","minDifficulty" (7-10),"captionStyle","hashtags":[...],"dayThemes":[...]}.`,
+    model: "claude-sonnet-5-5",
+    max_tokens: 2500,
+    output_config: { effort: "low" },
+    system: `You design daily Instagram reel SERIES for the account "Crack JEE Mains" (JEE Main aspirants, Hinglish). Each day's reel is one hard JEE Main past-paper question solved visually in 3D in under 50 seconds, ending with "Comment LINK / mock paper link in bio". A series gives followers a reason to come back daily (Day N of M, challenges, streaks). Follow the creator's brief exactly: if they want hooks like "This was the hardest question of JEE Main this year" and NOT a day counter, set dayCounter false and write such hooks. Return ONLY JSON: {"name","title","hook","hooks":[6-8 varied hook lines in Hinglish],"dayCounter":true|false,"angle","subject":"all"|"physics"|"chemistry"|"maths","totalDays","minDifficulty" (7-10),"captionStyle","hashtags":[...],"dayThemes":[...]}.`,
     messages: [{ role: "user", content: `Series brief from the creator: ${brief}` }],
   });
   const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -222,5 +230,7 @@ export async function ideateSeries(brief: string, keys: Keys): Promise<SeriesIde
     subject: ["all", "physics", "chemistry", "maths"].includes(String(raw.subject)) ? raw.subject : "all",
     hashtags: Array.isArray(raw.hashtags) ? raw.hashtags : [],
     dayThemes: Array.isArray(raw.dayThemes) ? raw.dayThemes : [],
+    hooks: Array.isArray(raw.hooks) ? raw.hooks : [String(raw.hook ?? "")],
+    dayCounter: raw.dayCounter !== false,
   });
 }

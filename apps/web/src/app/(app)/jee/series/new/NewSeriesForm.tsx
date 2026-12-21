@@ -61,9 +61,16 @@ export function NewSeriesForm() {
             <input name="title" defaultValue={v("title")} className="input" />
           </div>
           <div className="col-span-2">
-            <label className="label">Daily hook ({"{day}"} and {"{total}"} are filled in)</label>
+            <label className="label">Main hook</label>
             <input name="hook" defaultValue={v("hook")} className="input" />
           </div>
+          <div className="col-span-2">
+            <label className="label">Hook lines (one per line, rotated day to day)</label>
+            <textarea name="hooks" rows={5} defaultValue={((idea.hooks as string[]) ?? []).join("\n")} className="input resize-none" />
+          </div>
+          <label className="col-span-2 flex items-center gap-2">
+            <input type="checkbox" name="dayCounter" defaultChecked={idea.dayCounter !== false} className="accent-violet-500" /> Open each reel with &quot;Day N of {String(idea.totalDays ?? 30)}&quot;
+          </label>
           <div className="col-span-2">
             <label className="label">Angle</label>
             <textarea name="angle" rows={2} defaultValue={v("angle")} className="input resize-none" />
