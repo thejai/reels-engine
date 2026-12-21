@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../LiveRefresh";
 import { reopenStoryboard, type StoryShot } from "./actions";
+import { cancelVideo } from "../../jee/actions";
 import { Storyboard } from "./Storyboard";
 
 const ACTIVE = ["pending", "approved", "voicing", "rendering"];
@@ -82,6 +83,11 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
           </div>
+          {busy && (
+            <form action={cancelVideo.bind(null, v.id)}>
+              <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm text-red-200">✕ Cancel this video</button>
+            </form>
+          )}
           {src && shots.length > 0 && (
             <form action={reopenStoryboard.bind(null, v.id)}>
               <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm">✎ Edit storyboard & re-render</button>

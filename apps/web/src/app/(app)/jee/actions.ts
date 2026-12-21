@@ -1,6 +1,6 @@
 "use server";
 import { db, schema as t } from "@reels/db";
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -33,10 +33,11 @@ export async function saveJeeSettings(fd: FormData) {
 export async function generateJeeReel(questionId?: string) {
   const s = await settings();
   let q = questionId ? (await db.select().from(t.jeeQuestions).where(eq(t.jeeQuestions.id, questionId)))[0] : undefined;
+  const friendly = sql`length(${t.jeeQuestions.text}) < 650 and length(coalesce(${t.jeeQuestions.options}::text, '')) < 260`;
   if (!q) {
     q =
-      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, s.minDifficulty), gte(t.jeeQuestions.visualScore, 6), eq(t.jeeQuestions.verified, true))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0] ??
-      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0];
+      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, s.minDifficulty), gte(t.jeeQuestions.visualScore, 6), eq(t.jeeQuestions.verified, true), friendly)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0] ??
+      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5), gte(t.jeeQuestions.visualScore, 6), friendly)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0];
   }
   if (!q) throw new Error("No rated questions yet. The question bank is still being built.");
   const [video] = await db
@@ -50,4 +51,11 @@ export async function generateJeeReel(questionId?: string) {
 export async function retryFailedPapers() {
   await db.update(t.jeePapers).set({ status: "discovered", error: null, updatedAt: new Date() }).where(eq(t.jeePapers.status, "failed"));
   revalidatePath("/jee");
+}
+
+/** Stop a queued or running reel (the worker drops it on its next restart; it is never retried). */
+export async function cancelVideo(id: string) {
+  await db.update(t.videos).set({ renderStatus: "failed", stage: "Cancelled", error: "Cancelled by you", updatedAt: new Date() }).where(eq(t.videos.id, id));
+  revalidatePath("/jee");
+  revalidatePath(`/library/${id}`);
 }

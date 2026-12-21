@@ -199,12 +199,15 @@ async function rateLoop(ctx: JeeCtx) {
 }
 
 // ------------------------------------------------------------------ daily pick
+/** reel-friendly: the question and its options fit on a phone card (no paragraph-long options) */
+export const REEL_FRIENDLY = sql`length(${t.jeeQuestions.text}) < 650 and length(coalesce(${t.jeeQuestions.options}::text, '')) < 260`;
+
 export async function pickQuestion(minDifficulty: number) {
-  const base = and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, minDifficulty), gte(t.jeeQuestions.visualScore, 6));
+  const base = and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, minDifficulty), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY);
   const [best] =
     (await db.select().from(t.jeeQuestions).where(and(base, eq(t.jeeQuestions.verified, true))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1)).length > 0
       ? await db.select().from(t.jeeQuestions).where(and(base, eq(t.jeeQuestions.verified, true))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1)
-      : await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1);
+      : await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1);
   return best ?? null;
 }
 
@@ -274,7 +277,8 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
   const { q, p } = row;
   const s = await jeeSettings();
   const source = `JEE Main ${p.year} · ${p.dateLabel}${p.shift ? ` · Shift ${p.shift}` : ""}`;
-  let script = (video.script as { shots?: unknown[] } | null)?.shots?.length && brief.approved ? (video.script as Record<string, unknown>) : null;
+  // a script already directed for this video (restart, re-render) is reused, not paid for again
+  let script = (video.script as { shots?: unknown[] } | null)?.shots?.length ? (video.script as Record<string, unknown>) : null;
   if (!script) {
     await stage("Directing the 3D scene", 0.1);
     const keys = await ctx.loadKeys();

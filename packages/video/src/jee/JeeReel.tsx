@@ -1,4 +1,3 @@
-import { Environment, Lightformer } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import katex from "katex";
@@ -6,6 +5,7 @@ import "katex/dist/katex.min.css";
 import { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { loadFonts } from "../lib/fonts";
 import { buildTimeline, valueAt, type Timeline } from "./anim";
 import type { JeeScript, Overlay, Vec3 } from "./types";
@@ -43,6 +43,27 @@ export function mathHtml(s: string, display = false): string {
 const Math_: React.FC<{ s: string; display?: boolean; style?: React.CSSProperties }> = ({ s, display, style }) => <span style={style} dangerouslySetInnerHTML={{ __html: mathHtml(s, display) }} />;
 
 // ------------------------------------------------------------------ 3D
+/**
+ * Studio reflections, generated ONCE per render tab. drei's <Environment> was re-rendering its
+ * cube map on every frame here, which made each frame ~4x slower on CPU-only servers.
+ */
+const envCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+const EnvOnce: React.FC = () => {
+  const { gl, scene } = useThree();
+  let tex = envCache.get(gl);
+  if (!tex) {
+    const pm = new THREE.PMREMGenerator(gl);
+    tex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    envCache.set(gl, tex);
+  }
+  if (scene.environment !== tex) {
+    scene.environment = tex;
+    scene.environmentIntensity = 0.85;
+  }
+  return null;
+};
+
 const CameraRig: React.FC<{ tl: Timeline; frame: number }> = ({ tl, frame }) => {
   const { camera } = useThree();
   const pos = valueAt(tl, "camera", "position", frame, [0, 1.6, 6]) as Vec3;
@@ -82,11 +103,7 @@ const Scene3D: React.FC<{ script: JeeScript; tl: Timeline }> = ({ script, tl }) 
       <directionalLight position={[3, 6, 4]} intensity={2.2} color={theme.key} castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-bias={-0.0005} />
       <directionalLight position={[-4, 3, 2]} intensity={0.6} color={theme.fill} />
       <directionalLight position={[0, 4, -5]} intensity={0.9} color={theme.rim} />
-      <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2.4} color="#ffffff" position={[0, 5, 2]} scale={[8, 4, 1]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer form="rect" intensity={1.2} color={theme.fill} position={[-5, 2, 2]} scale={[3, 4, 1]} rotation={[0, Math.PI / 2, 0]} />
-        <Lightformer form="rect" intensity={1.2} color={theme.rim} position={[5, 2, -2]} scale={[3, 4, 1]} rotation={[0, -Math.PI / 2, 0]} />
-      </Environment>
+      <EnvOnce />
       <Studio theme={script.theme ?? "studio-dark"} />
       {script.world.map((o) => (
         <WorldObject key={o.id} o={o} tl={tl} frame={frame} posOf={posOf} />
@@ -111,7 +128,7 @@ const QuestionCard: React.FC<{ script: JeeScript; compact?: boolean; showAnswer?
         <span style={{ background: "#ffcc33", color: "#111", fontFamily: FONT, fontWeight: 800, fontSize: 28, padding: "6px 16px", borderRadius: 10 }}>{q.source}</span>
         <span style={{ color: "#9fb4ff", fontFamily: FONT, fontWeight: 700, fontSize: 26, textTransform: "uppercase", letterSpacing: 2 }}>{q.subject}</span>
       </div>
-      <div style={{ background: "rgba(16,18,24,0.82)", border: "2px solid rgba(255,255,255,0.12)", borderRadius: 28, padding: compact ? "22px 28px" : "30px 34px", backdropFilter: "blur(6px)", boxShadow: "0 20px 60px rgba(0,0,0,0.45)" }}>
+      <div style={{ background: "rgba(16,18,24,0.82)", border: "2px solid rgba(255,255,255,0.12)", borderRadius: 28, padding: compact ? "22px 28px" : "30px 34px", boxShadow: "0 20px 60px rgba(0,0,0,0.45)" }}>
         <div style={{ color: "#fff", fontFamily: FONT, fontSize: compact ? 34 : 40, lineHeight: 1.35, fontWeight: 500 }}>
           <Math_ s={q.text} />
         </div>

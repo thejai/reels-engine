@@ -420,7 +420,8 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
   const timeline = JSON.parse(readFileSync(join(VIDEO, "public", "reels", reelId, "timeline.json"), "utf8")) as { totalFrames: number };
   await set(videoId, { renderStatus: "rendering", stage: "Rendering 3D", progress: 0.38, durationS: timeline.totalFrames / 30 });
   const serveUrl = await getServeUrl();
-  const concurrency = Math.max(1, Math.min(Number(process.env.RENDER_CONCURRENCY ?? 10), cpus().length));
+  // WebGL on a CPU (SwiftShader) uses several threads per tab: fewer tabs render 3D faster than many
+  const concurrency = Math.max(1, Math.min(Number(process.env.JEE_RENDER_CONCURRENCY ?? 6), cpus().length));
   const inputProps = { reelId, timeline, assetBase: ASSET_BASE };
   const composition = await selectComposition({ serveUrl, id: "JeeReel", inputProps, browserExecutable, chromiumOptions });
   const out = join(RENDERS, `${reelId}.mp4`);
@@ -438,8 +439,9 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
     },
     onBrowserLog: () => undefined,
     onProgress: ({ progress, renderedFrames }) => {
-      if (progress - last > 0.02) {
+      if (progress - last > 0.01) {
         last = progress;
+        if (Math.round(progress * 100) % 10 === 0) log(`${videoId.slice(0, 8)} 3D ${Math.round(progress * 100)}% frame ${renderedFrames}/${composition.durationInFrames} after ${((Date.now() - t0) / 1000).toFixed(0)}s`);
         void set(videoId, { stage: `Rendering 3D ${Math.round(progress * 100)}% (frame ${renderedFrames}/${composition.durationInFrames})`, progress: 0.4 + progress * 0.58 });
       }
     },
