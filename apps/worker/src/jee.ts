@@ -296,7 +296,7 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
       title: plan.title,
       voiceId: s.voiceId || BUNTY,
       language: s.language,
-      voiceSettings: { stability: 0.45, style: 0.3, speed: 1.05 },
+      voiceSettings: { stability: 0.45, style: 0.3, speed: 1.12 },
       theme: plan.theme,
       question: { source, subject: q.subject, text: q.text, options: q.options ?? [], answer: (q.answer ?? "").toLowerCase(), kind: q.kind },
       cta: { text: s.cta, keyword: s.ctaKeyword, handle: s.handle },

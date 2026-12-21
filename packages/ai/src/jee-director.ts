@@ -72,7 +72,7 @@ OVERLAYS (per shot): {kind:"stat", text} hook banner | {kind:"question"} the que
 const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram, in the style of the best 3D maths/physics reels: one beautiful physical scene where the answer becomes OBVIOUS by watching it happen. Not pen and paper: SHOW the forces, the motion, the rays, the molecules, the geometry, and only label them with short formulas.
 ${ENGINE}
 
-REEL FLOW (in this order, 9-13 shots, 55-75 s including the timer):
+REEL FLOW (in this order, 8-10 shots, 45-60 s INCLUDING the 8 s timer; the whole voice-over is at most 140 words, so every line is short and punchy):
 1. HOOK (stat overlay): "ये सवाल JEE Main <year> में आया था, और toppers इसे <N> seconds में solve करते हैं।" The scene is already visible and moving.
 2. SETUP: describe the situation while the camera shows it; question overlay on.
 3. CHALLENGE: ask the exact question; overlays question + timer {seconds: 8}; this shot has "hold": 8 (eight silent seconds with ticking). VO ends with "Pause करो, आठ seconds।"
@@ -81,7 +81,7 @@ REEL FLOW (in this order, 9-13 shots, 55-75 s including the timer):
 10. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
 11. CTA: cta overlay, VO: the creator's CTA (given).
 LANGUAGE: Hinglish like Indian JEE reels: VO in Devanagari Hindi with technical words in English Latin script (force, tension, acceleration, option C, ...), numbers spoken naturally. Captions: Latin-script Hinglish, top = 1-4 words, punch = the key 1-2 words.
-RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; 1-3 sentences of VO per shot.
+RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; ONE short sentence of VO per shot (max ~16 words); never explain the same step twice.
 Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...]}.`;
 
 const jsonOf = (t: string) => {
