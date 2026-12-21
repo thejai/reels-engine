@@ -1,5 +1,7 @@
 "use server";
+import { ideateSeries, envKeys, type Keys, type SeriesIdea } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
+import { decryptToken } from "@reels/db/crypto";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -11,6 +13,23 @@ async function settings() {
   return (await db.select().from(t.jeeSettings).where(eq(t.jeeSettings.id, 1)))[0]!;
 }
 
+async function keys(): Promise<Keys> {
+  const k = envKeys();
+  for (const c of await db.select().from(t.connectors).where(eq(t.connectors.enabled, true))) {
+    try {
+      k[c.provider] = { key: decryptToken(c.keyEnc), model: c.model };
+    } catch {
+      /* skip */
+    }
+  }
+  return k;
+}
+
+const todayIst = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+const refresh = () => {
+  revalidatePath("/jee", "layout");
+};
+
 export async function saveJeeSettings(fd: FormData) {
   await settings();
   await db
@@ -18,26 +37,30 @@ export async function saveJeeSettings(fd: FormData) {
     .set({
       enabled: fd.get("enabled") === "on",
       ingestEnabled: fd.get("ingestEnabled") === "on",
-      dailyAt: String(fd.get("dailyAt") ?? "06:00").slice(0, 5),
       cta: String(fd.get("cta") ?? "").trim(),
       ctaKeyword: String(fd.get("ctaKeyword") ?? "LINK").trim().toUpperCase() || "LINK",
       handle: ((h) => (h ? (h.startsWith("@") ? h : `@${h}`) : "@crackjeemains.in"))(String(fd.get("handle") ?? "").trim().replace(/\s+/g, "")),
-      minDifficulty: Math.max(1, Math.min(10, Number(fd.get("minDifficulty") ?? 7))),
+      minDifficulty: Math.max(1, Math.min(10, Number(fd.get("minDifficulty") ?? 8))),
       updatedAt: new Date(),
     })
     .where(eq(t.jeeSettings.id, 1));
-  revalidatePath("/jee");
+  refresh();
 }
 
-/** Make a reel now: for a chosen question, or the best unused one. */
+/** One-off reel for a chosen question (or the hardest unused one). */
 export async function generateJeeReel(questionId?: string) {
   const s = await settings();
-  let q = questionId ? (await db.select().from(t.jeeQuestions).where(eq(t.jeeQuestions.id, questionId)))[0] : undefined;
   const friendly = sql`length(${t.jeeQuestions.text}) < 650 and length(coalesce(${t.jeeQuestions.options}::text, '')) < 260`;
+  let q = questionId ? (await db.select().from(t.jeeQuestions).where(eq(t.jeeQuestions.id, questionId)))[0] : undefined;
   if (!q) {
-    q =
-      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, s.minDifficulty), gte(t.jeeQuestions.visualScore, 6), eq(t.jeeQuestions.verified, true), friendly)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0] ??
-      (await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5), gte(t.jeeQuestions.visualScore, 6), friendly)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1))[0];
+    q = (
+      await db
+        .select()
+        .from(t.jeeQuestions)
+        .where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, Math.min(s.minDifficulty, 7)), gte(t.jeeQuestions.visualScore, 6), friendly))
+        .orderBy(desc(t.jeeQuestions.difficulty), desc(t.jeeQuestions.visualScore))
+        .limit(1)
+    )[0];
   }
   if (!q) throw new Error("No rated questions yet. The question bank is still being built.");
   const [video] = await db
@@ -50,12 +73,104 @@ export async function generateJeeReel(questionId?: string) {
 
 export async function retryFailedPapers() {
   await db.update(t.jeePapers).set({ status: "discovered", error: null, updatedAt: new Date() }).where(eq(t.jeePapers.status, "failed"));
-  revalidatePath("/jee");
+  refresh();
 }
 
-/** Stop a queued or running reel (the worker drops it on its next restart; it is never retried). */
+/** Stop a queued or running reel. */
 export async function cancelVideo(id: string) {
   await db.update(t.videos).set({ renderStatus: "failed", stage: "Cancelled", error: "Cancelled by you", updatedAt: new Date() }).where(eq(t.videos.id, id));
-  revalidatePath("/jee");
+  refresh();
   revalidatePath(`/library/${id}`);
+}
+
+/** Run a failed JEE reel again (same question; a fresh script). */
+export async function retryVideo(id: string) {
+  await db.update(t.videos).set({ renderStatus: "pending", stage: "Queued (retry)", progress: 0.01, error: null, script: { provider: "anthropic" }, updatedAt: new Date() }).where(eq(t.videos.id, id));
+  refresh();
+  revalidatePath(`/library/${id}`);
+}
+
+/** Posted on Instagram (manual): tick mark on the day and in the gallery. */
+export async function setPosted(videoId: string, posted: boolean) {
+  const v = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
+  if (!v) return;
+  const postedAt = posted ? new Date().toISOString() : null;
+  await db.update(t.videos).set({ brief: { ...((v.brief as Record<string, unknown>) ?? {}), postedAt }, updatedAt: new Date() }).where(eq(t.videos.id, videoId));
+  await db.update(t.jeeEpisodes).set({ postedAt: posted ? new Date() : null, updatedAt: new Date() }).where(eq(t.jeeEpisodes.videoId, videoId));
+  refresh();
+}
+
+// ------------------------------------------------------------------ series
+export async function ideateSeriesAction(brief: string): Promise<SeriesIdea> {
+  if (brief.trim().length < 6) throw new Error("Write a short brief first.");
+  return ideateSeries(brief.trim(), await keys());
+}
+
+export async function createSeries(fd: FormData) {
+  const n = (k: string, d: number) => (Number.isFinite(Number(fd.get(k))) && String(fd.get(k) ?? "") !== "" ? Number(fd.get(k)) : d);
+  const idea = {
+    title: String(fd.get("title") ?? "").trim(),
+    hook: String(fd.get("hook") ?? "").trim(),
+    angle: String(fd.get("angle") ?? "").trim(),
+    captionStyle: String(fd.get("captionStyle") ?? "").trim(),
+    hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean),
+    dayThemes: String(fd.get("dayThemes") ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
+  };
+  const [sr] = await db
+    .insert(t.jeeSeries)
+    .values({
+      name: String(fd.get("name") ?? "").trim() || idea.title || "New series",
+      brief: String(fd.get("brief") ?? "").trim(),
+      idea,
+      subject: String(fd.get("subject") ?? "all"),
+      minDifficulty: Math.max(5, Math.min(10, n("minDifficulty", 8))),
+      totalDays: Math.max(1, Math.min(365, n("totalDays", 30))),
+      startDate: String(fd.get("startDate") ?? "") || todayIst(),
+      dailyAt: String(fd.get("dailyAt") ?? "06:00").slice(0, 5),
+      cta: String(fd.get("cta") ?? "").trim() || null,
+      color: String(fd.get("color") ?? "#8b5cf6"),
+      active: true,
+    })
+    .returning();
+  refresh();
+  redirect(`/jee/series/${sr!.id}`);
+}
+
+export async function updateSeries(id: string, fd: FormData) {
+  const [cur] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, id));
+  if (!cur) return;
+  const idea = { ...(cur.idea as Record<string, unknown>), title: String(fd.get("title") ?? ""), hook: String(fd.get("hook") ?? ""), angle: String(fd.get("angle") ?? ""), hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean) };
+  await db
+    .update(t.jeeSeries)
+    .set({
+      name: String(fd.get("name") ?? cur.name),
+      idea,
+      subject: String(fd.get("subject") ?? cur.subject),
+      minDifficulty: Math.max(5, Math.min(10, Number(fd.get("minDifficulty") ?? cur.minDifficulty))),
+      totalDays: Math.max(1, Math.min(365, Number(fd.get("totalDays") ?? cur.totalDays))),
+      startDate: String(fd.get("startDate") ?? cur.startDate),
+      dailyAt: String(fd.get("dailyAt") ?? cur.dailyAt).slice(0, 5),
+      cta: String(fd.get("cta") ?? "").trim() || null,
+      active: fd.get("active") === "on",
+      updatedAt: new Date(),
+    })
+    .where(eq(t.jeeSeries.id, id));
+  refresh();
+}
+
+export async function deleteSeries(id: string) {
+  await db.delete(t.jeeSeries).where(eq(t.jeeSeries.id, id));
+  refresh();
+  redirect("/jee");
+}
+
+/** Make the next day of a series now (the worker picks the question and renders it). */
+export async function makeNextDay(seriesId: string) {
+  const [last] = await db.select({ day: t.jeeEpisodes.day }).from(t.jeeEpisodes).where(eq(t.jeeEpisodes.seriesId, seriesId)).orderBy(desc(t.jeeEpisodes.day)).limit(1);
+  const [sr] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, seriesId));
+  if (!sr) return;
+  const day = (last?.day ?? 0) + 1;
+  if (day > sr.totalDays) return;
+  await db.insert(t.jeeEpisodes).values({ seriesId, day, date: todayIst() }).onConflictDoNothing();
+  refresh();
 }

@@ -417,7 +417,30 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
     env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
   });
   if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
-  const timeline = JSON.parse(readFileSync(join(VIDEO, "public", "reels", reelId, "timeline.json"), "utf8")) as { totalFrames: number };
+  const tlPath = join(VIDEO, "public", "reels", reelId, "timeline.json");
+  let timeline = JSON.parse(readFileSync(tlPath, "utf8")) as { totalFrames: number };
+  // hard cap: reels stay at or under 50 s. Too long -> shorter timer + faster voice, voiced again once.
+  const MAX_S = 50;
+  if (timeline.totalFrames / 30 > MAX_S) {
+    const scriptPath = join(VIDEO, "public", "reels", reelId, "script.json");
+    const sc = JSON.parse(readFileSync(scriptPath, "utf8")) as { voiceSettings?: { speed?: number }; shots: { hold?: number }[] };
+    const holds = sc.shots.reduce((a, x) => a + (x.hold ?? 0), 0);
+    const dur = timeline.totalFrames / 30;
+    let saved = 0;
+    for (const x of sc.shots) if (x.hold && x.hold > 5) { saved += x.hold - 5; x.hold = 5; }
+    const speech = dur - holds;
+    const need = dur - saved - MAX_S + 0.5;
+    const speed = sc.voiceSettings?.speed ?? 1.1;
+    sc.voiceSettings = { ...(sc.voiceSettings ?? {}), speed: Math.min(1.25, need > 0 ? speed * (speech / Math.max(10, speech - need)) : speed) };
+    writeFileSync(scriptPath, JSON.stringify(sc, null, 2));
+    log(`${videoId.slice(0, 8)} ${dur.toFixed(1)} s is over ${MAX_S} s: timer -> 5 s, voice speed ${sc.voiceSettings.speed?.toFixed(2)}`);
+    await set(videoId, { stage: "Tightening to 50 s", progress: 0.34 });
+    const v2 = spawnSync("node", ["scripts/voice.mjs", reelId], { cwd: VIDEO, encoding: "utf8", env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : {}) } });
+    if (v2.status !== 0) throw new Error(`voiceover failed: ${(v2.stderr || v2.stdout).slice(-500)}`);
+    timeline = JSON.parse(readFileSync(tlPath, "utf8")) as { totalFrames: number };
+    // keep the script stored on the video in step with what was rendered
+    await set(videoId, { script: JSON.parse(readFileSync(scriptPath, "utf8")) });
+  }
   await set(videoId, { renderStatus: "rendering", stage: "Rendering 3D", progress: 0.38, durationS: timeline.totalFrames / 30 });
   const serveUrl = await getServeUrl();
   // WebGL on a CPU (SwiftShader) uses several threads per tab: fewer tabs render 3D faster than many
@@ -448,7 +471,16 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
   });
   log(`jee rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   const data = readFileSync(out);
-  await db.insert(t.videoFiles).values({ videoId, size: data.length, data }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data } });
+  // gallery thumbnail: a frame from the solution part of the reel
+  const thumbPath = join(RENDERS, `${reelId}.jpg`);
+  spawnSync("ffmpeg", ["-y", "-v", "error", "-ss", String(Math.max(1, (timeline.totalFrames / 30) * 0.45)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-1", "-q:v", "4", thumbPath]);
+  let thumb: Buffer | null = null;
+  try {
+    thumb = readFileSync(thumbPath);
+  } catch {
+    thumb = null;
+  }
+  await db.insert(t.videoFiles).values({ videoId, size: data.length, data, thumb }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data, thumb } });
   await set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, localPath: `${reelId}.mp4`, error: null });
 }
 

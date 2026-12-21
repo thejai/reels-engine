@@ -5,7 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../LiveRefresh";
 import { reopenStoryboard, type StoryShot } from "./actions";
-import { cancelVideo } from "../../jee/actions";
+import { cancelVideo, retryVideo } from "../../jee/actions";
+import { CopyButton } from "@/components/jee/CopyButton";
 import { Storyboard } from "./Storyboard";
 
 const ACTIVE = ["pending", "approved", "voicing", "rendering"];
@@ -54,7 +55,13 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
                 <div className="text-4xl">⚠︎</div>
                 <div className="font-semibold text-red-300">Generation failed</div>
                 <div className="text-xs text-red-200/80">{v.error}</div>
-                <Link href="/create" className="btn mt-2">Try again</Link>
+                {v.format === "jee" ? (
+                  <form action={retryVideo.bind(null, v.id)}>
+                    <button className="btn mt-2">Try again</button>
+                  </form>
+                ) : (
+                  <Link href="/create" className="btn mt-2">Try again</Link>
+                )}
               </div>
             ) : (
               <div className="relative flex h-full flex-col items-center justify-center gap-6 p-8">
@@ -83,6 +90,15 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
           </div>
+          {src && v.igCaption && (
+            <div className="mt-3 rounded-xl border border-white/10 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Instagram caption{v.durationS ? ` · ${Math.round(v.durationS)}s reel` : ""}</span>
+                <CopyButton text={v.igCaption} />
+              </div>
+              <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-zinc-300">{v.igCaption}</div>
+            </div>
+          )}
           {busy && (
             <form action={cancelVideo.bind(null, v.id)}>
               <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm text-red-200">✕ Cancel this video</button>

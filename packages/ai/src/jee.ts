@@ -247,4 +247,4 @@ export function sameAnswer(a: string | null | undefined, b: string | null | unde
 }
 
 /** Daily pick ranking: hard, visual, verified. */
-export const reelScore = (difficulty: number, visual: number, verified: boolean) => (verified ? 1 : 0.6) * (0.55 * difficulty + 0.45 * visual);
+export const reelScore = (difficulty: number, visual: number, verified: boolean) => (verified ? 1 : 0.6) * (0.7 * difficulty + 0.3 * visual);

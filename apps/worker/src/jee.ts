@@ -121,18 +121,23 @@ async function extractLoop(ctx: JeeCtx) {
     }
     // papers left "extracting" by a restart go back in the queue
     await db.update(t.jeePapers).set({ status: "discovered" }).where(and(eq(t.jeePapers.status, "extracting"), sql`updated_at < now() - interval '30 minutes'`));
-    const [paper] = await db.select().from(t.jeePapers).where(eq(t.jeePapers.status, "discovered")).orderBy(desc(t.jeePapers.year), asc(t.jeePapers.slug)).limit(1);
-    if (!paper) return;
+    // two papers at a time
+    const papers = await db.select().from(t.jeePapers).where(eq(t.jeePapers.status, "discovered")).orderBy(desc(t.jeePapers.year), asc(t.jeePapers.slug)).limit(2);
+    if (!papers.length) return;
     const keys = await ctx.loadKeys();
     if (!keys.anthropic) return;
-    await db.update(t.jeePapers).set({ status: "extracting", updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
-    try {
-      await extractPaper(ctx, paper, keys);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      ctx.log(`jee: ${paper.slug} failed: ${msg}`);
-      await db.update(t.jeePapers).set({ status: "failed", error: `${paper.error === "reread" ? "reread: " : ""}${msg}`.slice(0, 800), updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
-    }
+    await Promise.all(
+      papers.map(async (paper) => {
+        await db.update(t.jeePapers).set({ status: "extracting", updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
+        try {
+          await extractPaper(ctx, paper, keys);
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          ctx.log(`jee: ${paper.slug} failed: ${msg}`);
+          await db.update(t.jeePapers).set({ status: "failed", error: `${paper.error === "reread" ? "reread: " : ""}${msg}`.slice(0, 800), updatedAt: new Date() }).where(eq(t.jeePapers.id, paper.id));
+        }
+      }),
+    );
   } finally {
     extracting = false;
   }
@@ -202,37 +207,99 @@ async function rateLoop(ctx: JeeCtx) {
 /** reel-friendly: the question and its options fit on a phone card (no paragraph-long options) */
 export const REEL_FRIENDLY = sql`length(${t.jeeQuestions.text}) < 650 and length(coalesce(${t.jeeQuestions.options}::text, '')) < 260`;
 
-export async function pickQuestion(minDifficulty: number) {
-  const base = and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, minDifficulty), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY);
-  const [best] =
-    (await db.select().from(t.jeeQuestions).where(and(base, eq(t.jeeQuestions.verified, true))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1)).length > 0
-      ? await db.select().from(t.jeeQuestions).where(and(base, eq(t.jeeQuestions.verified, true))).orderBy(desc(t.jeeQuestions.reelScore)).limit(1)
-      : await db.select().from(t.jeeQuestions).where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, 5), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY)).orderBy(desc(t.jeeQuestions.reelScore)).limit(1);
-  return best ?? null;
+/**
+ * The hardest unused question that still makes a good reel. Difficulty first (harder is better),
+ * then how well it can be shown in 3D. Verified answers are preferred; the floor relaxes only if
+ * nothing at that level is left for the subject.
+ */
+export async function pickQuestion(minDifficulty: number, subject = "all") {
+  const subj = subject !== "all" ? eq(t.jeeQuestions.subject, subject as "physics" | "chemistry" | "maths") : undefined;
+  const order = [desc(t.jeeQuestions.difficulty), desc(t.jeeQuestions.visualScore), desc(t.jeeQuestions.reelScore)];
+  for (const [floor, verifiedOnly] of [[minDifficulty, true], [minDifficulty, false], [Math.max(6, minDifficulty - 1), true], [5, false]] as const) {
+    const [q] = await db
+      .select()
+      .from(t.jeeQuestions)
+      .where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, floor), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY, subj, verifiedOnly ? eq(t.jeeQuestions.verified, true) : undefined))
+      .orderBy(...order)
+      .limit(1);
+    if (q) return q;
+  }
+  return null;
 }
 
-/** Queue a JEE reel for a question (the daily run, or the Generate button). */
-export async function queueJeeReel(questionId?: string) {
+/** Queue a JEE reel (a series day, or a one-off). */
+export async function queueJeeReel(opts: { questionId?: string; seriesId?: string; day?: number } = {}) {
   const s = await jeeSettings();
-  const q = questionId ? (await db.select().from(t.jeeQuestions).where(eq(t.jeeQuestions.id, questionId)))[0] : await pickQuestion(s.minDifficulty);
+  const series = opts.seriesId ? (await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, opts.seriesId)))[0] : undefined;
+  const q = opts.questionId ? (await db.select().from(t.jeeQuestions).where(eq(t.jeeQuestions.id, opts.questionId)))[0] : await pickQuestion(series?.minDifficulty ?? s.minDifficulty, series?.subject ?? "all");
   if (!q) return null;
+  const label = series ? `${series.name} · Day ${opts.day}` : `JEE Main: ${q.concept ?? q.chapter ?? q.subject}`;
   const [video] = await db
     .insert(t.videos)
-    .values({ format: "jee", brief: { jeeQuestionId: q.id, kind: "jee" }, script: { provider: "anthropic" }, renderStatus: "pending", stage: "Queued", progress: 0.01, caption: `JEE Main: ${q.concept ?? q.chapter ?? q.subject}` })
+    .values({ format: "jee", brief: { jeeQuestionId: q.id, kind: "jee", seriesId: series?.id ?? null, day: opts.day ?? null }, script: { provider: "anthropic" }, renderStatus: "pending", stage: "Queued", progress: 0.01, caption: label })
     .returning();
   await db.update(t.jeeQuestions).set({ usedAt: new Date(), videoId: video!.id }).where(eq(t.jeeQuestions.id, q.id));
+  if (series && opts.day) {
+    const date = istNow().date;
+    await db
+      .insert(t.jeeEpisodes)
+      .values({ seriesId: series.id, day: opts.day, date, questionId: q.id, videoId: video!.id })
+      .onConflictDoUpdate({ target: [t.jeeEpisodes.seriesId, t.jeeEpisodes.day], set: { questionId: q.id, videoId: video!.id, date, updatedAt: new Date() } });
+  }
   return video!.id;
 }
 
+/** IST days since a yyyy-mm-dd date (0 on the start date). */
+const daysSince = (start: string, today: string) => Math.round((Date.parse(today) - Date.parse(start)) / 86_400_000);
+
+/** Each active series makes its reel for today at its own time (3-4 series = 3-4 reels a day). */
 async function dailyLoop(ctx: JeeCtx) {
   const s = await jeeSettings();
   if (!s.enabled) return;
   const now = istNow();
-  if (now.hhmm < s.dailyAt || s.lastDailyRun === now.date) return;
-  // mark first so a restart cannot queue twice
-  await db.update(t.jeeSettings).set({ lastDailyRun: now.date, updatedAt: new Date() }).where(eq(t.jeeSettings.id, 1));
-  const id = await queueJeeReel();
-  ctx.log(id ? `jee: daily reel queued ${id}` : "jee: no rated question available yet for the daily reel");
+  let series = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.active, true));
+  if (!series.length && !(await db.select({ id: t.jeeSeries.id }).from(t.jeeSeries).limit(1)).length) {
+    // first run: keep the original daily reel as a series
+    await db.insert(t.jeeSeries).values({
+      name: "Hardest question of the day",
+      brief: "One very hard JEE Main past-paper question every day, any subject, solved visually in 3D.",
+      idea: { title: "JEE Main ka sabse tough sawaal", hook: "Day {day}: JEE Main ka sabse tough sawaal", angle: "The hardest question from real JEE Main papers, shown in 3D", hashtags: ["#JEEMain", "#JEE2027", "#IITJEE"] },
+      subject: "all",
+      minDifficulty: s.minDifficulty,
+      totalDays: 365,
+      startDate: now.date,
+      dailyAt: s.dailyAt,
+    });
+    series = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.active, true));
+  }
+  for (const sr of series) {
+    if (now.hhmm < sr.dailyAt) continue;
+    const day = daysSince(sr.startDate, now.date) + 1;
+    if (day < 1 || day > sr.totalDays) continue;
+    const [ep] = await db.select().from(t.jeeEpisodes).where(and(eq(t.jeeEpisodes.seriesId, sr.id), eq(t.jeeEpisodes.day, day)));
+    if (ep) continue;
+    // claim the day first so a restart cannot queue it twice
+    const claimed = await db.insert(t.jeeEpisodes).values({ seriesId: sr.id, day, date: now.date }).onConflictDoNothing().returning();
+    if (!claimed.length) continue;
+    const id = await queueJeeReel({ seriesId: sr.id, day });
+    ctx.log(id ? `jee: ${sr.name} day ${day} queued ${id}` : `jee: ${sr.name} day ${day}: no question left at difficulty ${sr.minDifficulty}`);
+  }
+}
+
+/** Days requested from the dashboard ("Make next day now") get their question and reel here. */
+async function episodeLoop(ctx: JeeCtx) {
+  const open = await db
+    .select()
+    .from(t.jeeEpisodes)
+    .where(sql`${t.jeeEpisodes.videoId} is null and ((${t.jeeEpisodes.updatedAt} = ${t.jeeEpisodes.createdAt} and ${t.jeeEpisodes.createdAt} < now() - interval '15 seconds') or ${t.jeeEpisodes.updatedAt} < now() - interval '1 hour')`)
+    .limit(5);
+  for (const ep of open) {
+    const id = await queueJeeReel({ seriesId: ep.seriesId, day: ep.day });
+    if (!id) {
+      await db.update(t.jeeEpisodes).set({ updatedAt: new Date() }).where(eq(t.jeeEpisodes.id, ep.id));
+      ctx.log(`jee: series day ${ep.day}: no question available yet`);
+    } else ctx.log(`jee: series day ${ep.day} queued ${id}`);
+  }
 }
 
 /** Papers read before the parser fixes came out thin (a handful of questions): read them again, once. */
@@ -251,6 +318,7 @@ export function startJee(ctx: JeeCtx) {
   setInterval(safe(extractLoop), 20_000);
   setInterval(safe(rateLoop), 15_000);
   setInterval(safe(dailyLoop), 60_000);
+  setInterval(safe(episodeLoop), 20_000);
   setTimeout(safe(extractLoop), 3_000);
   setTimeout(safe(dailyLoop), 10_000);
 }
@@ -258,7 +326,7 @@ export function startJee(ctx: JeeCtx) {
 // ------------------------------------------------------------------ the reel
 export async function runJee(ctx: JeeCtx, videoId: string) {
   const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
-  const brief = (video.brief ?? {}) as { jeeQuestionId?: string; approved?: boolean };
+  const brief = (video.brief ?? {}) as { jeeQuestionId?: string; approved?: boolean; seriesId?: string | null; day?: number | null };
   const reelId = video.reelId ?? `jee-${videoId.slice(0, 8)}`;
   const dir = join(ctx.VIDEO, "public", "reels", reelId);
   mkdirSync(dir, { recursive: true });
@@ -283,12 +351,21 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
     await stage("Directing the 3D scene", 0.1);
     const keys = await ctx.loadKeys();
     const rating = (q.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
+    const sr = brief.seriesId ? (await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)))[0] : undefined;
+    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; angle?: string; dayThemes?: string[] };
+    const fill = (x: string) => x.replace(/\{day\}/g, String(brief.day ?? 1)).replace(/\{total\}/g, String(sr?.totalDays ?? ""));
+    const cta = sr?.cta || s.cta;
     const plan = await directJeeReel({
+      series: sr && brief.day ? { title: idea.title ?? sr.name, day: brief.day, total: sr.totalDays, hook: idea.hook ? fill(idea.hook) : undefined, angle: idea.angle } : null,
       question: { source, year: p.year, subject: q.subject, text: q.text, options: q.options ?? [], answer: q.answer ?? "", figure: q.figure, kind: q.kind },
       rating: { ...rating, concept: q.concept ?? rating.concept },
-      cta: s.cta,
+      cta,
       keys,
     });
+    const igCaption = [plan.caption.trim(), "", `${s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : ""}`, `${s.handle}`, "", plan.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
+      .filter((x, i, a) => x !== "" || a[i - 1] !== "")
+      .join("\n")
+      .trim();
     script = {
       id: reelId,
       format: "jee",
@@ -299,11 +376,11 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
       voiceSettings: { stability: 0.45, style: 0.3, speed: 1.12 },
       theme: plan.theme,
       question: { source, subject: q.subject, text: q.text, options: q.options ?? [], answer: (q.answer ?? "").toLowerCase(), kind: q.kind },
-      cta: { text: s.cta, keyword: s.ctaKeyword, handle: s.handle },
+      cta: { text: cta, keyword: s.ctaKeyword, handle: s.handle },
       world: plan.world,
       shots: plan.shots,
     };
-    await ctx.set(videoId, { script, scriptBy: plan.by, caption: plan.title, commentKeyword: s.ctaKeyword });
+    await ctx.set(videoId, { script, scriptBy: plan.by, caption: sr && brief.day ? `${sr.name} · Day ${brief.day}: ${plan.title}` : plan.title, commentKeyword: s.ctaKeyword, igCaption });
   }
   script.id = reelId;
   writeFileSync(join(dir, "script.json"), JSON.stringify(script, null, 2));

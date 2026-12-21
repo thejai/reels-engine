@@ -6,7 +6,18 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { Keys } from "./providers";
 
-const V3 = z.tuple([z.number(), z.number(), z.number()]);
+/** [x,y,z]; also accepts {x,y,z} and numeric strings, which the model sometimes writes */
+const V3 = z.preprocess(
+  (v) => {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const o = v as Record<string, unknown>;
+      return [o.x ?? o[0] ?? 0, o.y ?? o[1] ?? 0, o.z ?? o[2] ?? 0];
+    }
+    if (Array.isArray(v)) return [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0];
+    return v;
+  },
+  z.tuple([z.coerce.number(), z.coerce.number(), z.coerce.number()]),
+);
 const Point = z.union([V3, z.string()]);
 
 const ObjectSchema = z
@@ -40,8 +51,8 @@ const ObjectSchema = z
 const ShotSchema = z
   .object({
     vo: z.string(),
-    caption: z.object({ top: z.string(), punch: z.string() }),
-    hold: z.number().optional(),
+    caption: z.object({ top: z.string().default(""), punch: z.string().default("") }).optional(),
+    hold: z.coerce.number().optional(),
     camera: z.object({ from: V3.optional(), to: V3.optional(), lookAt: V3.optional(), fov: z.number().optional() }).optional(),
     tracks: z.array(z.object({ target: z.string(), prop: z.string(), keys: z.array(z.tuple([z.number(), z.unknown()])), ease: z.string().optional() })).optional(),
     motions: z.array(z.record(z.string(), z.unknown())).optional(),
@@ -54,9 +65,16 @@ export const JeePlanSchema = z.object({
   title: z.string(),
   theme: z.enum(["studio-dark", "studio-light", "sand"]).catch("studio-dark"),
   world: z.array(ObjectSchema).min(1),
-  shots: z.array(ShotSchema).min(6),
+  shots: z.array(ShotSchema).min(5),
+  /** ready-to-paste Instagram caption (Hinglish) */
+  caption: z.string().default(""),
+  hashtags: z.array(z.string()).default([]),
 });
 export type JeePlan = z.infer<typeof JeePlanSchema>;
+
+/** Hard cap: reels must stay under 50 s. 8 s are the silent timer, so the voice gets ~40 s. */
+export const JEE_MAX_WORDS = 100;
+export const voWords = (plan: { shots: { vo: string }[] }) => plan.shots.reduce((n, s) => n + s.vo.split(/\s+/).filter(Boolean).length, 0);
 
 const ENGINE = `ENGINE (three.js studio, real units):
 - metres, y is UP, the floor is y = 0. A person is 1.7 m tall; a table top is 0.9 m. Keep the action inside x in [-1.6, 1.6], y in [0, 3.6], z in [-1, 1] so it fits a 9:16 phone frame.
@@ -72,17 +90,17 @@ OVERLAYS (per shot): {kind:"stat", text} hook banner | {kind:"question"} the que
 const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram, in the style of the best 3D maths/physics reels: one beautiful physical scene where the answer becomes OBVIOUS by watching it happen. Not pen and paper: SHOW the forces, the motion, the rays, the molecules, the geometry, and only label them with short formulas.
 ${ENGINE}
 
-REEL FLOW (in this order, 8-10 shots, 45-60 s INCLUDING the 8 s timer; the whole voice-over is at most 140 words, so every line is short and punchy):
-1. HOOK (stat overlay): "ये सवाल JEE Main <year> में आया था, और toppers इसे <N> seconds में solve करते हैं।" The scene is already visible and moving.
-2. SETUP: describe the situation while the camera shows it; question overlay on.
-3. CHALLENGE: ask the exact question; overlays question + timer {seconds: 8}; this shot has "hold": 8 (eight silent seconds with ticking). VO ends with "Pause करो, आठ seconds।"
-4. TRAP: the mistake most students make (trap overlay), shown visually if possible.
-5-9. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
-10. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
-11. CTA: cta overlay, VO: the creator's CTA (given).
+REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 8 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
+1. HOOK (stat overlay): the series hook if given (e.g. "Day 7 of 30: ..."), else "ये सवाल JEE Main <year> में आया था, toppers इसे <N> seconds में करते हैं।" The scene is already visible and moving.
+2. SETUP + CHALLENGE (one shot): the situation in one line, then the exact question; overlays question + timer {seconds: 8}; this shot has "hold": 8 (eight silent seconds with ticking). VO ends with "Pause करो!"
+3. TRAP: the mistake most students make (trap overlay), shown visually.
+4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
+7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
+8. CTA: cta overlay, VO: the creator's CTA (given), short.
+Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
 LANGUAGE: Hinglish like Indian JEE reels: VO in Devanagari Hindi with technical words in English Latin script (force, tension, acceleration, option C, ...), numbers spoken naturally. Captions: Latin-script Hinglish, top = 1-4 words, punch = the key 1-2 words.
 RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; ONE short sentence of VO per shot (max ~16 words); never explain the same step twice.
-Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...]}.`;
+Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...], "caption":"...", "hashtags":[...]}.`;
 
 const jsonOf = (t: string) => {
   const a = t.indexOf("{");
@@ -94,6 +112,8 @@ export type JeeDirectInput = {
   question: { source: string; year: number; subject: string; text: string; options: string[]; answer: string; figure?: string | null; kind: string };
   rating?: { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number } | null;
   cta: string;
+  /** a series this reel belongs to: "Day n of N" framing */
+  series?: { title: string; day: number; total: number; hook?: string; angle?: string } | null;
   keys: Keys;
 };
 
@@ -110,12 +130,13 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     input.rating ? `TEACHER NOTES: concept: ${input.rating.concept ?? ""}; trap: ${input.rating.why ?? ""}; 3D idea: ${input.rating.visualIdea ?? ""}; topper time: ${input.rating.topperSeconds ?? 10} s` : "",
     `CTA to say at the end (Hinglish): ${input.cta}`,
     `Year for the hook: ${q.year}.`,
+    input.series ? `SERIES: "${input.series.title}", this is Day ${input.series.day} of ${input.series.total}. Hook pattern: ${input.series.hook || `Day ${input.series.day} of ${input.series.total}`}. Series angle: ${input.series.angle ?? ""}. Open the reel with the day ("Day ${input.series.day} of ${input.series.total}") in the VO and in the stat overlay.` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
   const errors: string[] = [];
   const model = input.keys.anthropic?.model || "claude-opus-5-5";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const msg = await client.messages
         .stream({
@@ -123,13 +144,20 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
           max_tokens: 32000,
           output_config: { effort: "medium" },
           system: SYSTEM,
-          messages: [{ role: "user", content: attempt ? `${prompt}\n\nYour previous answer was invalid (${errors.at(-1)}). Return valid JSON only.` : prompt }],
+          messages: [{ role: "user", content: attempt ? `${prompt}\n\nYour previous answer was rejected (${errors.at(-1)}). Fix that and return valid JSON only.` : prompt }],
         } as never)
         .finalMessage();
       const text = (msg as Anthropic.Message).content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
       const plan = JeePlanSchema.parse(jsonOf(text));
+      const words = voWords(plan);
+      if (words > JEE_MAX_WORDS + 12) throw new Error(`the voice-over is ${words} words; it must be at most ${JEE_MAX_WORDS} so the reel stays under 50 seconds. Cut sentences, merge shots`);
       const ids = new Set(plan.world.map((o) => o.id));
       for (const s of plan.shots) {
+        if (!s.caption || (!s.caption.top && !s.caption.punch)) {
+          // subtitle from the line itself: first words + the last word as the punch
+          const w = s.vo.replace(/[।.!?,]/g, "").split(/\s+/).filter(Boolean);
+          s.caption = { top: w.slice(0, 3).join(" "), punch: w.at(-1) ?? "" };
+        }
         s.tracks = (s.tracks ?? []).filter((t) => t.target === "camera" || ids.has(t.target));
         s.motions = (s.motions ?? []).filter((m) => ids.has(String(m.target)));
       }
@@ -139,4 +167,42 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     }
   }
   throw new Error(`JEE director failed: ${errors.join(" | ")}`);
+}
+
+// ------------------------------------------------------------------ series ideation
+export const SeriesIdeaSchema = z.object({
+  name: z.string().describe("short series name for the dashboard"),
+  title: z.string().describe("on-screen series title, e.g. Crack JEE Mains in 30 Days"),
+  hook: z.string().describe("spoken hook pattern with {day} and {total}, Hinglish, e.g. 'Day {day} of {total}: JEE ka sabse tricky Physics sawaal'"),
+  angle: z.string().describe("what makes the series addictive, 1-2 lines"),
+  subject: z.enum(["all", "physics", "chemistry", "maths"]),
+  totalDays: z.number(),
+  minDifficulty: z.number(),
+  captionStyle: z.string().describe("how captions should sound"),
+  hashtags: z.array(z.string()),
+  dayThemes: z.array(z.string()).describe("optional themes for the first days (chapters / question types)"),
+});
+export type SeriesIdea = z.infer<typeof SeriesIdeaSchema>;
+
+/** Brief -> a series idea the user can edit before creating it. */
+export async function ideateSeries(brief: string, keys: Keys): Promise<SeriesIdea> {
+  const key = keys.anthropic?.key;
+  if (!key) throw new Error("Connect Claude (Anthropic) in Settings first.");
+  const client = new Anthropic({ apiKey: key });
+  const msg = await client.messages.create({
+    model: keys.anthropic?.model || "claude-opus-5-5",
+    max_tokens: 4000,
+    system: `You design daily Instagram reel SERIES for the account "Crack JEE Mains" (JEE Main aspirants, Hinglish). Each day's reel is one hard JEE Main past-paper question solved visually in 3D in under 50 seconds, ending with "Comment LINK / mock paper link in bio". A series gives followers a reason to come back daily (Day N of M, challenges, streaks). Return ONLY JSON: {"name","title","hook","angle","subject":"all"|"physics"|"chemistry"|"maths","totalDays","minDifficulty" (7-10),"captionStyle","hashtags":[...],"dayThemes":[...]}.`,
+    messages: [{ role: "user", content: `Series brief from the creator: ${brief}` }],
+  });
+  const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  const raw = jsonOf(text) as Record<string, unknown>;
+  return SeriesIdeaSchema.parse({
+    ...raw,
+    totalDays: Number(raw.totalDays) || 30,
+    minDifficulty: Math.max(6, Math.min(10, Number(raw.minDifficulty) || 8)),
+    subject: ["all", "physics", "chemistry", "maths"].includes(String(raw.subject)) ? raw.subject : "all",
+    hashtags: Array.isArray(raw.hashtags) ? raw.hashtags : [],
+    dayThemes: Array.isArray(raw.dayThemes) ? raw.dayThemes : [],
+  });
 }

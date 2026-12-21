@@ -15,7 +15,17 @@ const INSIGHTS = [
   ["/calendar", "Calendar"],
 ] as const;
 
-export function Sidebar() {
+type SeriesNav = { id: string; name: string; color: string; active: boolean; day: number; totalDays: number; todayState: "none" | "making" | "ready" | "posted" | "failed" };
+
+const STATE: Record<SeriesNav["todayState"], [string, string]> = {
+  none: ["○", "today's reel not made yet"],
+  making: ["◔", "today's reel is being made"],
+  ready: ["●", "today's reel is ready to post"],
+  posted: ["✓", "today's reel is posted"],
+  failed: ["!", "today's reel failed"],
+};
+
+export function Sidebar({ jeeSeries = [] }: { jeeSeries?: SeriesNav[] }) {
   const path = usePathname();
   const item = (href: string, label: string, icon?: string) => {
     const on = path.startsWith(href);
@@ -26,9 +36,39 @@ export function Sidebar() {
       </Link>
     );
   };
+  const sub = (href: string, label: string, on: boolean) => (
+    <Link key={href} href={href} className={`block rounded-lg px-2 py-1.5 ${on ? "bg-white/[0.08] text-white" : "text-zinc-400 hover:text-zinc-100"}`}>
+      {label}
+    </Link>
+  );
   return (
     <nav className="flex h-full flex-col gap-1">
-      {MAIN.map(([h, l, i]) => item(h, l, i))}
+      {MAIN.map(([h, l, i]) => (
+        <div key={h}>
+          {item(h, l, i)}
+          {h === "/jee" && path.startsWith("/jee") && (
+            <div className="mb-2 ml-5 mt-1 space-y-0.5 border-l border-white/10 pl-3 text-[13px]">
+              {sub("/jee", "Today", path === "/jee")}
+              <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Series</div>
+              {jeeSeries.map((s) => (
+                <Link key={s.id} href={`/jee/series/${s.id}`} title={STATE[s.todayState][1]} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${path === `/jee/series/${s.id}` ? "bg-white/[0.08] text-white" : "text-zinc-400 hover:text-zinc-100"} ${s.active ? "" : "opacity-50"}`}>
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                  <span className="text-[10px] text-zinc-500">
+                    {s.day}/{s.totalDays}
+                  </span>
+                  <span className={`w-3 text-center text-[11px] ${s.todayState === "posted" ? "text-emerald-400" : s.todayState === "ready" ? "text-amber-300" : s.todayState === "failed" ? "text-red-400" : "text-zinc-600"}`}>{STATE[s.todayState][0]}</span>
+                </Link>
+              ))}
+              {sub("/jee/series/new", "+ New series", path === "/jee/series/new")}
+              <div className="pt-2" />
+              {sub("/jee/questions", "Questions", path.startsWith("/jee/questions"))}
+              {sub("/jee/reels", "Reels gallery", path.startsWith("/jee/reels"))}
+              {sub("/jee/settings", "Settings", path.startsWith("/jee/settings"))}
+            </div>
+          )}
+        </div>
+      ))}
       <div className="mt-8 px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">Insights</div>
       {INSIGHTS.map(([h, l]) => item(h, l))}
     </nav>

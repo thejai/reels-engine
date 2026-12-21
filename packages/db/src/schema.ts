@@ -126,6 +126,8 @@ export const videos = pgTable("videos", {
   reelId: text("reel_id"),
   format: videoFormat("format").notNull().default("3d-cartoon-story"),
   script: jsonb("script").$type<Record<string, unknown>>(),
+  /** ready-to-paste Instagram caption with hashtags */
+  igCaption: text("ig_caption"),
   /** the brief this video was made from (code-drawn "toon" videos) */
   brief: jsonb("brief").$type<Record<string, unknown>>(),
   caption: text("caption"),
@@ -254,6 +256,8 @@ export const videoFiles = pgTable("video_files", {
   mime: text("mime").notNull().default("video/mp4"),
   size: integer("size").notNull(),
   data: bytea("data").notNull(),
+  /** a JPEG frame for galleries */
+  thumb: bytea("thumb"),
   ...ts,
 });
 
@@ -342,8 +346,46 @@ export const jeeSettings = pgTable("jee_settings", {
   handle: text("handle").notNull().default("@crackjeemains.in"),
   language: text("language").notNull().default("hinglish"),
   voiceId: text("voice_id"),
-  minDifficulty: real("min_difficulty").notNull().default(7),
+  minDifficulty: real("min_difficulty").notNull().default(8),
   ingestEnabled: boolean("ingest_enabled").notNull().default(true),
   lastDailyRun: date("last_daily_run"),
   ...ts,
 });
+
+/** A reel series: "Crack JEE Mains in 30 days", "Day N of the hardest Physics question"... one reel per day each. */
+export const jeeSeries = pgTable("jee_series", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** the user's brief, in their words */
+  brief: text("brief").notNull().default(""),
+  /** AI ideation: title, hook pattern, angle, caption style, hashtags, day themes */
+  idea: jsonb("idea").$type<Record<string, unknown>>().notNull().default({}),
+  /** "all" | "physics" | "chemistry" | "maths" */
+  subject: text("subject").notNull().default("all"),
+  minDifficulty: real("min_difficulty").notNull().default(8),
+  totalDays: integer("total_days").notNull().default(30),
+  startDate: date("start_date").notNull(),
+  /** local IST time this series makes its reel */
+  dailyAt: text("daily_at").notNull().default("06:00"),
+  active: boolean("active").notNull().default(true),
+  /** overrides the module CTA when set */
+  cta: text("cta"),
+  color: text("color").notNull().default("#8b5cf6"),
+  ...ts,
+});
+
+/** One day of a series: which question, which reel, posted or not. */
+export const jeeEpisodes = pgTable(
+  "jee_episodes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    seriesId: uuid("series_id").notNull().references(() => jeeSeries.id, { onDelete: "cascade" }),
+    day: integer("day").notNull(),
+    date: date("date").notNull(),
+    questionId: uuid("question_id").references(() => jeeQuestions.id, { onDelete: "set null" }),
+    videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    ...ts,
+  },
+  (t) => [uniqueIndex("jee_episodes_series_day_uq").on(t.seriesId, t.day)],
+);
