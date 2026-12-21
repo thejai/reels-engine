@@ -62,14 +62,33 @@ const getServeUrl = () =>
 const set = (id: string, v: Partial<typeof t.videos.$inferInsert>) => db.update(t.videos).set({ ...v, updatedAt: new Date() }).where(eq(t.videos.id, id));
 
 /** Characters left on the ElevenLabs account (null if it cannot be checked). */
+/** Last balance seen, and when: used when ElevenLabs will not answer the check (the key may lack "user_read"). */
+let knownCredits: { left: number; at: number } | null = null;
 async function voiceCreditsLeft(key: string | undefined): Promise<number | null> {
   try {
     const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key ?? "proxy-injected" } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (knownCredits && Date.now() - knownCredits.at < 10 * 60_000) return knownCredits.left;
+      // the key cannot read the balance: a 2-character test line tells us whether any credits are left
+      const probe = await fetch("https://api.elevenlabs.io/v1/text-to-speech/FZkK3TvQ0pjyDmT8fzIW?output_format=mp3_22050_32", {
+        method: "POST",
+        headers: { "xi-api-key": key ?? "proxy-injected", "content-type": "application/json" },
+        body: JSON.stringify({ text: "ok", model_id: "eleven_multilingual_v2" }),
+      });
+      const body = probe.ok ? "" : await probe.text();
+      if (!probe.ok && !body.includes("quota_exceeded")) {
+        log(`voice credit check: HTTP ${res.status}, probe HTTP ${probe.status}`);
+        return null;
+      }
+      knownCredits = { left: probe.ok ? 1_000_000 : 0, at: Date.now() };
+      return knownCredits.left;
+    }
     const d = (await res.json()) as { character_count?: number; character_limit?: number };
-    return (d.character_limit ?? 0) - (d.character_count ?? 0);
+    const left = (d.character_limit ?? 0) - (d.character_count ?? 0);
+    knownCredits = { left, at: Date.now() };
+    return left;
   } catch {
-    return null;
+    return knownCredits && Date.now() - knownCredits.at < 15 * 60_000 ? knownCredits.left : null;
   }
 }
 const QUOTA = "QUOTA:";
@@ -519,6 +538,7 @@ async function tick() {
         log(`failed ${id}`, e);
         const msg = e instanceof Error ? e.message : String(e);
         const quota = msg.startsWith(QUOTA) || msg.includes("quota_exceeded");
+        if (quota) knownCredits = { left: 0, at: Date.now() }; // the next reels fail fast instead of paying for a script first
         await set(id, {
           renderStatus: "failed",
           stage: quota ? "Waiting for ElevenLabs credits" : "Failed",
