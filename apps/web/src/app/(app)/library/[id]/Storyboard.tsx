@@ -23,15 +23,22 @@ const LABEL: Record<string, string> = {
 
 const secs = (s: StoryShot) => Math.max(1.2, (s.say || s.vo).split(/\s+/).filter(Boolean).length / 2.8);
 
-export function Storyboard({ id, format, initial }: { id: string; format: string; initial: StoryShot[] }) {
+type VoiceOpt = { id: string; name: string; note: string; mine: boolean; lang: string };
+
+export function Storyboard({ id, format, initial, voices = [], voiceId: initialVoice = "" }: { id: string; format: string; initial: StoryShot[]; voices?: VoiceOpt[]; voiceId?: string }) {
   const [shots, setShots] = useState<StoryShot[]>(initial);
+  const [voiceId, setVoiceId] = useState(initialVoice);
+  const jee = format === "jee";
   const [busy, start] = useTransition();
   const [redrawing, setRedrawing] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const devotional = format === "devotional";
   const total = shots.reduce((a, s) => a + secs(s), 0);
   const upd = (i: number, patch: Partial<StoryShot>) => setShots((xs) => xs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
-  const updScene = (i: number, key: string, value: unknown) => setShots((xs) => xs.map((x, k) => (k === i ? { ...x, scene: { ...x.scene, [key]: value } } : x)));
+  const updScene = (i: number, key: string, value: unknown) => setShots((xs) => xs.map((x, k) => (k === i ? { ...x, scene: { ...(x.scene ?? {}), [key]: value } } : x)));
+  // JEE: edit the formula lines / banner text shown on screen
+  const updOverlay = (i: number, j: number, patch: Record<string, unknown>) =>
+    setShots((xs) => xs.map((x, k) => (k === i ? { ...x, overlays: (x.overlays ?? []).map((o, n) => (n === j ? { ...o, ...patch } : o)) } : x)));
   const remove = (i: number) => setShots((xs) => xs.filter((_, k) => k !== i));
   const addAfter = (i: number) => setShots((xs) => [...xs.slice(0, i + 1), { ...xs[i]!, vo: "", say: "", visual: "" }, ...xs.slice(i + 1)]);
   const redraw = async (i: number) => {
@@ -49,7 +56,7 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
     }
   };
   const Sel = ({ i, k, opts }: { i: number; k: string; opts: readonly string[] }) => (
-    <select value={String(shots[i]!.scene[k] ?? opts[0])} onChange={(e) => updScene(i, k, e.target.value)} className="input !py-1.5 text-xs">
+    <select value={String(shots[i]!.scene?.[k] ?? opts[0])} onChange={(e) => updScene(i, k, e.target.value)} className="input !py-1.5 text-xs">
       {opts.map((o) => (
         <option key={o} value={o}>
           {LABEL[o] ?? o}
@@ -62,7 +69,7 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
     <div className="space-y-4">
       <div className="panel flex items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">Storyboard · step 2 of 3</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">{jee ? "Edit & re-render" : "Storyboard · step 2 of 3"}</div>
           <div className="mt-1 text-sm text-zinc-300">
             Read every line and the scene that goes with it. Fix any wording (a mantra, a name) or how it should be <b>said</b>, change the scene, then approve.
           </div>
@@ -74,12 +81,26 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
           <button type="button" disabled={busy} onClick={() => start(() => regenerateStoryboard(id))} className="btn-ghost rounded-xl border border-white/15 px-4 py-2.5 text-sm">
             ↻ Rewrite
           </button>
-          <button type="button" disabled={busy} onClick={() => start(() => approveStoryboard(id, shots))} className="btn px-5 py-2.5">
+          <button type="button" disabled={busy} onClick={() => start(() => approveStoryboard(id, shots, voiceId || undefined))} className="btn px-5 py-2.5">
             {busy ? "Sending…" : "✓ Approve & render"}
           </button>
         </div>
       </div>
       {err && <div className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{err}</div>}
+      {voices.length > 0 && (
+        <div className="panel">
+          <label className="label">Narrator voice</label>
+          <select value={voiceId} onChange={(e) => setVoiceId(e.target.value)} className="input max-w-md">
+            <option value="">Keep the current voice</option>
+            {voices.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} · {v.mine ? "your voice" : v.note || v.lang}
+              </option>
+            ))}
+          </select>
+          {jee && <p className="mt-2 text-xs text-zinc-500">Re-render keeps the same 3D scene; it re-records the voice with your edits and renders again (~10 min).</p>}
+        </div>
+      )}
       {shots.map((s, i) => (
         <div key={i} className="panel grid grid-cols-[36px_1fr_1fr] gap-4">
           <div className="pt-1 text-center text-sm font-bold text-zinc-500">
@@ -95,14 +116,35 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
             </div>
           </div>
           <div className="space-y-2">
-            <label className="label">Scene</label>
-            <div className="flex gap-2">
+            <label className="label">{jee ? "On screen" : "Scene"}</label>
+            <div className={`flex gap-2 ${jee ? "hidden" : ""}`}>
               <textarea value={s.visual ?? ""} onChange={(e) => upd(i, { visual: e.target.value })} rows={2} className="input resize-none text-sm" placeholder="Describe what we should see, e.g. a woman places a ghee diya at the main door at dusk" />
               <button type="button" onClick={() => redraw(i)} disabled={redrawing !== null} className="btn-ghost shrink-0 rounded-xl border border-white/15 px-3 text-xs" title="Rebuild the scene from this description">
                 {redrawing === i ? "…" : "Redraw"}
               </button>
             </div>
-            {devotional && s.scene.kind === "devotional" ? (
+            {jee ? (
+              <div className="space-y-2">
+                {(s.overlays ?? []).map((o, j) =>
+                  o.kind === "formula" ? (
+                    <div key={j}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500">Formula lines (LaTeX, one per line)</div>
+                      <textarea value={(o.lines ?? []).join("\n")} onChange={(e) => updOverlay(i, j, { lines: e.target.value.split("\n") })} rows={Math.max(2, (o.lines ?? []).length)} className="input resize-none font-mono text-xs" />
+                    </div>
+                  ) : o.kind === "trap" || o.kind === "stat" ? (
+                    <div key={j}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500">{o.kind === "trap" ? "Trap banner" : "Hook banner"}</div>
+                      <input value={o.text ?? ""} onChange={(e) => updOverlay(i, j, { text: e.target.value })} className="input text-xs" />
+                    </div>
+                  ) : (
+                    <span key={j} className="mr-1 inline-block rounded bg-white/5 px-2 py-0.5 text-[11px] text-zinc-400">
+                      {o.kind}
+                      {o.kind === "timer" ? ` ${o.seconds ?? 5}s` : ""}
+                    </span>
+                  ),
+                )}
+              </div>
+            ) : devotional && s.scene?.kind === "devotional" ? (
               <div className="grid grid-cols-3 gap-2">
                 <Sel i={i} k="backdrop" opts={OPT.backdrop} />
                 <Sel i={i} k="action" opts={OPT.action} />
@@ -115,9 +157,9 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
               </div>
             ) : (
               <div className="text-xs text-zinc-500">
-                {String(s.scene.kind)}
-                {s.scene.set ? ` · ${String(s.scene.set)}` : ""}
-                {s.scene.action ? ` · ${String(s.scene.action)}` : ""}
+                {String(s.scene?.kind ?? "")}
+                {s.scene?.set ? ` · ${String(s.scene.set)}` : ""}
+                {s.scene?.action ? ` · ${String(s.scene.action)}` : ""}
               </div>
             )}
             <div className="flex gap-3 text-xs text-zinc-500">
@@ -128,7 +170,7 @@ export function Storyboard({ id, format, initial }: { id: string; format: string
         </div>
       ))}
       <div className="flex justify-end">
-        <button type="button" disabled={busy} onClick={() => start(() => approveStoryboard(id, shots))} className="btn px-6 py-3">
+        <button type="button" disabled={busy} onClick={() => start(() => approveStoryboard(id, shots, voiceId || undefined))} className="btn px-6 py-3">
           {busy ? "Sending…" : "✓ Approve & render"}
         </button>
       </div>

@@ -37,7 +37,7 @@ export default async function Library() {
               <Link key={v.id} href={`/library/${v.id}`} className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.03] transition hover:-translate-y-0.5 hover:border-white/20">
                 <div className="relative aspect-[9/16] overflow-hidden bg-black">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={style?.preview ?? (v.format === "jee" ? "/formats/jee.jpg" : "/formats/3d-cartoon-story.jpg")} alt="" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${busy ? "opacity-40 blur-[2px]" : ""}`} />
+                  <img src={v.renderStatus === "done" ? `/api/thumb/${v.id}` : "/formats/placeholder.svg"} alt="" loading="lazy" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${busy ? "opacity-40 blur-[2px]" : ""}`} />
                   {busy && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
                       <div className="text-2xl font-bold">{pct}%</div>
@@ -48,13 +48,17 @@ export default async function Library() {
                     </div>
                   )}
                   {v.renderStatus === "storyboard" && <div className="absolute inset-0 flex items-center justify-center bg-amber-950/50 text-sm font-semibold text-amber-200">✎ Storyboard ready: review</div>}
-                  {v.renderStatus === "failed" && <div className="absolute inset-0 flex items-center justify-center bg-red-950/60 text-sm font-semibold text-red-200">Failed</div>}
+                  {v.renderStatus === "failed" && (
+                    <div className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm font-semibold">
+                      {(v.error ?? "").startsWith("QUOTA:") || (v.error ?? "").includes("quota_exceeded") ? <span className="text-amber-200">Waiting for ElevenLabs credits</span> : v.stage === "Cancelled" ? <span className="text-zinc-400">Cancelled</span> : <span className="text-red-200">Failed</span>}
+                    </div>
+                  )}
                   {v.renderStatus === "done" && <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-xl text-black">▶</div></div>}
                   {v.durationS ? <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px]">{Math.round(v.durationS)}s</div> : null}
                 </div>
                 <div className="p-3">
                   <div className="line-clamp-2 text-sm font-medium">{v.caption || brief.hook || p?.topic}</div>
-                  <div className="mt-1 text-xs text-zinc-500">{style?.name ?? v.format}</div>
+                  <div className="mt-1 text-xs text-zinc-500">{v.format === "jee" ? "JEE Mains" : style?.name ?? v.format} · {new Date(v.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}</div>
                 </div>
               </Link>
             );

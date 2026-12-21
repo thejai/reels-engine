@@ -560,6 +560,40 @@ setInterval(async () => {
 setInterval(tick, 5000);
 void tick();
 
+/** Real cover images: a frame from every finished video that has none yet (all formats, old ones too). */
+let thumbing = false;
+async function backfillThumbs() {
+  if (thumbing) return;
+  thumbing = true;
+  try {
+    const rows = await pool.query(`select video_id from video_files where thumb is null limit 5`);
+    for (const { video_id } of rows.rows as { video_id: string }[]) {
+      const f = await pool.query(`select data from video_files where video_id = $1`, [video_id]);
+      const data = f.rows[0]?.data as Buffer | undefined;
+      if (!data) continue;
+      const mp4 = join(RENDERS, `thumb-${video_id}.mp4`);
+      const jpg = join(RENDERS, `thumb-${video_id}.jpg`);
+      writeFileSync(mp4, data);
+      const dur = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4], { encoding: "utf8" }).stdout) || 10;
+      spawnSync("ffmpeg", ["-y", "-v", "error", "-ss", String(Math.max(0.5, dur * 0.4)), "-i", mp4, "-frames:v", "1", "-vf", "scale=360:-1", "-q:v", "4", jpg]);
+      let thumb: Buffer | null = null;
+      try {
+        thumb = readFileSync(jpg);
+      } catch {
+        thumb = Buffer.alloc(0);
+      }
+      await pool.query(`update video_files set thumb = $2 where video_id = $1`, [video_id, thumb]);
+      for (const x of [mp4, jpg]) spawnSync("rm", ["-f", x]);
+    }
+  } catch (e) {
+    log("thumb backfill", e instanceof Error ? e.message : e);
+  } finally {
+    thumbing = false;
+  }
+}
+setInterval(() => void backfillThumbs(), 30_000);
+setTimeout(() => void backfillThumbs(), 15_000);
+
 // Only ONE replica reads/rates papers and schedules daily reels (a Postgres advisory lock picks it);
 // every replica renders. If the leader dies its lock is released and another takes over.
 const leader = await pool.connect();

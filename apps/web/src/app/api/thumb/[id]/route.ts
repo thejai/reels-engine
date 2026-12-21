@@ -9,6 +9,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Bad id", { status: 400 });
   const [f] = await db.select({ thumb: t.videoFiles.thumb }).from(t.videoFiles).where(eq(t.videoFiles.videoId, id));
   // relative redirect: behind the proxy req.url carries the internal host
-  if (!f?.thumb) return new Response(null, { status: 302, headers: { location: "/formats/jee.jpg" } });
+  if (!f?.thumb || f.thumb.length === 0) return new Response(null, { status: 302, headers: { location: "/formats/placeholder.svg" } });
   return new Response(new Uint8Array(f.thumb), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400" } });
 }

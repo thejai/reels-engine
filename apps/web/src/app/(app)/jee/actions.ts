@@ -85,7 +85,10 @@ export async function cancelVideo(id: string) {
 
 /** Run a failed JEE reel again (same question; a fresh script). */
 export async function retryVideo(id: string) {
-  await db.update(t.videos).set({ renderStatus: "pending", stage: "Queued (retry)", progress: 0.01, error: null, script: { provider: "anthropic" }, updatedAt: new Date() }).where(eq(t.videos.id, id));
+  // keep a script that was already written: the failure was later (voice / render)
+  const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
+  const keep = !!(v?.script as { shots?: unknown[] } | null)?.shots?.length;
+  await db.update(t.videos).set({ renderStatus: "pending", stage: "Queued (retry)", progress: 0.01, error: null, ...(keep ? {} : { script: { provider: "anthropic" } }), updatedAt: new Date() }).where(eq(t.videos.id, id));
   refresh();
   revalidatePath(`/library/${id}`);
 }

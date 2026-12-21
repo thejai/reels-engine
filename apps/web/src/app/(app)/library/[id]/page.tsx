@@ -4,8 +4,9 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../LiveRefresh";
-import { reopenStoryboard, type StoryShot } from "./actions";
-import { cancelVideo, retryVideo } from "../../jee/actions";
+import { reopenStoryboard, retryAny, type StoryShot } from "./actions";
+import { listVoices } from "@/lib/voices";
+import { cancelVideo } from "../../jee/actions";
 import { CopyButton } from "@/components/jee/CopyButton";
 import { Storyboard } from "./Storyboard";
 
@@ -36,7 +37,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
           {v.scriptBy && <div className="mt-1 text-xs text-zinc-500">Written by {v.scriptBy}</div>}
         </div>
-        <Storyboard id={v.id} format={brief.format ?? ""} initial={((v.script as { shots?: StoryShot[] } | null)?.shots ?? []) as StoryShot[]} />
+        <Storyboard id={v.id} format={v.format === "jee" ? "jee" : brief.format ?? ""} initial={((v.script as { shots?: StoryShot[] } | null)?.shots ?? []) as StoryShot[]} voices={await listVoices()} voiceId={(v.script as { voiceId?: string } | null)?.voiceId ?? ""} />
       </div>
     );
   }
@@ -53,14 +54,24 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
             ) : v.renderStatus === "failed" ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
                 <div className="text-4xl">⚠︎</div>
-                <div className="font-semibold text-red-300">Generation failed</div>
-                <div className="text-xs text-red-200/80">{v.error}</div>
-                {v.format === "jee" ? (
-                  <form action={retryVideo.bind(null, v.id)}>
-                    <button className="btn mt-2">Try again</button>
-                  </form>
+                {(v.error ?? "").startsWith("QUOTA:") || (v.error ?? "").includes("quota_exceeded") ? (
+                  <>
+                    <div className="font-semibold text-amber-200">Waiting for ElevenLabs credits</div>
+                    <div className="text-xs text-amber-100/80">The voice account is empty. Top up at elevenlabs.io: this reel restarts by itself within 10 minutes of that.</div>
+                  </>
                 ) : (
-                  <Link href="/create" className="btn mt-2">Try again</Link>
+                  <>
+                    <div className="font-semibold text-red-300">{v.stage === "Cancelled" ? "Cancelled" : "Generation failed"}</div>
+                    <div className="max-h-40 overflow-y-auto text-xs text-red-200/80">{v.error}</div>
+                  </>
+                )}
+                <form action={retryAny.bind(null, v.id)}>
+                  <button className="btn mt-2">Try again</button>
+                </form>
+                {shots.length > 0 && (
+                  <form action={reopenStoryboard.bind(null, v.id)}>
+                    <button className="btn-ghost text-xs">✎ Edit, then render</button>
+                  </form>
                 )}
               </div>
             ) : (
@@ -106,7 +117,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
           )}
           {src && shots.length > 0 && (
             <form action={reopenStoryboard.bind(null, v.id)}>
-              <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm">✎ Edit storyboard & re-render</button>
+              <button className="btn-ghost mt-3 w-full rounded-xl border border-white/15 py-2.5 text-sm">✎ {v.format === "jee" ? "Edit voice / text & re-render" : "Edit storyboard & re-render"}</button>
             </form>
           )}
           {src && (
