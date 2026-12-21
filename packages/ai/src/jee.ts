@@ -129,9 +129,17 @@ Call the save_questions tool exactly once. Extract every question that STARTS on
     tool_choice: { type: "auto" },
     messages: [{ role: "user", content }],
   });
-  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { questions?: unknown[] } } | undefined;
+  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { questions?: unknown } } | undefined;
   if (!tool) throw new Error("the model did not call save_questions");
-  const parsed = tool.input ?? { questions: [] };
+  let rawQ = tool.input?.questions ?? [];
+  if (typeof rawQ === "string") {
+    try {
+      rawQ = JSON.parse(rawQ);
+    } catch {
+      rawQ = [];
+    }
+  }
+  const parsed = { questions: Array.isArray(rawQ) ? rawQ : [] };
   return (parsed.questions ?? []).flatMap((q) => {
     const r = ExtractedQuestion.safeParse(q);
     return r.success && r.data.text.trim().length > 10 ? [r.data] : [];
@@ -210,8 +218,16 @@ export async function rateQuestions(qs: { id: string; subject: string; text: str
       messages: [{ role: "user", content: `${list}\n\nWork out each answer briefly first, then call save_ratings once with all ${qs.length} ratings.` }],
     })
     .finalMessage();
-  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { ratings?: unknown[] } } | undefined;
-  const parsed = tool?.input ?? { ratings: [] };
+  const tool = msg.content.find((b) => b.type === "tool_use") as { input?: { ratings?: unknown } } | undefined;
+  let raw = tool?.input?.ratings ?? [];
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      raw = [];
+    }
+  }
+  const parsed = { ratings: Array.isArray(raw) ? raw : [] };
   return (parsed.ratings ?? []).flatMap((r) => {
     const p = QuestionRating.safeParse(r);
     return p.success ? [p.data] : [];
