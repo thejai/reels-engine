@@ -1,30 +1,39 @@
 """Hindi voice, sound effects and music. Usage: voice.py <reel dir> <out dir>
 Writes out/audio.wav and out/timeline.json (every start time the renderer needs)."""
-import hashlib, json, pathlib, sys, wave
+import hashlib, json, os, pathlib, sys, wave
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 SR, FPS = 24000, 30
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT / "out" / ".voice"
-VOICES = {"female": (31, 1), "female2": (32, 1), "male": (33, 1), "male2": (34, 1),  # (speaker, pitch)
-          "deep": (33, .9), "boy": (34, 1.13), "girl": (32, 1.1)}
+MODEL = ROOT / "models/kokoro-multi-lang-v1_0"
+_cfg = json.loads((ROOT / "generator.json").read_text())
+VOICES = {v["id"]: v for v in _cfg["voices"] + _cfg["students"]}   # each one is a mix of the model's own speakers
+BANK = CACHE / ("voices-" + hashlib.sha1(json.dumps(list(VOICES.values())).encode()).hexdigest()[:10] + ".bin")
 _tts = None
+
+def make_bank():
+    """The model reads voices from a file with one block per speaker: write our mixes over the first blocks."""
+    if BANK.exists(): return
+    src = np.fromfile(MODEL / "voices.bin", np.float32).reshape(-1, 510 * 256); mixed = src.copy()
+    for i, v in enumerate(VOICES.values()): mixed[i] = sum(src[int(k)] * w for k, w in v["mix"].items())
+    tmp = BANK.with_suffix(f".{os.getpid()}"); mixed.tofile(tmp); tmp.replace(BANK)
 
 def tts():
     global _tts
     if _tts is None:
         import sherpa_onnx as s
-        m = str(ROOT / "models/kokoro-multi-lang-v1_0") + "/"
+        m = str(MODEL) + "/"
         _tts = s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(
-            kokoro=s.OfflineTtsKokoroModelConfig(model=m + "model.onnx", voices=m + "voices.bin",
+            kokoro=s.OfflineTtsKokoroModelConfig(model=m + "model.onnx", voices=str(BANK),
                 tokens=m + "tokens.txt", data_dir=m + "espeak-ng-data", lang="hi"), num_threads=1)))
     return _tts
 
 def speak(job):
     text, voice, speed = job
-    sid, pitch = VOICES[voice]
-    f = CACHE / (hashlib.sha1(repr(job).encode()).hexdigest() + ".npy")
+    sid, pitch = list(VOICES).index(voice), VOICES[voice].get("pitch", 1)
+    f = CACHE / (hashlib.sha1(repr((text, VOICES[voice], speed)).encode()).hexdigest() + ".npy")
     if f.exists():
         return np.load(f)
     r = tts().generate(text, sid=sid, speed=speed / pitch)
@@ -106,13 +115,14 @@ def lofi(n):
 def main(reel_dir, out_dir, estimate=False):
     reel, out = json.loads((reel_dir / "reel.json").read_text()), out_dir
     CACHE.mkdir(parents=True, exist_ok=True)
-    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", "male"), reel.get("speed", 1.15)
+    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.15)
     style = reel.get("musicStyle", dict(teacher="lofi", notebook="acoustic", cinema="epic", chat="chip", quiz="funk")[fmt])
     cut = dict(teacher="whoosh", notebook="scratch", cinema="slam", chat=None, quiz="whoosh")[fmt]
     jobs = [(l["say"], l.get("voice", base), speed) for s in reel["scenes"] for l in s["lines"]]
     if estimate:   # previews: guess each line's length, no voice needed
         clips = iter([np.zeros(int(len(j[0]) * .075 / j[2] * SR)) for j in jobs])
     else:
+        make_bank()
         with ProcessPoolExecutor(4) as ex:
             got = list(ex.map(speak, jobs))
             # over the time limit: speak a little faster, once, but never too fast to follow
@@ -149,7 +159,7 @@ def main(reel_dir, out_dir, estimate=False):
     with wave.open(str(out / "audio.wav"), "wb") as w:
         w.setparams((1, 2, SR, 0, "NONE", "")); w.writeframes((mix * 31000).astype("<i2").tobytes())
     (out / "timeline.json").write_text(json.dumps(dict(fps=FPS, frames=frames, scenes=scenes, mouth=mouth)))
-    print(f"voice: {len(placed)} lines, {t:.1f}s")
+    print(f"voice {base}: {len(placed)} lines, {t:.1f}s")
 
 if __name__ == "__main__":
     main(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), "--estimate" in sys.argv)

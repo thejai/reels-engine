@@ -1,7 +1,8 @@
 """Generator 2.0. <concept> is a folder with reel.json + visuals.js, or a name inside examples/.
   generator.py patterns <concept>          check the answer, then draw all 5 patterns on one sheet to choose from
-  generator.py make <concept> <1-5 | name>  render the chosen pattern + its Instagram caption"""
-import copy, json, os, pathlib, shutil, subprocess, sys
+  generator.py make <concept> <1-5 | name> [--voice name]  render the chosen pattern + its Instagram caption
+Without --voice, the voice is picked from the question, so different reels sound different."""
+import copy, hashlib, json, os, pathlib, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent
 CFG = json.loads((ROOT / "generator.json").read_text())
 PATTERNS = {p["id"]: p for p in CFG["patterns"]}
@@ -25,10 +26,19 @@ def load(slug):
     if reel.get("recommend", {}).get("pattern") not in PATTERNS: stop("recommend.pattern must be one of " + ", ".join(PATTERNS))
     return d, reel, (d / "out" if "/" in slug else ROOT / "out" / slug)
 
+def pick_voice(base, pid):
+    want = PATTERNS[pid]["voices"]; pool = [v["id"] for v in CFG["voices"] if want in ("any", v["gender"])]
+    if "--voice" in sys.argv:
+        v = (sys.argv[sys.argv.index("--voice") + 1:] or [""])[0].lower()
+        return v if v in pool else stop(f"{pid} needs one of these voices: " + ", ".join(pool))
+    return pool[seed(base["question"]["text"] + pid) % len(pool)]
+
+def seed(text): return int(hashlib.sha1(text.encode()).hexdigest(), 16)
+
 def build(d, base, pid, out):
     """One concept file -> the version for this pattern, in <out>/<pattern>/"""
     p, r = PATTERNS[pid], copy.deepcopy(base)
-    r.update(format=pid, voice=p["voice"], speed=p["speed"]); r["theme"] = p.get("theme", r["theme"])
+    r.update(format=pid, voice=pick_voice(base, pid), speed=p["speed"]); r["theme"] = p.get("theme", r["theme"])
     if pid == "chat":
         r["chat"] = {"name": "JEE wali Didi", "sub": "online"}
         for s in r["scenes"]:
@@ -37,6 +47,11 @@ def build(d, base, pid, out):
     over = r.pop("patterns", {}).get(pid, {})
     for i, change in over.pop("scenes", {}).items(): r["scenes"][int(i)].update(change)
     r.update(over)
+    student = CFG["students"][seed(r["question"]["text"]) % len(CFG["students"])]["id"]
+    for s in r["scenes"]:
+        for l in s["lines"]:
+            if l.get("by") == "student": l["voice"] = student
+            else: l.pop("voice", None)
     c = r["cta"] = {**CFG["cta"], **r.get("cta", {})}   # the closing call to action, spoken and full screen
     r["scenes"][-1]["lines"].append({"say": c["say"], "cap": c["cap"], "sfx": "whoosh", "pause": 1.1, "end": True})
     o = out / pid; shutil.rmtree(o, ignore_errors=True); o.mkdir(parents=True)
@@ -70,6 +85,6 @@ def main():
     run(sys.executable, ROOT / "engine/voice.py", o, o); run("node", ROOT / "engine/render.js", o, o, *sys.argv[4:])
     if "--stills" in sys.argv: return
     mp4 = o.parent / f"{d.name}-{pid}.mp4"; (o / f"{pid}.mp4").replace(mp4)
-    (o.parent / "caption.txt").write_text(caption(reel)); print("reel:   ", mp4); print("caption:", o.parent / "caption.txt")
+    (o.parent / "caption.txt").write_text(caption(reel)); print("voice:  ", json.loads((o / "reel.json").read_text())["voice"]); print("reel:   ", mp4); print("caption:", o.parent / "caption.txt")
 
 main()

@@ -8,4 +8,4 @@ The same generator as the dashboard page JEE Mains > Generator 2.0. Work in `pac
 1. **Solve.** If the question is unreadable or ambiguous, or the user's answer disagrees with yours, say so before going on.
 2. **Write** `examples/<slug>/reel.json`, `visuals.js` and `check.py` (solves independently, compares all options, prints only the correct answer exactly as in reel.json).
 3. **Show the patterns, then wait.** Run `.venv/bin/python generator.py patterns <slug>`, look at `out/<slug>/patterns.jpg`, fix problems, send it with the solution and your recommended pattern. Do not render before the user chooses, unless they already named one.
-4. **Make it.** Run `.venv/bin/python generator.py make <slug> <1-5>` and send the mp4 and the text of `caption.txt`.
+4. **Make it.** Run `.venv/bin/python generator.py make <slug> <1-5> --voice <name>` with a voice you did not use for the last reels (names in `generator.json`; Teacher and Cinematic take a male one, Chat a female one) and send the mp4 and the text of `caption.txt`.

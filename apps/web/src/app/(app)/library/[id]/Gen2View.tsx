@@ -11,12 +11,13 @@ import { LiveRefresh } from "../LiveRefresh";
 type Script = {
   reel?: { analysis: { topic: string; key_idea: string; common_mistake: string; solution: string }; recommend: { pattern: string; why: string }; scenes: { type: string; lines: { cap: string }[] }[] };
   check?: { ok: boolean; note: string };
+  voice?: { id: string };
 };
 
 /** A Generator 2.0 reel, in every state: working, choose a pattern, rendering, ready. */
 export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
   const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null };
-  const { reel, check } = (v.script ?? {}) as Script;
+  const { reel, check, voice } = (v.script ?? {}) as Script;
   const busy = ["pending", "approved", "voicing", "rendering"].includes(v.renderStatus);
   const chosen = generator.patterns.find((p) => p.id === brief.pattern);
   const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}&t=${v.updatedAt.getTime()}` : null;
@@ -34,6 +35,7 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
         <div className="mt-1 text-xs text-zinc-500">
           {generator.name}
           {chosen ? ` · ${chosen.name}` : ""}
+          {chosen && voice ? ` · Voice: ${voice.id[0]!.toUpperCase()}${voice.id.slice(1)}` : ""}
           {brief.question.source ? ` · ${brief.question.source}` : ""}
         </div>
       </div>

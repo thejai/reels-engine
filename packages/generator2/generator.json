@@ -10,11 +10,28 @@
     "keyword": "LINK",
     "offer": "Poora mock paper bhejenge"
   },
+  "voices": [
+    { "id": "aarav",  "gender": "male",   "mix": { "33": 1 } },
+    { "id": "ananya", "gender": "female", "mix": { "31": 1 } },
+    { "id": "kabir",  "gender": "male",   "mix": { "34": 1 } },
+    { "id": "meera",  "gender": "female", "mix": { "32": 1 } },
+    { "id": "rohan",  "gender": "male",   "mix": { "33": 0.55, "16": 0.45 } },
+    { "id": "kavya",  "gender": "female", "mix": { "31": 0.55, "21": 0.45 } },
+    { "id": "dev",    "gender": "male",   "mix": { "34": 0.55, "17": 0.45 } },
+    { "id": "isha",   "gender": "female", "mix": { "32": 0.55, "2": 0.45 } },
+    { "id": "arjun",  "gender": "male",   "mix": { "33": 0.55, "18": 0.45 } },
+    { "id": "naina",  "gender": "female", "mix": { "32": 0.55, "7": 0.45 } },
+    { "id": "vihaan", "gender": "male",   "mix": { "34": 0.55, "14": 0.45 } }
+  ],
+  "students": [
+    { "id": "boy",  "mix": { "34": 1 }, "pitch": 1.13 },
+    { "id": "boy2", "mix": { "33": 1 }, "pitch": 1.17 }
+  ],
   "patterns": [
-    { "id": "teacher",  "name": "Teacher",   "look": "Cartoon teacher explains",        "voice": "male",    "speed": 1.2 },
-    { "id": "notebook", "name": "Notebook",  "look": "Hand-drawn topper notes",          "voice": "female",  "speed": 1.15, "theme": "paper" },
-    { "id": "chat",     "name": "Chat",      "look": "Student asks, senior replies",     "voice": "female2", "speed": 1.18 },
-    { "id": "cinema",   "name": "Cinematic", "look": "Big visuals, punchy words",        "voice": "deep",    "speed": 1.24 },
-    { "id": "quiz",     "name": "Quiz Show", "look": "Game show with timer and score",   "voice": "male2",   "speed": 1.2, "theme": "arcade" }
+    { "id": "teacher",  "name": "Teacher",   "look": "Cartoon teacher explains",        "voices": "male", "speed": 1.2 },
+    { "id": "notebook", "name": "Notebook",  "look": "Hand-drawn topper notes",          "voices": "any", "speed": 1.15, "theme": "paper" },
+    { "id": "chat",     "name": "Chat",      "look": "Student asks, senior replies",     "voices": "female", "speed": 1.18 },
+    { "id": "cinema",   "name": "Cinematic", "look": "Big visuals, punchy words",        "voices": "male", "speed": 1.24 },
+    { "id": "quiz",     "name": "Quiz Show", "look": "Game show with timer and score",   "voices": "any", "speed": 1.2, "theme": "arcade" }
   ]
 }

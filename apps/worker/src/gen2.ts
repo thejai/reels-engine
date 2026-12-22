@@ -7,7 +7,7 @@
 import { checkAnswer, repairConcept, reviewConcept, solveBlind, writeConcept, type Gen2Check, type Gen2Concept, type Gen2Guide, type Gen2Question } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { ensureBrowser } from "@remotion/renderer";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,10 +17,10 @@ import { jeeSettings, type JeeCtx } from "./jee";
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
 const PYTHON = join(HOME, ".venv", "bin", "python");
-const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string }[] };
+const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: { id: string; gender: string }[] };
 
 export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
-export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; voice?: { id: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
 const guide = (): Gen2Guide => {
@@ -68,6 +68,17 @@ async function generator(args: string[], timeoutS: number, onProgress?: (p: numb
     c.on("error", (e) => (clearTimeout(timer), reject(e)));
     c.on("close", (code) => (clearTimeout(timer), resolve({ ok: code === 0, err: err.trim() })));
   });
+}
+
+/** The voice that fits the pattern and was used longest ago, so reels in a row never sound the same. */
+export function nextVoice(want: string, used: Map<string, string>) {
+  const pool = CONFIG.voices.filter((v) => want === "any" || v.gender === want);
+  return pool.reduce((a, b) => ((used.get(b.id) ?? "") < (used.get(a.id) ?? "") ? b : a)).id;
+}
+
+async function chooseVoice(want: string) {
+  const rows = await db.select({ id: sql<string>`script->'voice'->>'id'`, at: sql<string>`max(script->'voice'->>'at')` }).from(t.videos).where(sql`script->'voice'->>'id' is not null`).groupBy(sql`script->'voice'->>'id'`);
+  return nextVoice(want, new Map(rows.map((r) => [r.id, r.at])));
 }
 
 export async function runGen2(ctx: JeeCtx, videoId: string) {
@@ -167,10 +178,12 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
 
     put(script);
-    await ctx.set(videoId, { renderStatus: "voicing" });
+    // written down before the work starts, so a second reel started meanwhile takes another voice
+    script.voice = { id: await chooseVoice(pattern.voices), at: new Date().toISOString() };
+    await ctx.set(videoId, { renderStatus: "voicing", script: script as unknown as Record<string, unknown> });
     await stage(`Recording the voice (${pattern.name})`, 0.05);
     let rendering = false;
-    const r = await generator(["make", dir, pattern.id], 1800, (p) => {
+    const r = await generator(["make", dir, pattern.id, "--voice", script.voice.id], 1800, (p) => {
       if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
       rendering = true;
       void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);

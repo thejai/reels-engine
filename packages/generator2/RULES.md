@@ -8,6 +8,7 @@
 # Script
 - At most 50 seconds, including about 4 for the closing call to action: 12 to 15 spoken lines, each under about 14 words (the closing question may be a little longer and ends by asking for a comment). Friendly "tum" tone.
 - `say` is what the Hindi voice reads: Devanagari only, English words transliterated, every symbol and number spelled out ("वी स्क्वेयर", "रूट टू"). No Latin letters, digits or symbols in `say`.
+- The voice changes from reel to reel and can be a man or a woman: outside the Chat pattern never use first-person forms that show gender ("बताता हूँ", "रुकती हूँ"); say "देखो", "चलो", "हम" forms instead.
 - `cap` is the same line in Roman Hinglish, at most about 55 characters and one emoji. Keep symbols in the correct case (m is not M). No Devanagari.
 - Intro is about 3 seconds: title "Aaj ka concept: *Topic*" and one catchy line. Vary that line from reel to reel.
 
