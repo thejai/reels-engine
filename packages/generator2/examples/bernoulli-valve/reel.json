@@ -207,5 +207,11 @@
     }
    ]
   }
- ]
+ ],
+ "cta": {
+  "headline": "Physics, *bina ratta maare*",
+  "say": "फॉलो करो, और कमेंट में लिंक लिखो, मॉक पेपर भेजेंगे!",
+  "cap": "Follow karo, aur comment mein LINK likho!",
+  "offer": "Poora mock paper bhejenge"
+ }
 }

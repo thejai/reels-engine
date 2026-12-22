@@ -8,7 +8,7 @@ import { z } from "zod";
 import { rateQuestions } from "./jee";
 import type { Keys } from "./providers";
 
-export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null };
+export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string } };
 
 const Line = z.object({ say: z.string().min(1), cap: z.string().min(1) }).passthrough();
 const Scene = z
@@ -20,6 +20,7 @@ export const Gen2Reel = z
     analysis: z.object({ topic: str, key_idea: str, common_mistake: str, solution: str }),
     recommend: z.object({ pattern: z.enum(["teacher", "notebook", "chat", "cinema", "quiz"]), why: str }),
     post: z.object({ hook: str, value: str, question: str, follow: str, hashtags: z.union([z.string(), z.array(z.string()).transform((a) => a.join(" "))]) }),
+    cta: z.object({ headline: str.max(60), say: str, cap: str, offer: z.string().max(40).optional() }),
     theme: z.enum(["stadium", "circuit", "ocean", "optics", "furnace", "space", "lab", "graphpaper", "board"]).catch("board"),
     question: z.object({ text: str, options: z.array(z.string()), answer: z.union([z.string(), z.number()]).transform((v) => String(v).trim()) }).passthrough(),
     scenes: z.array(Scene).min(6).max(9),
@@ -38,7 +39,7 @@ export function conceptProblems({ reel, visuals }: Gen2Concept, q: Gen2Question)
   if (q.options.length ? reel.question.options.length !== 4 || !/^[A-D]$/.test(reel.question.answer) : reel.question.options.length) bad.push(q.options.length ? "question needs the 4 given options and an answer A to D" : "this question has no options: use options [] and the value as answer");
   if (reel.post.hook.length > 90) bad.push("post.hook is over 90 characters");
   const chat = (reel.patterns?.chat as { scenes?: Record<string, { lines?: { say?: string; cap?: string }[] }> } | undefined)?.scenes ?? {};
-  const sets: [string, { say?: string; cap?: string }[]][] = [...reel.scenes.map((s, i) => [`scene ${i + 1}`, s.lines] as [string, { say?: string; cap?: string }[]]), ...Object.entries(chat).map(([k, s]) => [`chat scene ${Number(k) + 1}`, s?.lines ?? []] as [string, { say?: string; cap?: string }[]])];
+  const sets: [string, { say?: string; cap?: string }[]][] = [["cta", [reel.cta]], ...reel.scenes.map((s, i) => [`scene ${i + 1}`, s.lines] as [string, { say?: string; cap?: string }[]]), ...Object.entries(chat).map(([k, s]) => [`chat scene ${Number(k) + 1}`, s?.lines ?? []] as [string, { say?: string; cap?: string }[]])];
   for (const [where, lines] of sets)
     for (const l of lines) {
       if (!l.say || !l.cap) bad.push(`${where}: a line is missing say or cap`);
@@ -69,6 +70,7 @@ export const questionBlock = (q: Gen2Question) =>
     `QUESTION${q.source ? ` (${q.source})` : ""}${q.subject ? ` [${q.subject}]` : ""}:\n${q.text}`,
     q.figure ? `FIGURE: ${q.figure}` : "",
     q.options.length ? `OPTIONS:\n${q.options.map((o, i) => `(${"ABCD"[i]}) ${o}`).join("\n")}` : "No options: numerical or written answer.",
+    q.cta ? `CLOSING CALL TO ACTION of this page (use it in reel.cta): ${q.cta.text || "follow the page"}\nComment keyword: ${q.cta.keyword || "none"}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");

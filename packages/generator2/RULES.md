@@ -1,12 +1,12 @@
 # What wins followers
 - Hook: a surprising, true result or a question about everyday life, clear within 2 seconds. Leave it open until the concept scene.
 - One idea per reel. The viewer should be able to retell the concept in one sentence (`analysis.key_idea`).
-- End with an easy follow-up question whose answer needs this concept. The generator adds the spoken Follow line and the Follow button after it, so do not write one.
+- End with an easy follow-up question whose answer needs this concept. After it comes the closing call to action (`cta`), on its own full-screen card.
 - `post.hook` (max 90 characters, shown before "more"), `post.value` (the takeaway), `post.question`, `post.follow` (a reason to follow), `post.hashtags` (4 to 6, one string).
 - Never invent statistics, results, exam years or "asked in JEE 20XX". You may name the exam only if the question comes with its source.
 
 # Script
-- At most 50 seconds, including about 3 for the Follow line that is added for you: 13 to 16 spoken lines, each under about 14 words (the closing question may be a little longer and ends by asking for a comment). Friendly "tum" tone.
+- At most 50 seconds, including about 4 for the closing call to action: 12 to 15 spoken lines, each under about 14 words (the closing question may be a little longer and ends by asking for a comment). Friendly "tum" tone.
 - `say` is what the Hindi voice reads: Devanagari only, English words transliterated, every symbol and number spelled out ("वी स्क्वेयर", "रूट टू"). No Latin letters, digits or symbols in `say`.
 - `cap` is the same line in Roman Hinglish, at most about 55 characters and one emoji. Keep symbols in the correct case (m is not M). No Devanagari.
 - Intro is about 3 seconds: title "Aaj ka concept: *Topic*" and one catchy line. Vary that line from reel to reel.
@@ -14,6 +14,7 @@
 # reel.json
 - `analysis` {topic, key_idea, common_mistake, solution}: `solution` is the full worked solution in short plain-text English steps, ending with the answer.
 - `recommend` {pattern, why}: the best pattern for this question. teacher: explaining an idea. notebook: a derivation. chat: a common doubt. cinema: a spectacular visual. quiz: facts, matching, quick calculation. `why` completes "Recommended: Notebook, ...".
+- `cta` {headline, say, cap, offer}: the last thing viewers see. `headline`: why to follow this page, fitting this topic, at most 45 characters. `say`: one line of at most 11 words that asks to follow and then says the page's own call to action, if one is given. `offer`: what a comment with the keyword brings, at most 28 characters; leave it out if no keyword is given. Promise only what the given call to action promises.
 - `post`, `theme`, `question` {text, options, answer, optionSize?, optionCols?}, `scenes`, optional `patterns`.
 - `theme`: stadium (motion, forces), circuit (electricity, magnetism), ocean (waves, fluids), optics, furnace (heat), space (gravitation, modern physics), lab (chemistry), graphpaper (maths), board.
 - `question.text`: the real question, shortened only without changing its meaning, at most about 260 characters. `options`: exactly the 4 given options and `answer` "A" to "D"; if the question has no options use `"options": []` and `answer` as the value with its unit, plain or LaTeX in `$...$` (it is shown as "Answer = value"). Never invent options.

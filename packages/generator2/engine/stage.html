@@ -52,7 +52,12 @@ h1 span,h2 span{display:inline-block}
 .f-cinema .opt{border:0;border-left:10px solid var(--gold);border-radius:0;background:#ffffff14;text-align:left}
 .f-cinema .step{margin-left:auto;margin-right:auto;transform-origin:50% 50%;font-size:74px}.f-cinema .tip{border:0;font-family:Baloo;font-size:76px;line-height:1.1;text-transform:uppercase}
 .f-cinema #cap{top:1400px;font-weight:800;font-size:104px;line-height:1.04;text-shadow:0 6px 0 #0008}.f-cinema #cap i.now{color:var(--bg);background:var(--gold);text-shadow:none;padding:0 20px;border-radius:14px}.f-cinema #bar{top:auto;bottom:0;height:16px}
-#follow{position:absolute;display:none;left:50%;top:1130px;background:#1877f2;color:#fff;font-weight:800;font-size:104px;line-height:1;padding:44px 80px 36px;border-radius:40px;box-shadow:0 20px 70px #000a,0 0 0 10px #fff;white-space:nowrap;flex-direction:column;align-items:center}#follow.on{background:#2b9348}#follow small{font-size:48px;margin-bottom:14px}#follow svg{position:absolute;right:-20px;bottom:-90px;width:150px}
+/* closing call to action */
+#end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;gap:62px;padding:350px 90px 0;background:var(--bg);color:var(--chalk);text-align:center;font-family:Baloo,sans-serif}#end h1{font-size:112px;max-width:900px}#end>*{flex:none}
+#fb{position:relative;background:var(--coral);color:var(--ink);font-weight:800;font-size:120px;line-height:1;padding:44px 84px 34px;border-radius:44px;display:flex;flex-direction:column;align-items:center;white-space:nowrap}#fb.on{background:var(--green)}#fb small{font-size:50px;margin-bottom:16px}#fb svg{position:absolute;right:-26px;bottom:-84px;width:160px}
+#end .ask{display:flex;align-items:center;gap:36px;text-align:left;font-size:76px;font-weight:800;line-height:1.1;border:7px solid var(--gold);border-radius:40px;padding:34px 46px 28px;max-width:900px}#end .ask svg{width:112px;color:var(--gold);flex:none}#end .ask b{color:var(--gold)}#end .ask small{display:block;font-size:52px;font-weight:600}
+#end .two{display:flex;gap:70px;font-size:54px;font-weight:800}#end .two div{display:flex;align-items:center;gap:18px}#end .two svg{width:62px;color:var(--sky)}
+.f-notebook #end{font-family:Kalam}.f-notebook #end :is(.ask,.two,h1){font-weight:700}.f-notebook #end h1 em{color:var(--coral)}.f-notebook #fb{color:#fff}
 /* quiz: game show */
 .f-quiz :is(#teacher,#bubble){display:none}.f-quiz #cap{display:block;top:1430px;background:var(--ink);border-radius:36px;padding:22px 30px 14px;font-weight:800;font-size:62px;line-height:1.16}.f-quiz #cap i.off{opacity:.4}.f-quiz #cap i.now{color:var(--gold)}
 .f-quiz .scene{text-align:center;top:205px}.f-quiz :is(h1,h2){text-shadow:0 8px 0 var(--ink);color:#fff}.f-quiz h1{font-size:108px}.f-quiz .intro h1{font-size:112px}.f-quiz h2 em{color:var(--gold)}
@@ -87,5 +92,5 @@ body .num .opt{font-size:84px;justify-content:center}body .num .opt b{font-size:
   <path d="M200 236 Q188 268 206 270" fill="none" stroke="#a96a3e" stroke-width="7" stroke-linecap="round"/>
   <path id="mouth" fill="#5c1a14" stroke="#5c1a14" stroke-width="7" stroke-linejoin="round"/></g>
 </svg>
-<div id="bubble"></div><div id="cap"></div><div id="bar"></div></div><div id="follow"></div>
+<div id="bubble"></div><div id="cap"></div><div id="bar"></div></div><div id="end"></div>
 <script src="../node_modules/katex/dist/katex.min.js"></script><script src="visuals.js"></script><script src="themes.js"></script><script src="formats.js"></script><script src="stage.js"></script>

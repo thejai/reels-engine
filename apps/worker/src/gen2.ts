@@ -90,7 +90,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     await ctx.set(videoId, { reelId });
     const s = await jeeSettings();
     const put = (c: Gen2Concept) => {
-      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, brand: { handle: s.handle } }));
+      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, cta: { ...c.reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
       writeFileSync(join(dir, "visuals.js"), c.visuals);
     };
     let script = (video.script as unknown as Gen2Script | null)?.reel ? (video.script as unknown as Gen2Script) : null;
@@ -98,7 +98,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     if (!script) {
       const keys = await ctx.loadKeys();
       const g = guide();
-      const q = brief.question;
+      const q: Gen2Question = { ...brief.question, cta: { text: s.cta, keyword: s.ctaKeyword } };
       await stage("Solving the question and writing the concept", 0.08);
       const [first, blind] = await Promise.all([
         writeConcept(q, g, keys),

@@ -115,11 +115,11 @@ def main(reel_dir, out_dir, estimate=False):
     else:
         with ProcessPoolExecutor(4) as ex:
             got = list(ex.map(speak, jobs))
-            # over the time limit: speak a little faster (at most 20%), once
+            # over the time limit: speak a little faster, once, but never too fast to follow
             limit, talk = reel.get("maxSeconds", 50) - .3, sum(map(len, got)) / SR
             gaps = sum(s.get("lead", .3 if i else .12) + s.get("tail", .15) + sum(l.get("pause", .14) for l in s["lines"]) for i, s in enumerate(reel["scenes"]))
             if talk + gaps > limit:
-                speed = round(speed * min(1.2, talk / (limit - gaps) * 1.01), 3); print(f"{talk + gaps:.1f}s is over {limit:.0f}s, speaking at {speed}")
+                speed = round(max(speed, min(1.35, speed * (talk / (limit - gaps)) ** .9)), 3); print(f"{talk + gaps:.1f}s is over {limit:.0f}s, speaking at {speed}")
                 got = list(ex.map(speak, [(t, v, speed) for t, v, _ in jobs]))
             clips = iter(got)
     t, placed, fx, scenes = 0.0, [], [], []

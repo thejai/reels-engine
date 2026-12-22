@@ -2,7 +2,14 @@
   "id": "generator-2.0",
   "name": "Generator 2.0",
   "recommended": true,
-  "brand": { "handle": "", "follow_say": "ऐसे ही आसान कॉन्सेप्ट्स के लिए, फॉलो कर लो!", "follow_cap": "Aise hi aasaan concepts ke liye Follow kar lo! ❤️" },
+  "cta": {
+    "handle": "@crackjeemains.in",
+    "headline": "Roz ek concept, *bina ratte ke*",
+    "say": "फॉलो करो, और कमेंट में लिंक लिखो, मॉक पेपर भेजेंगे!",
+    "cap": "Follow karo, aur comment mein LINK likho!",
+    "keyword": "LINK",
+    "offer": "Poora mock paper bhejenge"
+  },
   "patterns": [
     { "id": "teacher",  "name": "Teacher",   "look": "Cartoon teacher explains",        "voice": "male",    "speed": 1.2 },
     { "id": "notebook", "name": "Notebook",  "look": "Hand-drawn topper notes",          "voice": "female",  "speed": 1.15, "theme": "paper" },

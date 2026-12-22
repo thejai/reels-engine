@@ -37,8 +37,8 @@ def build(d, base, pid, out):
     over = r.pop("patterns", {}).get(pid, {})
     for i, change in over.pop("scenes", {}).items(): r["scenes"][int(i)].update(change)
     r.update(over)
-    b = {**CFG["brand"], **r.pop("brand", {})}; f = r.get("followLine") or {"say": b["follow_say"], "cap": b["follow_cap"]}
-    r["scenes"][-1]["lines"].append({**f, "sfx": "ding", "pause": .7, "follow": True}); r["handle"] = b["handle"]
+    c = r["cta"] = {**CFG["cta"], **r.get("cta", {})}   # the closing call to action, spoken and full screen
+    r["scenes"][-1]["lines"].append({"say": c["say"], "cap": c["cap"], "sfx": "whoosh", "pause": 1.1, "end": True})
     o = out / pid; shutil.rmtree(o, ignore_errors=True); o.mkdir(parents=True)
     for f in d.iterdir():
         if f.is_file() and f.name not in ("reel.json", "check.py"): shutil.copy(f, o)
@@ -49,8 +49,9 @@ def run(*cmd):
     if subprocess.run([str(c) for c in cmd]).returncode: sys.exit(1)
 
 def caption(reel):
-    q = reel["post"]
-    return "\n\n".join([q["hook"], q["value"], q["question"], q["follow"], q["hashtags"]]) + "\n"
+    q, c = reel["post"], {**CFG["cta"], **reel.get("cta", {})}
+    ask = (f'💬 Comment "{c["keyword"]}": {c["offer"]}\n' if c["keyword"] and c["offer"] else "") + c["handle"]
+    return "\n\n".join([q["hook"], q["value"], q["question"], q["follow"], ask, q["hashtags"]]) + "\n"
 
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("patterns", "make"): sys.exit(__doc__)
@@ -59,7 +60,7 @@ def main():
         dirs = [build(d, reel, p, out) for p in PATTERNS]
         for o in dirs: run(sys.executable, ROOT / "engine/voice.py", o, o, "--estimate")
         secs = json.loads((dirs[0] / "timeline.json").read_text())["frames"] / 30
-        if secs > 60: sys.exit(f"LAYOUT PROBLEMS:\n- the reel would be about {secs:.0f} s: cut the spoken lines by {100 - 5200 / secs:.0f}%")
+        if secs > 56: sys.exit(f"LAYOUT PROBLEMS:\n- the reel would be about {secs:.0f} s: cut the spoken lines by {100 - 5000 / secs:.0f}%")
         run("node", ROOT / "engine/sheet.js", ROOT / "generator.json", d / "reel.json", out / "patterns.jpg", *dirs)
         return
     c = sys.argv[3] if len(sys.argv) > 3 else stop("choose a pattern: 1-5 or " + ", ".join(PATTERNS))

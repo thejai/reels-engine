@@ -11,7 +11,7 @@ window.setup = async (reel, timeline) => {
   R = reel; T = timeline;
   const th = THEMES[R.theme || 'board']; if (!th) return ['unknown theme ' + R.theme];
   Object.assign(C, th); for (const k of ['bg', 'chalk', 'gold', 'coral', 'sky', 'green', 'ink', 'shirt']) document.documentElement.style.setProperty('--' + k, th[k]);
-  F = R.format || 'teacher'; document.body.className = 'f-' + F; if (F === 'chat') return setupChat(); if (F === 'notebook') D.font = 'Kalam';
+  F = R.format || 'teacher'; document.body.className = 'f-' + F; if (F === 'chat') return [...await setupChat(), ...setupEnd()]; if (F === 'notebook') D.font = 'Kalam';
   $('#scenes').innerHTML = R.scenes.map(s => {
     const h = s.title ? (['intro', 'hook'].includes(s.type) || s.type === 'cta' ? `<h1>${words(s.title)}</h1>` : `<h2>${words(s.title)}</h2>`) : '';
     let b = '';
@@ -35,14 +35,24 @@ window.setup = async (reel, timeline) => {
     e.querySelectorAll('.opt').forEach(o => { if (o.scrollWidth > o.clientWidth + 2) problems.push(`scene ${i + 1}: option text too wide`); });
     e.style.display = 'none';
   });
-  return problems;
+  return [...problems, ...setupEnd()];
 };
 
-// Follow button over the closing line
-const follow = t => { const i = R.scenes.length - 1, k = R.scenes[i].lines.findIndex(l => l.follow), b = $('#follow'), L = T.scenes[i], q = k < 0 ? -1 : t - L.start - L.lines[k].start; b.style.display = q > 0 ? 'flex' : 'none'; if (q <= 0) return;
-  const tap = 1.15, on = q > tap; b.className = on ? 'on' : ''; b.innerHTML = (R.handle ? `<small>${R.handle}</small>` : '') + (on ? 'Following ✓' : 'Follow +') + (q > .5 && q < tap + .5 ? `<svg viewBox="0 0 24 24" style="transform:translate(${(1 - ease((q - .5) / .5)) * 160}px,${(1 - ease((q - .5) / .5)) * 160}px)"><path d="M9 2v11l-3-2-2 2 6 9h8l2-9-7-2V2z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>` : '');
-  b.style.transform = `translateX(-50%) scale(${pop(q / .3) * (1 - .12 * Math.max(0, 1 - Math.abs(q - tap) / .12))})`; };
-window.seek = async f => { follow(f / T.fps);
+// Closing call to action: a full-screen card in the colours of the pattern, over the last spoken line
+const ICON = { say: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>', save: '<path d="M6 3h12v18l-6-5-6 5z"/>', share: '<path d="M21 3 3 10l7 3 3 7z"/><path d="M10 13 21 3"/>' };
+const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg>`;
+function setupEnd() {
+  const c = R.cta || {}; $('#end').innerHTML = `<h1>${rich(c.headline || '')}</h1><div id="fb"></div>${c.keyword && c.offer ? `<div class="ask">${svg('say')}<div>Comment <b>${c.keyword}</b><small>${rich(c.offer)}</small></div></div>` : ''}<div class="two"><div>${svg('save')}Save karo</div><div>${svg('share')}Dost ko bhejo</div></div>`;
+  $('#end').style.display = 'flex'; const bad = [...$('#end').querySelectorAll('h1,.ask')].some(x => x.scrollWidth > x.clientWidth + 2) || $('#end').lastChild.getBoundingClientRect().bottom > 1560; $('#end').style.display = 'none';
+  return bad ? ['cta: headline or offer is too long'] : [];
+}
+function end(t) {
+  const i = R.scenes.length - 1, k = R.scenes[i].lines.findIndex(l => l.end), L = T.scenes[i], q = k < 0 ? -1 : t - L.start - L.lines[k].start + .1, e = $('#end'); e.style.display = q > 0 ? 'flex' : 'none'; if (q <= 0) return;
+  e.style.clipPath = `circle(${ease(q / .4) * 125}% at 50% 45%)`; const tap = 1.3, on = q > tap, b = $('#fb'), m = 1 - ease((q - .7) / .45);
+  [...e.children].forEach((x, n) => { const p = pop((q - .12 - n * .16) / .35); x.style.transform = `scale(${x === b ? p * (1 - .1 * Math.max(0, 1 - Math.abs(q - tap) / .12)) : x.classList.contains('ask') && q > 1.7 ? 1 + .025 * Math.sin((q - 1.7) * 7) : p})`; });
+  b.className = on ? 'on' : ''; b.innerHTML = `<small>${(R.cta || {}).handle || ''}</small>${on ? 'Following ✓' : 'Follow +'}` + (q > .7 && q < tap + .4 ? `<svg viewBox="0 0 24 24" style="transform:translate(${m * 160}px,${m * 160}px)"><path d="M9 2v11l-3-2-2 2 6 9h8l2-9-7-2V2z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>` : '');
+}
+window.seek = async f => { end(f / T.fps);
   if (F === 'chat') return seekChat(f / T.fps, f);
   const t = f / T.fps; let i = T.scenes.findLastIndex(s => t >= s.start - 1e-6); i = Math.max(0, i);
   const S = R.scenes[i], L = T.scenes[i], lt = t - L.start, el = els[i], since = k => lt - (L.lines[k] ? L.lines[k].start : Infinity);
