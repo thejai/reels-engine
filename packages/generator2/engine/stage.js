@@ -1,5 +1,13 @@
 const $ = s => document.querySelector(s), g = $('#cv').getContext('2d');
 let R, T, els, F;
+// English version of a reel: words that belong to a pattern or a drawing are swapped where they are shown
+let swap = s => s;
+function useLabels(labels) {
+  const L = Object.entries(labels || {}).filter(([a]) => a).sort((a, b) => b[0].length - a[0].length); if (!L.length) return;
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp(L.map(([a]) => (/^\w/.test(a) ? '\\b' : '') + esc(a) + (/\w$/.test(a) ? '\\b' : '')).join('|'), 'g'), to = Object.fromEntries(L);
+  swap = s => String(s).replace(re, m => to[m]);
+  for (const k of ['fillText', 'strokeText', 'measureText']) { const f = CanvasRenderingContext2D.prototype[k]; CanvasRenderingContext2D.prototype[k] = function (s, ...a) { return f.call(this, swap(s), ...a); }; }
+}
 const tex = (s, d) => katex.renderToString(s, { displayMode: !!d, throwOnError: true });
 const rich = s => s.replace(/\$([^$]+)\$/g, (_, m) => tex(m)).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 const words = s => s.replace(/\*([^*]+)\*/g, (_, m) => m.split(' ').map(w => `*${w}*`).join(' ')).split(' ').map(w => `<span>${rich(w)}</span>`).join(' ');
@@ -8,7 +16,7 @@ const okI = () => R.question.options.length ? 'ABCD'.indexOf(R.question.answer) 
 const opts = (q, show) => !q.options.length ? `<div class="opts one num"><div class="opt" data-i="0"><b>Answer</b><span>= ${show ? rich(q.answer) : '?'}</span></div></div>` : `<div class="opts${q.optionCols === 1 ? ' one' : ''}">${q.options.map((o, i) => `<div class="opt" data-i="${i}"${q.optionSize ? ` style="font-size:${q.optionSize}px;line-height:1.15"` : ''}><b>${'ABCD'[i]}</b><span>${rich(o)}</span></div>`).join('')}</div>`;
 
 window.setup = async (reel, timeline) => {
-  R = reel; T = timeline;
+  R = reel; T = timeline; useLabels(R.labels);
   const th = THEMES[R.theme || 'board']; if (!th) return ['unknown theme ' + R.theme];
   Object.assign(C, th); for (const k of ['bg', 'chalk', 'gold', 'coral', 'sky', 'green', 'ink', 'shirt']) document.documentElement.style.setProperty('--' + k, th[k]);
   F = R.format || 'teacher'; document.body.className = 'f-' + F; if (F === 'chat') return [...await setupChat(), ...setupEnd()]; if (F === 'notebook') D.font = 'Kalam';
@@ -42,7 +50,7 @@ window.setup = async (reel, timeline) => {
 const ICON = { say: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>', save: '<path d="M6 3h12v18l-6-5-6 5z"/>', share: '<path d="M21 3 3 10l7 3 3 7z"/><path d="M10 13 21 3"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg>`;
 function setupEnd() {
-  const c = R.cta || {}; $('#end').innerHTML = `<h1>${rich(c.headline || '')}</h1><div id="fb"></div>${c.keyword && c.offer ? `<div class="ask">${svg('say')}<div>Comment <b>${c.keyword}</b><small>${rich(c.offer)}</small></div></div>` : ''}<div class="two"><div>${svg('save')}Save karo</div><div>${svg('share')}Dost ko bhejo</div></div>`;
+  const c = R.cta || {}; $('#end').innerHTML = `<h1>${rich(c.headline || '')}</h1><div id="fb"></div>${c.keyword && c.offer ? `<div class="ask">${svg('say')}<div>Comment <b>${c.keyword}</b><small>${rich(c.offer)}</small></div></div>` : ''}<div class="two"><div>${svg('save')}${swap('Save karo')}</div><div>${svg('share')}${swap('Dost ko bhejo')}</div></div>`;
   $('#end').style.display = 'flex'; const bad = [...$('#end').querySelectorAll('h1,.ask')].some(x => x.scrollWidth > x.clientWidth + 2) || $('#end').lastChild.getBoundingClientRect().bottom > 1560; $('#end').style.display = 'none';
   return bad ? ['cta: headline or offer is too long'] : [];
 }

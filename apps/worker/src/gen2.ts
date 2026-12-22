@@ -4,7 +4,7 @@
  *   2. the user picks a pattern -> status "approved" -> free voice + render -> mp4 + Instagram caption
  * Drawing and voice live in packages/generator2 (Python + headless Chrome).
  */
-import { checkAnswer, repairConcept, reviewConcept, solveBlind, writeConcept, type Gen2Check, type Gen2Concept, type Gen2Guide, type Gen2Question } from "@reels/ai";
+import { checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { ensureBrowser } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -17,10 +17,10 @@ import { jeeSettings, type JeeCtx } from "./jee";
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
 const PYTHON = join(HOME, ".venv", "bin", "python");
-const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: { id: string; gender: string }[] };
+const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: { id: string; gender: string; lang?: string }[] };
 
-export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
-export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; voice?: { id: string; at: string } };
+export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; english?: Gen2English; voice?: { id: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
 const guide = (): Gen2Guide => {
@@ -71,15 +71,18 @@ async function generator(args: string[], timeoutS: number, onProgress?: (p: numb
 }
 
 /** The voice that fits the pattern and was used longest ago, so reels in a row never sound the same. */
-export function nextVoice(want: string, used: Map<string, string>) {
-  const pool = CONFIG.voices.filter((v) => want === "any" || v.gender === want);
+export function nextVoice(want: string, used: Map<string, string>, english = false) {
+  const pool = CONFIG.voices.filter((v) => (want === "any" || v.gender === want) && (v.lang === "en") === english);
   return pool.reduce((a, b) => ((used.get(b.id) ?? "") < (used.get(a.id) ?? "") ? b : a)).id;
 }
 
-async function chooseVoice(want: string) {
+async function chooseVoice(want: string, english: boolean) {
   const rows = await db.select({ id: sql<string>`script->'voice'->>'id'`, at: sql<string>`max(script->'voice'->>'at')` }).from(t.videos).where(sql`script->'voice'->>'id' is not null`).groupBy(sql`script->'voice'->>'id'`);
-  return nextVoice(want, new Map(rows.map((r) => [r.id, r.at])));
+  return nextVoice(want, new Map(rows.map((r) => [r.id, r.at])), english);
 }
+
+const igText = (post: Gen2Concept["reel"]["post"], s: { ctaKeyword: string; handle: string }) =>
+  [post.hook, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
 
 export async function runGen2(ctx: JeeCtx, videoId: string) {
   const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
@@ -164,8 +167,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
         await db.insert(t.jeePreviews).values({ videoId, pattern: p.id, data }).onConflictDoUpdate({ target: [t.jeePreviews.videoId, t.jeePreviews.pattern], set: { data, updatedAt: new Date() } });
       }
       script = { generator: CONFIG.id, ...concept, check };
-      const post = concept.reel.post;
-      const igCaption = [post.hook, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
+      const igCaption = igText(concept.reel.post, s);
       await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: concept.reel.analysis.topic, igCaption, commentKeyword: s.ctaKeyword });
     }
 
@@ -180,12 +182,40 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
 
     put(script);
+    const english = (now.brief as unknown as Gen2Brief).lang === "en";
+    const flags = english ? ["--english"] : [];
+    if (english) {
+      const keys = await ctx.loadKeys();
+      await stage("Writing the English version", 0.02);
+      let en = script.english ?? (await writeEnglish(script, keys));
+      // English words are longer or shorter: draw this pattern once to be sure that everything still fits
+      const draw = () => {
+        const reel = toEnglish(script!.reel, en);
+        writeFileSync(join(dir, "reel.en.json"), JSON.stringify({ ...reel, cta: { ...reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
+        return generator(["patterns", dir, "--english", "--only", pattern.id], 240);
+      };
+      let r = await draw();
+      for (let i = 0; !r.ok && i < 2; i++) {
+        ctx.log(`${videoId.slice(0, 8)} English version: ${r.err.slice(0, 300)}`);
+        await stage(`Fitting the English text (${i + 1})`, 0.04);
+        en = await writeEnglish(script, keys, { en, drawing: r.err });
+        r = await draw();
+      }
+      if (!r.ok) throw new Error(`the English version could not be drawn: ${r.err.slice(-700)}`);
+      script.english = en;
+    }
+    // the Instagram caption follows the language, unless someone has edited it
+    if (script.english) {
+      const hi = igText(script.reel.post, s);
+      const enText = igText(toEnglish(script.reel, script.english).post, s);
+      if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
+    }
     // written down before the work starts, so a second reel started meanwhile takes another voice
-    script.voice = { id: await chooseVoice(pattern.voices), at: new Date().toISOString() };
+    script.voice = { id: await chooseVoice(pattern.voices, english), at: new Date().toISOString() };
     await ctx.set(videoId, { renderStatus: "voicing", script: script as unknown as Record<string, unknown> });
     await stage(`Recording the voice (${pattern.name})`, 0.05);
     let rendering = false;
-    const r = await generator(["make", dir, pattern.id, "--voice", script.voice.id], 1800, (p) => {
+    const r = await generator(["make", dir, pattern.id, "--voice", script.voice.id, ...flags], 1800, (p) => {
       if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
       rendering = true;
       void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);

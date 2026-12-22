@@ -13,7 +13,7 @@ MODEL = ROOT / "models/kokoro-multi-lang-v1_0"
 _cfg = json.loads((ROOT / "generator.json").read_text())
 VOICES = {v["id"]: v for v in _cfg["voices"] + _cfg["students"]}   # each one is a mix of the model's own speakers
 BANK = CACHE / ("voices-" + hashlib.sha1(json.dumps(list(VOICES.values())).encode()).hexdigest()[:10] + ".bin")
-_tts = None
+_tts = {}
 
 def make_bank():
     """The model reads voices from a file with one block per speaker: write our mixes over the first blocks."""
@@ -22,23 +22,23 @@ def make_bank():
     for i, v in enumerate(VOICES.values()): mixed[i] = sum(src[int(k)] * w for k, w in v["mix"].items())
     tmp = BANK.with_suffix(f".{os.getpid()}"); mixed.tofile(tmp); tmp.replace(BANK)
 
-def tts():
-    global _tts
-    if _tts is None:
+def tts(lang):
+    if lang not in _tts:
         import sherpa_onnx as s
         m = str(MODEL) + "/"
-        _tts = s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(
+        _tts[lang] = s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(
             kokoro=s.OfflineTtsKokoroModelConfig(model=m + "model.onnx", voices=str(BANK),
-                tokens=m + "tokens.txt", data_dir=m + "espeak-ng-data", lang="hi"), num_threads=1)))
-    return _tts
+                tokens=m + "tokens.txt", data_dir=m + "espeak-ng-data", lang=lang), num_threads=1)))
+    return _tts[lang]
 
 def speak(job):
-    text, voice, speed = job; text = clear(text)
+    text, voice, speed = job; v = VOICES[voice]
+    if v.get("tuned") and v.get("lang") != "en": text = clear(text)
     sid, pitch = list(VOICES).index(voice), VOICES[voice].get("pitch", 1)
     f = CACHE / (hashlib.sha1(repr((text, VOICES[voice], speed)).encode()).hexdigest() + ".npy")
     if f.exists():
         return np.load(f)
-    r = tts().generate(text, sid=sid, speed=speed / pitch)
+    r = tts("en-us" if v.get("lang") == "en" else "hi").generate(text, sid=sid, speed=speed / pitch)
     x = np.array(r.samples, dtype=np.float32)
     if r.sample_rate != SR or len(x) < SR * .2:
         raise SystemExit(f"Voice failed for: {text}")
@@ -133,7 +133,9 @@ def pause(s, k):
 def main(reel_dir, out_dir, estimate=False):
     reel, out = json.loads((reel_dir / "reel.json").read_text()), out_dir
     CACHE.mkdir(parents=True, exist_ok=True)
-    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.0)
+    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.08)
+    tuned = VOICES[base].get("tuned")   # newer voices: English words respelled, clearer tone, calmer pace, music further back
+    if tuned: speed = round(speed * .94, 3)
     style = reel.get("musicStyle", dict(teacher="lofi", notebook="acoustic", cinema="epic", chat="chip", quiz="funk", movie="epic", story="acoustic", mistake="epic", formula="chip", exam="lofi")[fmt])
     cut = dict(teacher="whoosh", notebook="scratch", cinema="slam", chat=None, quiz="whoosh", movie="boom", story="pop", mistake="slam", formula="tick", exam="whoosh")[fmt]
     jobs = [(l["say"], l.get("voice", base), speed) for s in reel["scenes"] for l in s["lines"]]
@@ -143,16 +145,16 @@ def main(reel_dir, out_dir, estimate=False):
         make_bank()
         with ProcessPoolExecutor(4) as ex:
             got = list(ex.map(speak, jobs))
-            clips = iter([polish(x) for x in got])
+            clips = iter([polish(x) if tuned else x for x in got])
     t, placed, fx, scenes = 0.0, [], [], []
     for i, s in enumerate(reel["scenes"]):
-        start = t; t += s.get("lead", .12 if i == 0 else .36); lines = []
+        start = t; t += s.get("lead", .12 if i == 0 else .36 if tuned else .3); lines = []
         if cut: fx.append((start, cut))
         for k, l in enumerate(s["lines"]):
             x = next(clips); d = len(x) / SR
             placed.append((t, x)); lines.append({"start": t - start, "end": t - start + d})
-            if l.get("sfx"): fx.append((max(0, t - .12), l["sfx"]))
-            elif fmt == "chat": fx.append((max(0, t - .16), "msg"))
+            if l.get("sfx"): fx.append((max(0, t - .12) if tuned else t, l["sfx"]))
+            elif fmt == "chat": fx.append((max(0, t - .16) if tuned else t - .08, "msg"))
             t += d + pause(s, k)
         t += s.get("tail", .15)
         scenes.append({"start": start, "dur": t - start, "lines": lines})
@@ -165,13 +167,18 @@ def main(reel_dir, out_dir, estimate=False):
     for at, k in fx: e = SFX[k](); i = int(at * SR); effects[i:i + len(e)] += e
     frames = int(t * FPS)
     mouth = [float(np.sqrt(np.mean(voice[int(f / FPS * SR):int((f + 1.5) / FPS * SR)] ** 2) + 1e-12)) for f in range(frames)]
-    # words always win: music and effects step back while someone speaks, most of all where consonants live
-    talk = np.clip(smooth(np.abs(voice), 7200) / .035, 0, 1)
-    bed = music(n, style) * .10 if reel.get("music", True) else np.zeros(n)
-    low = eq(bed, [(20, 0), (900, 0), (1800, -9), (5000, -9), (9000, -4)])
-    bed = (bed * (1 - talk) + low * talk) * (1 - .68 * talk)
-    mix = voice + effects[:n] * (1 - .55 * talk) + bed
-    a = np.abs(mix); mix = np.where(a > .7, np.sign(mix) * (.7 + .28 * np.tanh((a - .7) / .28)), mix)   # only peaks are rounded
+    if tuned:
+        # words always win: music and effects step back while someone speaks, most of all where consonants live
+        talk = np.clip(smooth(np.abs(voice), 7200) / .035, 0, 1)
+        bed = music(n, style) * .10 if reel.get("music", True) else np.zeros(n)
+        low = eq(bed, [(20, 0), (900, 0), (1800, -9), (5000, -9), (9000, -4)])
+        bed = (bed * (1 - talk) + low * talk) * (1 - .68 * talk)
+        mix = voice + effects[:n] * (1 - .55 * talk) + bed
+        a = np.abs(mix); mix = np.where(a > .7, np.sign(mix) * (.7 + .28 * np.tanh((a - .7) / .28)), mix)   # only peaks are rounded
+    else:
+        level = np.convolve(np.abs(voice), np.ones(4800) / 4800, "same")
+        bed = music(n, style) * .10 * (1 - .55 * np.clip(level / .06, 0, 1)) if reel.get("music", True) else 0
+        mix = np.tanh((voice + effects[:n] + bed) * 1.15)
     with wave.open(str(out / "audio.wav"), "wb") as w:
         w.setparams((1, 2, SR, 0, "NONE", "")); w.writeframes((mix * 31000).astype("<i2").tobytes())
     (out / "timeline.json").write_text(json.dumps(dict(fps=FPS, frames=frames, scenes=scenes, mouth=mouth)))

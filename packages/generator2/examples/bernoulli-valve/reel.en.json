@@ -1,0 +1,332 @@
+{
+ "analysis": {
+  "topic": "Bernoulli principle",
+  "key_idea": "Pressure lost becomes kinetic energy: P₁ − P₂ = ½ρv²",
+  "common_mistake": "Choosing v ∝ (P₁ − P₂) and forgetting the square on v",
+  "solution": "Bernoulli on both sides of the valve (horizontal pipe): closed, v = 0, so P₁ = P₂ + ½ρv². So v = √(2(P₁ − P₂)/ρ), which means v ∝ √(P₁ − P₂). Option A."
+ },
+ "recommend": {
+  "pattern": "notebook",
+  "why": "because the answer comes from one short derivation."
+ },
+ "post": {
+  "hook": "Why does the pressure drop the moment you open a tap? 🚰",
+  "value": "The pressure is not lost, it becomes speed! The formula has v², so the answer has a root.",
+  "question": "If the pressure difference becomes 4 times, how many times is the speed? 👇",
+  "follow": "➡️ Follow for JEE concepts in simple words.\n🔖 Save this for revision.",
+  "hashtags": "#JEEMains #JEE2027 #Physics #Bernoulli #FluidMechanics #IITJEE"
+ },
+ "theme": "ocean",
+ "question": {
+  "text": "A horizontal water pipe is closed at one end by a valve. The pressure gauge reads $P_1$. It falls to $P_2$ when the valve is opened. The speed of water is proportional to:",
+  "options": [
+   "$\\sqrt{P_1-P_2}$",
+   "$(P_1-P_2)^2$",
+   "$(P_1-P_2)^4$",
+   "$P_1-P_2$"
+  ],
+  "answer": "A"
+ },
+ "scenes": [
+  {
+   "type": "intro",
+   "title": "Today: *Bernoulli Principle*",
+   "mood": "wow",
+   "visual": {
+    "name": "tap",
+    "start": 0.15,
+    "d": 0.7
+   },
+   "lines": [
+    {
+     "say": "This question looks hard, but it is not!",
+     "cap": "This question looks hard, but it is not! 😎",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "hook",
+   "title": "Why did pressure *drop?*",
+   "mood": "think",
+   "visual": {
+    "name": "tap",
+    "openAt": 0,
+    "after": 0.35,
+    "big": true,
+    "q": 1
+   },
+   "lines": [
+    {
+     "say": "Open the tap, and the pressure gauge drops at once!",
+     "cap": "Open the tap, and the pressure gauge drops!",
+     "sfx": "whoosh"
+    },
+    {
+     "say": "So where did that pressure go?",
+     "cap": "So where did that pressure go? 👀",
+     "sfx": "pop",
+     "pause": 0.35
+    }
+   ]
+  },
+  {
+   "type": "concept",
+   "title": "Pressure became *speed!*",
+   "mood": "wow",
+   "visual": {
+    "name": "tap",
+    "openAt": 1,
+    "energy": true,
+    "speed": true,
+    "d": 1.4
+   },
+   "lines": [
+    {
+     "say": "Valve closed, so the water is at rest. There is only pressure.",
+     "cap": "Valve closed: water at rest, only pressure."
+    },
+    {
+     "say": "Valve open, and the same pressure turns into speed!",
+     "cap": "Valve open: the same pressure turns into speed! 🌊",
+     "sfx": "whoosh"
+    },
+    {
+     "say": "That is Bernoulli's principle.",
+     "cap": "That is Bernoulli's principle.",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "question",
+   "title": "Now the JEE question",
+   "mood": "think",
+   "visual": {
+    "name": "slim"
+   },
+   "lines": [
+    {
+     "say": "The reading falls from P one to P two.",
+     "cap": "The reading falls from P₁ to P₂."
+    },
+    {
+     "say": "So what is the speed of water proportional to? Think!",
+     "cap": "So what is the speed proportional to? Think!",
+     "sfx": "tick",
+     "pause": 1
+    }
+   ]
+  },
+  {
+   "type": "board",
+   "title": "Just one equation",
+   "visual": {
+    "name": "slim"
+   },
+   "steps": [
+    {
+     "tex": "P_1 + 0 = P_2 + \\tfrac12\\rho v^2",
+     "at": 0,
+     "write": 2
+    },
+    {
+     "tex": "P_1 - P_2 = \\tfrac12\\rho v^2",
+     "at": 1,
+     "write": 1.4
+    },
+    {
+     "tex": "v = \\sqrt{\\frac{2(P_1-P_2)}{\\rho}}",
+     "at": 2,
+     "write": 1.4
+    },
+    {
+     "tex": "v \\propto \\sqrt{P_1-P_2}",
+     "at": 3,
+     "hl": true,
+     "write": 1.2
+    }
+   ],
+   "lines": [
+    {
+     "say": "The speed was zero at first, and v later. Apply Bernoulli on both sides.",
+     "cap": "Speed was zero, then v. Apply Bernoulli!"
+    },
+    {
+     "say": "The pressure difference equals half rho v squared.",
+     "cap": "Pressure difference = ½ρv²"
+    },
+    {
+     "say": "Solve for v, and a root appears.",
+     "cap": "Solve for v, and a root appears."
+    },
+    {
+     "say": "So the speed goes as the root of the pressure difference!",
+     "cap": "So speed ∝ √(pressure difference)!",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "answer",
+   "title": "Answer: *Option A*",
+   "mood": "wow",
+   "tip": "$P$ drops → we get $v$. It is $v^2$, so expect a *root*!",
+   "visual": {
+    "name": "slim",
+    "start": -1,
+    "gauge": true,
+    "gx": 560
+   },
+   "lines": [
+    {
+     "say": "The answer is option A!",
+     "cap": "The answer is option A! ✅",
+     "sfx": "ding"
+    },
+    {
+     "say": "Remember, the formula has v squared, so the answer has a root.",
+     "cap": "Remember: v² in the formula, so a root in the answer."
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "title": "Speed: *how many times?*",
+   "mood": "think",
+   "visual": {
+    "name": "tap",
+    "start": 0.2,
+    "times": true
+   },
+   "lines": [
+    {
+     "say": "Now you tell me. If the pressure difference becomes four times, how many times is the speed? Comment below!",
+     "cap": "Pressure difference 4 times: how many times the speed? 👇",
+     "pause": 0.3
+    }
+   ]
+  }
+ ],
+ "cta": {
+  "headline": "Physics, *without rote learning*",
+  "say": "Follow, and comment the word link. We will send you the mock paper!",
+  "cap": "Follow, and comment LINK!",
+  "offer": "We send the full mock paper"
+ },
+ "lab": {
+  "title": "Change pressure, *watch speed*",
+  "formula": "v = √(2ΔP/ρ)",
+  "x": {
+   "label": "ΔP",
+   "unit": "kPa",
+   "from": 0,
+   "to": 100
+  },
+  "y": {
+   "label": "v",
+   "unit": "m/s"
+  },
+  "f": "sqrt(2*x)",
+  "digits": 1,
+  "stops": [
+   {
+    "at": 0,
+    "x": 20
+   },
+   {
+    "at": 1,
+    "x": 80
+   }
+  ],
+  "lines": [
+   {
+    "say": "Set the pressure difference to twenty, and the speed is about six.",
+    "cap": "Set ΔP = 20: speed is about 6 🎛️",
+    "pause": 1
+   },
+   {
+    "say": "Now make it four times. The speed only doubles!",
+    "cap": "Now 4 times ΔP: speed only doubles! 🤯",
+    "pause": 1
+   },
+   {
+    "say": "That is the effect of the root.",
+    "cap": "That is the effect of the root."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "The *wrong* solution",
+  "steps": [
+   {
+    "tex": "P_1 - P_2 \\to v",
+    "at": 0
+   },
+   {
+    "tex": "v \\propto P_1 - P_2",
+    "at": 1
+   }
+  ],
+  "wrongStep": 1,
+  "lines": [
+   {
+    "say": "Most students think, the pressure drops and the speed goes up.",
+    "cap": "Most students: pressure drops, speed goes up."
+   },
+   {
+    "say": "And they write that speed is proportional to the pressure difference.",
+    "cap": "And they write: v ∝ (P₁ − P₂)",
+    "pause": 0.7
+   },
+   {
+    "say": "Here is the mistake! Energy has the square of the speed.",
+    "cap": "Here is the mistake! Energy has v² ❌",
+    "pause": 0.8
+   }
+  ]
+ },
+ "patterns": {
+  "story": {
+   "scenes": {
+    "0": {
+     "lines": [
+      {
+       "say": "Come, listen to the story of a tap!",
+       "cap": "Come, listen to the story of a tap! 🚿"
+      }
+     ]
+    },
+    "1": {
+     "lines": [
+      {
+       "say": "One morning Riya opened the tap, and the pressure gauge dropped!",
+       "cap": "Riya opened the tap, and the gauge dropped!"
+      },
+      {
+       "say": "She began to wonder, where did the pressure go?",
+       "cap": "She wondered: where did the pressure go? 🤔"
+      }
+     ]
+    },
+    "2": {
+     "lines": [
+      {
+       "say": "While the valve was closed, the water sat still. There was only pressure.",
+       "cap": "Valve closed: the water sat still."
+      },
+      {
+       "say": "Riya opened the valve, and that same pressure became speed!",
+       "cap": "Valve open: that same pressure became speed! 🌊"
+      },
+      {
+       "say": "This is the secret Bernoulli told us.",
+       "cap": "This is the secret Bernoulli told us."
+      }
+     ]
+    }
+   }
+  }
+ },
+ "labels": {}
+}

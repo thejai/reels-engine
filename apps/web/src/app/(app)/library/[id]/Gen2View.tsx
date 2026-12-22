@@ -17,7 +17,7 @@ type Script = {
 
 /** A Generator 2.0 reel, in every state: working, choose a pattern, rendering, ready. */
 export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
-  const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null };
+  const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null; lang?: string | null };
   const { reel, check, voice } = (v.script ?? {}) as Script;
   const busy = ["pending", "approved", "voicing", "rendering"].includes(v.renderStatus);
   const chosen = generator.patterns.find((p) => p.id === brief.pattern);
@@ -38,6 +38,7 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
         <div className="mt-1 text-xs text-zinc-500">
           {generator.name}
           {chosen ? ` · ${chosen.name}` : ""}
+          {chosen && brief.lang === "en" ? " · English" : ""}
           {chosen && voice ? ` · Voice: ${voice.id[0]!.toUpperCase()}${voice.id.slice(1)}` : ""}
           {brief.question.source ? ` · ${brief.question.source}` : ""}
         </div>
@@ -124,6 +125,9 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/api/preview/${v.id}/${p.id}?t=${v.createdAt.getTime()}`} alt={`${p.name} preview`} className="w-full rounded-lg bg-black" style={{ aspectRatio: "1110 / 640" }} />
                   <button className={`mt-4 w-full justify-center ${best ? "btn" : "btn-ghost"}`}>Make this reel</button>
+                  <button formAction={choosePattern.bind(null, v.id, p.id, "en")} className="btn-ghost mt-2 w-full justify-center text-xs" title="Voice, captions and titles all in English">
+                    Make it in English
+                  </button>
                 </form>
               );
             })}

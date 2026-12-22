@@ -10,6 +10,10 @@
     "keyword": "LINK",
     "offer": "Poora mock paper bhejenge"
   },
+  "english": {
+    "cta": { "headline": "One concept a day, *no rote learning*", "say": "Follow, and comment the word link. We will send you the mock paper!", "cap": "Follow, and comment LINK!", "offer": "We send you the full mock paper" },
+    "labels": { "GALTI PAKDO": "SPOT THE MISTAKE", "GALAT!": "WRONG!", "SABOOT": "EVIDENCE", "Save karo": "Save this", "Dost ko bhejo": "Send to a friend", "JEE wali Didi": "JEE Mentor" }
+  },
   "voices": [
     { "id": "aarav",  "gender": "male",   "mix": { "33": 1 } },
     { "id": "ananya", "gender": "female", "mix": { "31": 1 } },
@@ -17,24 +21,34 @@
     { "id": "meera",  "gender": "female", "mix": { "32": 1 } },
     { "id": "rohan",  "gender": "male",   "mix": { "33": 0.55, "16": 0.45 } },
     { "id": "kavya",  "gender": "female", "mix": { "31": 0.55, "21": 0.45 } },
-    { "id": "dev",    "gender": "male",   "mix": { "34": 0.75, "17": 0.25 } },
-    { "id": "arjun",  "gender": "male",   "mix": { "33": 0.75, "18": 0.25 } },
-    { "id": "vihaan", "gender": "male",   "mix": { "34": 0.55, "14": 0.45 } }
+    { "id": "dev",    "gender": "male",   "mix": { "34": 0.55, "17": 0.45 } },
+    { "id": "arjun",  "gender": "male",   "mix": { "33": 0.55, "18": 0.45 } },
+    { "id": "vihaan", "gender": "male",   "mix": { "34": 0.55, "14": 0.45 } },
+    { "id": "yash",   "gender": "male",   "mix": { "33": 0.62, "26": 0.38 }, "tuned": true },
+    { "id": "tara",   "gender": "female", "mix": { "32": 0.62, "23": 0.38 }, "tuned": true },
+    { "id": "kunal",  "gender": "male",   "mix": { "33": 0.62, "27": 0.38 }, "tuned": true },
+    { "id": "diya",   "gender": "female", "mix": { "32": 0.62, "3": 0.38 },  "tuned": true },
+    { "id": "neel",   "gender": "male",   "mix": { "34": 0.62, "11": 0.38 }, "tuned": true },
+    { "id": "riya",   "gender": "female", "mix": { "31": 0.5, "32": 0.5 },   "tuned": true },
+    { "id": "grace",  "gender": "female", "mix": { "3": 1 },  "tuned": true, "lang": "en" },
+    { "id": "ryan",   "gender": "male",   "mix": { "16": 1 }, "tuned": true, "lang": "en" },
+    { "id": "emma",   "gender": "female", "mix": { "21": 1 }, "tuned": true, "lang": "en" },
+    { "id": "george", "gender": "male",   "mix": { "26": 1 }, "tuned": true, "lang": "en" }
   ],
   "students": [
     { "id": "boy",  "mix": { "34": 1 }, "pitch": 1.13 },
     { "id": "boy2", "mix": { "33": 1 }, "pitch": 1.17 }
   ],
   "patterns": [
-    { "id": "teacher",  "name": "Teacher",      "look": "Cartoon teacher explains",                 "voices": "male",   "speed": 1.00 },
-    { "id": "notebook", "name": "Notebook",     "look": "Hand-drawn topper notes",                  "voices": "any",    "speed": 0.98, "theme": "paper" },
-    { "id": "chat",     "name": "Chat",         "look": "Student asks, senior replies",             "voices": "female", "speed": 1.02 },
-    { "id": "cinema",   "name": "Cinematic",    "look": "Big visuals, punchy words",                "voices": "male",   "speed": 1.03 },
-    { "id": "quiz",     "name": "Quiz Show",    "look": "Game show with timer and score",           "voices": "any",    "speed": 1.03,  "theme": "arcade" },
-    { "id": "movie",    "name": "Cinematic AI", "look": "Movie look: 3D depth, light, moving camera", "voices": "any",  "speed": 0.97 },
-    { "id": "story",    "name": "Story",        "look": "A comic story told by a wise owl",         "voices": "any",    "speed": 0.99, "theme": "comic" },
-    { "id": "mistake",  "name": "Galti Pakdo",  "look": "First the wrong solution, then the catch", "voices": "any",    "speed": 1.00, "theme": "noir", "needs": "mistake" },
-    { "id": "formula",  "name": "Formula Lab",  "look": "Change a value, watch the graph move",     "voices": "any",    "speed": 0.98, "theme": "console", "needs": "lab" },
-    { "id": "exam",     "name": "Exam Hall",    "look": "Solved in a mock test, with the clock on", "voices": "any",    "speed": 1.03,  "theme": "exam" }
+    { "id": "teacher",  "name": "Teacher",      "look": "Cartoon teacher explains",                 "voices": "male",   "speed": 1.08 },
+    { "id": "notebook", "name": "Notebook",     "look": "Hand-drawn topper notes",                  "voices": "any",    "speed": 1.05, "theme": "paper" },
+    { "id": "chat",     "name": "Chat",         "look": "Student asks, senior replies",             "voices": "female", "speed": 1.08 },
+    { "id": "cinema",   "name": "Cinematic",    "look": "Big visuals, punchy words",                "voices": "male",   "speed": 1.1 },
+    { "id": "quiz",     "name": "Quiz Show",    "look": "Game show with timer and score",           "voices": "any",    "speed": 1.1,  "theme": "arcade" },
+    { "id": "movie",    "name": "Cinematic AI", "look": "Movie look: 3D depth, light, moving camera", "voices": "any",  "speed": 1.02 },
+    { "id": "story",    "name": "Story",        "look": "A comic story told by a wise owl",         "voices": "any",    "speed": 1.05, "theme": "comic" },
+    { "id": "mistake",  "name": "Galti Pakdo",  "look": "First the wrong solution, then the catch", "voices": "any",    "speed": 1.06, "theme": "noir", "needs": "mistake" },
+    { "id": "formula",  "name": "Formula Lab",  "look": "Change a value, watch the graph move",     "voices": "any",    "speed": 1.05, "theme": "console", "needs": "lab" },
+    { "id": "exam",     "name": "Exam Hall",    "look": "Solved in a mock test, with the clock on", "voices": "any",    "speed": 1.1,  "theme": "exam" }
   ]
 }
