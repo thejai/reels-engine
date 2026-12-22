@@ -6,7 +6,7 @@ export const istDate = (d: Date | string) => new Date(d).toLocaleString("en-IN",
 export const istDateTime = (d: Date | string) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 export const dayOf = (startDate: string, date = todayIst()) => Math.round((Date.parse(date) - Date.parse(startDate)) / 86_400_000) + 1;
 
-export type SeriesNav = { id: string; name: string; color: string; active: boolean; day: number; totalDays: number; made: number; posted: number; todayState: "none" | "making" | "ready" | "posted" | "failed" };
+export type SeriesNav = { id: string; name: string; color: string; active: boolean; day: number; totalDays: number; made: number; posted: number; todayState: "none" | "making" | "ready" | "posted" | "failed" | "choose" };
 
 /** Series with today's state, for the sidebar and the Today board. */
 export async function seriesNav(): Promise<SeriesNav[]> {
@@ -22,7 +22,7 @@ export async function seriesNav(): Promise<SeriesNav[]> {
     const mine = eps.filter((x) => x.e.seriesId === s.id);
     const day = Math.min(s.totalDays, Math.max(1, dayOf(s.startDate, today)));
     const tod = mine.find((x) => x.e.date === today) ?? mine.find((x) => x.e.day === day);
-    const todayState: SeriesNav["todayState"] = !tod ? "none" : tod.e.postedAt ? "posted" : tod.status === "done" ? "ready" : tod.status === "failed" ? "failed" : "making";
+    const todayState: SeriesNav["todayState"] = !tod ? "none" : tod.e.postedAt ? "posted" : tod.status === "done" ? "ready" : tod.status === "failed" ? "failed" : tod.status === "storyboard" ? "choose" : "making";
     return { id: s.id, name: s.name, color: s.color, active: s.active, day, totalDays: s.totalDays, made: mine.filter((x) => x.status === "done").length, posted: mine.filter((x) => x.e.postedAt).length, todayState };
   });
 }
@@ -59,4 +59,40 @@ export async function jeeReels(filter: { seriesId?: string; subject?: string; li
     difficulty: r.difficulty,
     posted: !!r.postedAt || !!(r.v.brief as { postedAt?: string } | null)?.postedAt,
   }));
+}
+
+export type DayState = "posted" | "ready" | "making" | "choose" | "failed" | "planned" | "missed";
+export type BoardDay = { day: number; date: string; state: DayState; videoId: string | null; title: string };
+export type SeriesBoard = { id: string; name: string; color: string; active: boolean; dailyAt: string; totalDays: number; today: number; days: BoardDay[]; created: number; waiting: number; toCreate: number; missed: number; nextFree: number | null };
+
+export const dateOfDay = (startDate: string, day: number) => new Date(Date.parse(startDate) + (day - 1) * 86_400_000).toISOString().slice(0, 10);
+
+/** The day a new reel takes: the first empty one from today on, else the earliest missed one. */
+export function freeDay(totalDays: number, today: number, taken: Set<number>): number | null {
+  const all = Array.from({ length: totalDays }, (_, i) => i + 1).filter((d) => !taken.has(d));
+  return all.find((d) => d >= today) ?? all[0] ?? null;
+}
+
+/** Every day of the series: which reels are created, and which are still to be created. */
+export async function seriesBoards(ids?: string[]): Promise<SeriesBoard[]> {
+  const series = await db.select().from(t.jeeSeries).where(ids ? inArray(t.jeeSeries.id, ids) : undefined).orderBy(desc(t.jeeSeries.active), asc(t.jeeSeries.createdAt));
+  if (!series.length) return [];
+  const eps = await db
+    .select({ e: t.jeeEpisodes, status: t.videos.renderStatus, caption: t.videos.caption })
+    .from(t.jeeEpisodes)
+    .leftJoin(t.videos, eq(t.videos.id, t.jeeEpisodes.videoId))
+    .where(inArray(t.jeeEpisodes.seriesId, series.map((s) => s.id)));
+  return series.map((s) => {
+    const mine = new Map(eps.filter((x) => x.e.seriesId === s.id).map((x) => [x.e.day, x]));
+    const today = dayOf(s.startDate);
+    const themes = (s.idea as { dayThemes?: string[] } | null)?.dayThemes ?? [];
+    const days = Array.from({ length: s.totalDays }, (_, i): BoardDay => {
+      const day = i + 1;
+      const x = mine.get(day);
+      const state: DayState = !x ? (day < today ? "missed" : "planned") : x.status === "done" ? (x.e.postedAt ? "posted" : "ready") : x.status === "failed" ? "failed" : x.status === "storyboard" ? "choose" : "making";
+      return { day, date: x?.e.date ?? dateOfDay(s.startDate, day), state, videoId: x?.e.videoId ?? null, title: x?.caption ?? themes[i] ?? "" };
+    });
+    const n = (...st: DayState[]) => days.filter((d) => st.includes(d.state)).length;
+    return { id: s.id, name: s.name, color: s.color, active: s.active, dailyAt: s.dailyAt, totalDays: s.totalDays, today, days, created: n("posted", "ready"), waiting: n("making", "choose", "failed"), toCreate: n("planned"), missed: n("missed"), nextFree: freeDay(s.totalDays, today, new Set(mine.keys())) };
+  });
 }

@@ -19,7 +19,7 @@ const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "pa
 const PYTHON = join(HOME, ".venv", "bin", "python");
 const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string }[] };
 
-export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; jeeQuestionId?: string | null };
+export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
 export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
@@ -98,7 +98,13 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     if (!script) {
       const keys = await ctx.loadKeys();
       const g = guide();
-      const q: Gen2Question = { ...brief.question, cta: { text: s.cta, keyword: s.ctaKeyword } };
+      const [sr] = brief.seriesId && brief.day ? await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)) : [];
+      const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[] };
+      const q: Gen2Question = {
+        ...brief.question,
+        cta: { text: sr?.cta || s.cta, keyword: s.ctaKeyword },
+        series: sr && idea.dayCounter !== false ? { title: idea.title || sr.name, day: brief.day!, total: sr.totalDays, hashtags: idea.hashtags ?? [] } : undefined,
+      };
       await stage("Solving the question and writing the concept", 0.08);
       const [first, blind] = await Promise.all([
         writeConcept(q, g, keys),

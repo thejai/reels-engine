@@ -1,7 +1,14 @@
 import generator from "@reels/generator2/generator.json";
+import { SeriesProgress } from "@/components/jee/SeriesProgress";
+import { seriesBoards } from "@/lib/jee";
 import { NewReelForm } from "./NewReelForm";
 
-export default function NewJeeReel() {
+export const dynamic = "force-dynamic";
+
+export default async function NewJeeReel({ searchParams }: { searchParams: Promise<{ series?: string }> }) {
+  const { series: wanted } = await searchParams;
+  const boards = await seriesBoards();
+  const first = boards.find((b) => b.id === wanted)?.id ?? "";
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-6">
@@ -11,7 +18,7 @@ export default function NewJeeReel() {
         </div>
         <p className="mt-2 max-w-2xl text-sm text-zinc-400">Paste a JEE question. It is solved twice, turned into one clear concept, and drawn in {generator.patterns.length} patterns. You pick a pattern, then the reel and its Instagram caption are made.</p>
       </div>
-      <NewReelForm />
+      <NewReelForm series={boards.map((b) => ({ id: b.id, name: b.name, nextFree: b.nextFree, totalDays: b.totalDays, progress: <SeriesProgress board={b} /> }))} initial={first} />
       <div className="mt-6 grid grid-cols-5 gap-3">
         {generator.patterns.map((p, i) => (
           <div key={p.id} className="card !p-4">

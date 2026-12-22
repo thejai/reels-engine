@@ -8,7 +8,7 @@ import { z } from "zod";
 import { rateQuestions } from "./jee";
 import type { Keys } from "./providers";
 
-export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string } };
+export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; hashtags: string[] } };
 
 const Line = z.object({ say: z.string().min(1), cap: z.string().min(1) }).passthrough();
 const Scene = z
@@ -71,6 +71,7 @@ export const questionBlock = (q: Gen2Question) =>
     q.figure ? `FIGURE: ${q.figure}` : "",
     q.options.length ? `OPTIONS:\n${q.options.map((o, i) => `(${"ABCD"[i]}) ${o}`).join("\n")}` : "No options: numerical or written answer.",
     q.cta ? `CLOSING CALL TO ACTION of this page (use it in reel.cta): ${q.cta.text || "follow the page"}\nComment keyword: ${q.cta.keyword || "none"}` : "",
+    q.series ? `SERIES: this reel is day ${q.series.day} of ${q.series.total} of "${q.series.title}". Say the day in the opening line (the number as a Devanagari word), show "Day ${q.series.day}" in its caption and in post.hook, and give viewers the next day as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");

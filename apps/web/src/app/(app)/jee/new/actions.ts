@@ -3,25 +3,58 @@ import { envKeys, readQuestionPhoto, type Gen2Question, type Keys } from "@reels
 import { db, schema as t } from "@reels/db";
 import { decryptToken } from "@reels/db/crypto";
 import generator from "@reels/generator2/generator.json";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { dateOfDay, dayOf, freeDay } from "@/lib/jee";
 
+const UUID = /^[0-9a-f-]{36}$/;
 const refresh = (id: string) => {
   revalidatePath(`/library/${id}`);
   revalidatePath("/jee", "layout");
 };
 
-async function queue(question: Gen2Question, jeeQuestionId: string | null) {
-  const [video] = await db
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Give a reel the next free day of a series. Null when every day is taken. */
+async function takeDay(tx: Tx, seriesId: string, videoId: string, questionId: string | null) {
+  // the row lock keeps two reels added at the same moment from taking the same day
+  const [sr] = await tx.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, seriesId)).for("update");
+  if (!sr) return null;
+  const taken = new Set((await tx.select({ day: t.jeeEpisodes.day }).from(t.jeeEpisodes).where(eq(t.jeeEpisodes.seriesId, seriesId))).map((e) => e.day));
+  // the worker claims days without that lock: a day it took meanwhile is skipped
+  for (let day = freeDay(sr.totalDays, dayOf(sr.startDate), taken); day; day = freeDay(sr.totalDays, dayOf(sr.startDate), taken)) {
+    const got = await tx.insert(t.jeeEpisodes).values({ seriesId, day, date: dateOfDay(sr.startDate, day), questionId, videoId }).onConflictDoNothing().returning();
+    if (got.length) return day;
+    taken.add(day);
+  }
+  return null;
+}
+
+class SeriesFull extends Error {}
+const FULL = "Every day of this series already has a reel. Add more days in the series settings, or choose another series.";
+
+async function queue(question: Gen2Question, jeeQuestionId: string | null, seriesId?: string) {
+  return db.transaction(async (tx) => {
+    const id = await insertReel(tx, question, jeeQuestionId);
+    if (!seriesId) return id;
+    const day = await takeDay(tx, seriesId, id, jeeQuestionId);
+    if (!day) throw new SeriesFull();
+    await tx.update(t.videos).set({ brief: { kind: "gen2", question, jeeQuestionId, pattern: null, seriesId, day } }).where(eq(t.videos.id, id));
+    return id;
+  });
+}
+
+async function insertReel(tx: Tx, question: Gen2Question, jeeQuestionId: string | null) {
+  const [video] = await tx
     .insert(t.videos)
     .values({ format: "jee", brief: { kind: "gen2", question, jeeQuestionId, pattern: null }, renderStatus: "pending", stage: "Queued", progress: 0.01, caption: question.text.replace(/\$/g, "").slice(0, 90) })
     .returning({ id: t.videos.id });
   return video!.id;
 }
 
-export type NewReel = { text: string; options: string[]; answer: string; subject: string };
+export type NewReel = { text: string; options: string[]; answer: string; subject: string; seriesId?: string };
 
 /** A pasted question -> analysis and 5 patterns to choose from. Returns a message instead of throwing: Next hides server errors in production. */
 export async function createGen2(input: NewReel): Promise<{ error: string }> {
@@ -36,7 +69,41 @@ export async function createGen2(input: NewReel): Promise<{ error: string }> {
   const answer = !options.length ? a : /^[1-4]$/.test(a) ? "ABCD"[Number(a) - 1]! : a.toUpperCase();
   if (options.length && answer && !/^[A-D]$/.test(answer)) return { error: "The answer should be A, B, C or D." };
   const subject = ["physics", "chemistry", "maths"].includes(input.subject) ? input.subject : undefined;
-  redirect(`/library/${await queue({ text, options, answer, subject }, null)}`);
+  let id: string;
+  try {
+    id = await queue({ text, options, answer, subject }, null, UUID.test(input.seriesId ?? "") ? input.seriesId : undefined);
+  } catch (e) {
+    if (e instanceof SeriesFull) return { error: FULL };
+    throw e;
+  }
+  refresh(id);
+  redirect(`/library/${id}`);
+}
+
+/** Put a reel that is not in a series yet on the next free day of one. */
+export async function addToSeries(id: string, fd: FormData) {
+  await requireUser();
+  const seriesId = String(fd.get("seriesId") ?? "");
+  if (!UUID.test(seriesId)) return;
+  await db.transaction(async (tx) => {
+    const [v] = await tx.select().from(t.videos).where(eq(t.videos.id, id)).for("update");
+    if (!v || (await tx.select({ id: t.jeeEpisodes.id }).from(t.jeeEpisodes).where(eq(t.jeeEpisodes.videoId, id))).length) return;
+    const brief = v.brief as { jeeQuestionId?: string | null; postedAt?: string | null };
+    const day = await takeDay(tx, seriesId, id, brief.jeeQuestionId ?? null);
+    if (!day) return;
+    if (brief.postedAt) await tx.update(t.jeeEpisodes).set({ postedAt: new Date(brief.postedAt) }).where(eq(t.jeeEpisodes.videoId, id));
+    // only these two keys: the worker may be writing other columns of this row
+    await tx.update(t.videos).set({ brief: { ...brief, seriesId, day } }).where(eq(t.videos.id, id));
+  });
+  refresh(id);
+}
+
+/** Take the reel out of its series; its day is free again. The reel itself stays. */
+export async function removeFromSeries(id: string) {
+  await requireUser();
+  await db.delete(t.jeeEpisodes).where(eq(t.jeeEpisodes.videoId, id));
+  await db.update(t.videos).set({ brief: sql`${t.videos.brief} || '{"seriesId":null,"day":null}'::jsonb` }).where(eq(t.videos.id, id));
+  refresh(id);
 }
 
 /** Same, for a question from the question bank. */

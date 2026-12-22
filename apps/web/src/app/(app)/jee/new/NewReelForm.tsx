@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { createGen2, readPhoto } from "./actions";
 
 /** Phone photos are several MB: shrink to 1600 px so upload and reading stay quick. */
@@ -17,7 +17,11 @@ async function shrink(file: File): Promise<string> {
   return url;
 }
 
-export function NewReelForm() {
+type SeriesChoice = { id: string; name: string; nextFree: number | null; totalDays: number; progress: ReactNode };
+
+export function NewReelForm({ series, initial }: { series: SeriesChoice[]; initial: string }) {
+  const [seriesId, setSeriesId] = useState(initial);
+  const chosen = series.find((s) => s.id === seriesId);
   const [text, setText] = useState("");
   const [options, setOptions] = useState(["", "", "", ""]);
   const [answer, setAnswer] = useState("");
@@ -44,12 +48,13 @@ export function NewReelForm() {
   const send = () => {
     setErr(null);
     startSend(async () => {
-      const r = await createGen2({ text, options, answer, subject });
+      const r = await createGen2({ text, options, answer, subject, seriesId });
       if (r?.error) setErr(r.error);
     });
   };
 
   return (
+    <div className="space-y-6">
     <section className="panel space-y-4">
       <div>
         <div className="mb-1.5 flex items-center justify-between">
@@ -90,6 +95,21 @@ export function NewReelForm() {
           </select>
         </div>
       </div>
+      {series.length > 0 && (
+        <div>
+          <label className="label" htmlFor="sr">
+            Add to a series
+          </label>
+          <select id="sr" value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className="input">
+            <option value="">No series, a single reel</option>
+            {series.map((s) => (
+              <option key={s.id} value={s.id} disabled={!s.nextFree}>
+                {s.name} · {s.nextFree ? `Day ${s.nextFree} of ${s.totalDays}` : "full"}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {err && (
         <div role="alert" className="text-sm text-red-300">
           {err}
@@ -99,5 +119,7 @@ export function NewReelForm() {
         {sending ? "Sending…" : "Solve and show me 5 patterns"}
       </button>
     </section>
+    {chosen?.progress}
+    </div>
   );
 }

@@ -3,7 +3,8 @@ import { asc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyButton } from "@/components/jee/CopyButton";
-import { dayOf, istDate, todayIst } from "@/lib/jee";
+import { SeriesProgress } from "@/components/jee/SeriesProgress";
+import { dayOf, istDate, seriesBoards, todayIst } from "@/lib/jee";
 import { LiveRefresh } from "../../../library/LiveRefresh";
 import { deleteSeries, makeNextDay, retryVideo, setPosted, updateSeries } from "../../actions";
 
@@ -21,9 +22,10 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
     .leftJoin(t.jeeQuestions, sql`${t.jeeQuestions.id} = ${t.jeeEpisodes.questionId}`)
     .where(eq(t.jeeEpisodes.seriesId, id))
     .orderBy(asc(t.jeeEpisodes.day));
+  const [board] = await seriesBoards([id]);
   const today = todayIst();
   const todayDay = dayOf(sr.startDate, today);
-  const busy = eps.some((x) => (x.v && ["pending", "voicing", "rendering"].includes(x.v.renderStatus)) || !x.e.videoId);
+  const busy = eps.some((x) => (x.v && ["pending", "approved", "voicing", "rendering"].includes(x.v.renderStatus)) || !x.e.videoId);
   const days = Array.from({ length: sr.totalDays }, (_, i) => i + 1);
   const dateOf = (d: number) => new Date(Date.parse(sr.startDate) + (d - 1) * 86_400_000).toISOString().slice(0, 10);
   return (
@@ -41,11 +43,18 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
+          {board?.nextFree && (
+            <Link href={`/jee/new?series=${sr.id}`} className="btn px-4 py-2.5">
+              ✦ Add my question (Day {board.nextFree})
+            </Link>
+          )}
           <form action={makeNextDay.bind(null, sr.id)}>
-            <button className="btn px-4 py-2.5">✦ Make next day now</button>
+            <button className="btn-ghost px-4 py-2.5">Make next day now</button>
           </form>
         </div>
       </div>
+
+      {board && <SeriesProgress board={board} title={false} />}
 
       <div className="grid grid-cols-[1fr_340px] gap-6">
         <section className="panel !p-0">
@@ -79,6 +88,8 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
                           <span className="capitalize">{q.subject}</span> · {q.chapter} · difficulty {q.difficulty?.toFixed(0)}
                         </div>
                       </>
+                    ) : v ? (
+                      <div className="truncate text-zinc-200">{v.caption}</div>
                     ) : row ? (
                       <span className="text-zinc-500">picking a question…</span>
                     ) : (
@@ -98,6 +109,10 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
                             ↓
                           </a>
                         </div>
+                      ) : v.renderStatus === "storyboard" ? (
+                        <Link href={`/library/${v.id}`} className="text-violet-300 hover:underline">Choose a pattern</Link>
+                      ) : v.renderStatus === "failed" && (v.brief as { kind?: string } | null)?.kind === "gen2" ? (
+                        <Link href={`/library/${v.id}`} className="text-red-300 hover:underline">failed · open</Link>
                       ) : v.renderStatus === "failed" ? (
                         <form action={retryVideo.bind(null, v.id)}>
                           <button className="text-red-300 hover:underline">failed · retry</button>

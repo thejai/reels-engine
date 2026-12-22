@@ -15,7 +15,7 @@ const INSIGHTS = [
   ["/calendar", "Calendar"],
 ] as const;
 
-type SeriesNav = { id: string; name: string; color: string; active: boolean; day: number; totalDays: number; todayState: "none" | "making" | "ready" | "posted" | "failed" };
+type SeriesNav = { id: string; name: string; color: string; active: boolean; day: number; totalDays: number; todayState: "none" | "making" | "ready" | "posted" | "failed" | "choose" };
 
 const STATE: Record<SeriesNav["todayState"], [string, string]> = {
   none: ["○", "today's reel not made yet"],
@@ -23,6 +23,7 @@ const STATE: Record<SeriesNav["todayState"], [string, string]> = {
   ready: ["●", "today's reel is ready to post"],
   posted: ["✓", "today's reel is posted"],
   failed: ["!", "today's reel failed"],
+  choose: ["◑", "choose a pattern for today's reel"],
 };
 
 export function Sidebar({ jeeSeries = [] }: { jeeSeries?: SeriesNav[] }) {

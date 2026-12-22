@@ -2,8 +2,10 @@ import type { schema } from "@reels/db";
 import generator from "@reels/generator2/generator.json";
 import Link from "next/link";
 import { CopyButton } from "@/components/jee/CopyButton";
+import { SeriesProgress } from "@/components/jee/SeriesProgress";
+import { seriesBoards } from "@/lib/jee";
 import { cancelVideo } from "../../jee/actions";
-import { chooseAnother, choosePattern, retryGen2 } from "../../jee/new/actions";
+import { addToSeries, chooseAnother, choosePattern, removeFromSeries, retryGen2 } from "../../jee/new/actions";
 import { LiveRefresh } from "../LiveRefresh";
 
 type Script = {
@@ -12,12 +14,15 @@ type Script = {
 };
 
 /** A Generator 2.0 reel, in every state: working, choose a pattern, rendering, ready. */
-export function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
+export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
   const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null };
   const { reel, check } = (v.script ?? {}) as Script;
   const busy = ["pending", "approved", "voicing", "rendering"].includes(v.renderStatus);
   const chosen = generator.patterns.find((p) => p.id === brief.pattern);
   const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}&t=${v.updatedAt.getTime()}` : null;
+  const boards = await seriesBoards();
+  const board = boards.find((b) => b.days.some((d) => d.videoId === v.id));
+  const open = boards.filter((b) => b.nextFree);
   const pct = Math.round(v.progress * 100);
 
   return (
@@ -32,6 +37,30 @@ export function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
           {brief.question.source ? ` · ${brief.question.source}` : ""}
         </div>
       </div>
+
+      {board && (
+        <div>
+          <SeriesProgress board={board} videoId={v.id} />
+          <form action={removeFromSeries.bind(null, v.id)} className="mt-2 text-right">
+            <button className="text-xs text-zinc-400 hover:underline" title="The reel stays in your library; its day becomes free">Remove from this series</button>
+          </form>
+        </div>
+      )}
+      {!board && open.length > 0 && (
+        <form action={addToSeries.bind(null, v.id)} className="flex max-w-2xl items-end gap-2">
+          <div className="flex-1">
+            <label className="label" htmlFor="sr">Add this reel to a series</label>
+            <select id="sr" name="seriesId" className="input">
+              {open.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} · Day {b.nextFree} of {b.totalDays}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="btn-ghost">Add</button>
+        </form>
+      )}
 
       {check && !check.ok && (
         <div role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm text-red-100">

@@ -93,7 +93,7 @@ export default async function JeeToday() {
                       Day {sr.day} of {sr.totalDays} · {f.subject === "all" ? "all subjects" : f.subject} · {f.dailyAt} IST · {sr.made} made · {sr.posted} posted
                     </div>
                     <div className={`text-xs ${sr.todayState === "posted" ? "text-emerald-300" : sr.todayState === "ready" ? "text-amber-200" : sr.todayState === "failed" ? "text-red-300" : "text-zinc-400"}`}>
-                      {sr.active ? { none: `Today's reel: comes at ${f.dailyAt}`, making: "Today's reel: being made…", ready: "Today's reel: ready, post it", posted: "Today's reel: posted ✓", failed: "Today's reel: failed, retry it" }[sr.todayState] : "Paused"}
+                      {sr.active ? { none: `Today's reel: comes at ${f.dailyAt}`, making: "Today's reel: being made…", ready: "Today's reel: ready, post it", posted: "Today's reel: posted ✓", failed: "Today's reel: failed, retry it", choose: "Today's reel: choose a pattern" }[sr.todayState] : "Paused"}
                     </div>
                   </div>
                   <form action={makeNextDay.bind(null, sr.id)}>
