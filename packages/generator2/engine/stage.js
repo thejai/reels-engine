@@ -20,7 +20,7 @@ window.setup = async (reel, timeline) => {
     if (s.type === 'board') b = s.steps.map(x => `<div class="step ${x.hl ? 'hl' : ''}">${x.tex ? tex('\\displaystyle ' + x.tex) : rich(x.text)}</div>`).join('');
     return `<section class="scene ${s.type}">${h}${b}</section>`;
   }).join('');
-  els = [...document.querySelectorAll('.scene')];
+  els = [...document.querySelectorAll('.scene')]; if (NEW.includes(F)) setupNew();
   await Promise.all(['600 20px Baloo', '800 20px Baloo', '400 20px Kalam', '700 20px Kalam'].map(f => document.fonts.load(f)));
   await document.fonts.ready;
   // Shrink any board line that is too wide, and report anything that spills out of its area.
@@ -61,8 +61,8 @@ window.seek = async f => { end(f / T.fps);
   // background: ruled board + optional AI/stock clip
   g.clearRect(0, 0, 1080, 1920); const clip = $('#clip');
   if (S.clipFrames) { clip.style.display = $('#shade').style.display = 'block'; clip.src = `${S.clipFrames}/${String(Math.min(S.clipCount, Math.floor(lt * T.fps) + 1)).padStart(5, '0')}.jpg`; await clip.decode(); }
-  else { clip.style.display = $('#shade').style.display = 'none'; g.save(); if (F === 'cinema') camera(S, L, i, lt); C.draw(g, t); g.restore(); }
-  if (S.visual) { g.save(); if (F === 'notebook') polaroid(S, lt); if (F === 'quiz') tv(S, lt); if (F === 'cinema') camera(S, L, i, lt); g.globalAlpha = i && F === 'teacher' ? inn : 1; VISUALS[S.visual.name](g, { t: lt, dur: L.dur, since, lines: L.lines }, S.visual); g.restore(); }
+  else { clip.style.display = $('#shade').style.display = 'none'; g.save(); if (F === 'cinema') camera(S, L, i, lt); if (F === 'movie') movie(S, L, i, lt, since); else C.draw(g, t); g.restore(); }
+  if (S.visual && F !== 'movie') { g.save(); if (NEW.includes(F)) frameNew(S, L, i, lt); if (F === 'notebook') polaroid(S, lt); if (F === 'quiz') tv(S, lt); if (F === 'cinema') camera(S, L, i, lt); g.globalAlpha = i && F === 'teacher' ? inn : 1; VISUALS[S.visual.name](g, { t: lt, dur: L.dur, since, lines: L.lines }, S.visual); g.restore(); }
   el.querySelectorAll('h1>span,h2>span').forEach((w, k) => { const p = pop((lt + (i ? 0 : .25) - k * .07) / .3); w.style.transform = `scale(${p})`; });
   if (S.type === 'question') { const a = S.optionsAt ?? S.lines.length - 1; el.querySelectorAll('.opt').forEach((o, k) => { const p = ease((since(a) - k * .12) / .3); o.style.opacity = p; o.style.transform = `translateY(${(1 - p) * 40}px)`; }); }
   if (S.type === 'answer') {
@@ -77,6 +77,7 @@ window.seek = async f => { end(f / T.fps);
     x.style.clipPath = p >= 1 ? 'none' : `inset(-20px ${(1 - p) * 100}% -20px 0)`; x.style.visibility = p > 0 ? 'visible' : 'hidden';
     if (p > 0 && p < 1) { const r = x.getBoundingClientRect(); pen.style.display = 'block'; pen.style.left = r.left + r.width * p + 'px'; pen.style.top = r.top + r.height * (.45 + .25 * Math.sin(p * 40)) - 80 + 'px'; }
   });
+  if (NEW.includes(F)) return afterNew(S, L, i, lt, since, el, f);
   if (F !== 'teacher') return after(S, L, i, lt, since, el, f);
   // teacher: mouth follows the voice loudness, eyes blink, head bobs
   const m = clamp(T.mouth[f] / .2), mood = S.mood || 'happy', up = mood === 'wow' ? -14 : mood === 'think' ? -6 : 0;
@@ -99,8 +100,8 @@ window.audit = (i, lt) => {
   els.forEach((e, k) => { e.style.display = k === i ? 'block' : 'none'; e.style.transform = ''; });
   const px = g.getImageData(0, 0, 1080, 1920).data, ink = (x0, y0, x1, y1) => { let n = 0, m = 0; for (let y = Math.max(0, y0 | 0); y < Math.min(1920, y1); y += 5) for (let x = Math.max(0, x0 | 0); x < Math.min(1080, x1); x += 5) { m++; if (px[(y * 1080 + x) * 4 + 3] > 90) n++; } return m ? n / m : 0; };
   const at = `scene ${i + 1} (${S.type}) at ${lt.toFixed(1)} s: `;
-  const from = k => lt >= L.lines[Math.min(k, L.lines.length - 1)].start, steps = [...els[i].querySelectorAll('.step')];
-  els[i].querySelectorAll('h1,h2,.q,.opt,.step,.tip').forEach(x => { if ((x.matches('.opt') && S.type === 'question' && !from(S.optionsAt ?? S.lines.length - 1)) || (x.matches('.step') && !from(S.steps[steps.indexOf(x)].at ?? steps.indexOf(x)))) return;   // not on screen yet
+  const from = k => lt >= L.lines[Math.min(k, L.lines.length - 1)].start + .4, steps = [...els[i].querySelectorAll('.step')];
+  els[i].querySelectorAll('h1,h2,.q,.opt,.step,.tip').forEach(x => { if ((x.matches('.opt') && S.type === 'question' && !from(S.optionsAt ?? S.lines.length - 1)) || (x.matches('.tip') && !from(S.tipAt ?? 1)) || (x.matches('.step') && !from(S.steps[steps.indexOf(x)].at ?? steps.indexOf(x)))) return;   // not on screen yet
     x.style.visibility = 'visible'; const r = document.createRange(); r.selectNodeContents(x); const b = (x.matches('.opt') ? x : r).getBoundingClientRect(); if (ink(b.left, b.top, b.right, b.bottom) > (x.tagName[0] === 'H' ? .04 : .008)) bad.push(at + `the drawing covers the ${x.tagName[0] === 'H' ? 'title' : { q: 'question', opt: 'options', step: 'equation "' + (x.querySelector('annotation')?.textContent || x.textContent).slice(0, 40) + '"', tip: 'tip' }[x.classList[0]]}`); });
   if (ink(0, 1400, 1080, 1920) > .02) bad.push(at + 'the drawing goes below y 1400, into the captions');
   if (['hook', 'concept', 'cta'].includes(S.type) && ink(0, 430, 1080, 1400) < .004) bad.push(at + 'almost nothing is drawn');

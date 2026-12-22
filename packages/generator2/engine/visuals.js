@@ -47,4 +47,17 @@ const VISUALS = {
     g.restore();
     for (const p of o.points || []) { const q = pop(s.since(p.at || 0) / .4); if (q > 0) { D.dot(g, [X(p.x), Y(p.y)], 17 * q, C.coral); D.text(g, p.label || '', [X(p.x), Y(p.y) - 52], 46, C.chalk, 'center', q); } }
   },
+  // Turn a value and watch the result: opt {formula, x:{label,unit,from,to}, y:{label,unit}, f:"sqrt(2*x)", stops:[{at:lineIndex, x}], digits}. f uses x and Math functions (radians).
+  lab(g, s, o) {
+    const f = new Function('x', 'with(Math){return ' + o.f + '}'), X = o.x, dg = o.digits ?? 1, B = [170, 700, 960, 1090], st = o.stops || [];
+    let v = X.from; for (const q of st) v = lerp(v, q.x, ease(s.since(q.at) / 1.6));
+    const ys = [...Array(121)].map((_, i) => f(lerp(X.from, X.to, i / 120))).filter(isFinite), y0 = Math.min(0, ...ys), y1 = Math.max(...ys) * 1.06 || 1, px = x => lerp(B[0], B[2], (x - X.from) / (X.to - X.from)), py = y => lerp(B[3], B[1], (y - y0) / (y1 - y0));
+    const curve = (to, c, w, d) => { const p = []; for (let i = 0; i <= 120; i++) { const x = lerp(X.from, to, i / 120), y = f(x); if (isFinite(y)) p.push([px(x), py(y)]); } D.line(g, p, c, w, d); };
+    const n = q => q.toLocaleString('en-IN', { maximumFractionDigits: dg, minimumFractionDigits: dg }), now = f(v);
+    D.text(g, o.formula || '', [540, 560], 62, C.chalk); D.text(g, `${X.label} = ${n(v)}${X.unit ? ' ' + X.unit : ''}`, [300, 648], 56, C.sky); D.text(g, `${o.y.label} = ${n(now)}${o.y.unit ? ' ' + o.y.unit : ''}`, [770, 648], 56, C.gold);
+    D.line(g, [[B[0], B[1] - 10], [B[0], B[3]], [B[2] + 20, B[3]]], C.chalk, 6); curve(X.to, C.chalk + '55', 6, [4, 18]); curve(v, C.gold, 12); D.text(g, o.y.label, [B[0] - 62, B[1] + 30], 46, C.gold);
+    for (const q of st) if (s.since(q.at) > 1.6) { D.line(g, [[px(q.x), B[3]], [px(q.x), py(f(q.x))], [B[0], py(f(q.x))]], C.green, 4, [4, 14]); D.dot(g, [px(q.x), py(f(q.x))], 13, C.green); }
+    D.dot(g, [px(v), py(now)], 24, C.coral); D.line(g, [[B[0], 1180], [B[2], 1180]], C.chalk + '55', 18); D.line(g, [[B[0], 1180], [px(v), 1180]], C.sky, 18); D.dot(g, [px(v), 1180], 40, C.chalk); D.dot(g, [px(v), 1180], 24, C.sky);
+    D.text(g, n(X.from), [B[0], 1262], 46, C.chalk); D.text(g, n(X.to), [B[2], 1262], 46, C.chalk); D.text(g, X.label, [540, 1262], 48, C.sky);
+  },
 };

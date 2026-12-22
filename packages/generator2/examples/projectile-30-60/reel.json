@@ -189,5 +189,77 @@
     }
    ]
   }
- ]
+ ],
+ "lab": {
+  "title": "Angle ghumao, *height dekho*",
+  "formula": "H = u² sin²θ / 2g,  u = 20 m/s",
+  "x": {
+   "label": "θ",
+   "unit": "°",
+   "from": 0,
+   "to": 90
+  },
+  "y": {
+   "label": "H",
+   "unit": "m"
+  },
+  "f": "400*sin(x*PI/180)**2/20",
+  "digits": 0,
+  "stops": [
+   {
+    "at": 0,
+    "x": 30
+   },
+   {
+    "at": 1,
+    "x": 60
+   }
+  ],
+  "lines": [
+   {
+    "say": "तीस डिग्री पर हाइट आई पाँच मीटर।",
+    "cap": "30° par height: 5 metre",
+    "pause": 0.9
+   },
+   {
+    "say": "साठ डिग्री किया, तो सीधा पंद्रह मीटर!",
+    "cap": "60° kiya, toh seedha 15 metre! 🚀",
+    "pause": 0.9
+   },
+   {
+    "say": "यानी पूरे तीन गुना।",
+    "cap": "Yaani poore 3 guna."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "*Galat* solution",
+  "steps": [
+   {
+    "tex": "R_{30} = R_{60}",
+    "at": 0
+   },
+   {
+    "tex": "H_{30} : H_{60} = 1 : 1",
+    "at": 1
+   }
+  ],
+  "wrongStep": 1,
+  "lines": [
+   {
+    "say": "बहुत से स्टूडेंट्स देखते हैं कि रेंज सेम है।",
+    "cap": "Bahut se students: range same hai."
+   },
+   {
+    "say": "तो मान लेते हैं कि हाइट भी सेम होगी।",
+    "cap": "Toh maan lete hain ki height bhi same hogi.",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! ऊपर जाने वाली स्पीड तो अलग है।",
+    "cap": "Yahin galti hui! Upar wali speed alag hai ❌",
+    "pause": 0.8
+   }
+  ]
+ }
 }

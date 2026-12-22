@@ -80,7 +80,7 @@ export default async function JeeQuestions({ searchParams }: { searchParams: Pro
               {!q.usedAt && (
                 <div className="flex shrink-0 flex-col gap-1.5">
                   <form action={gen2FromBank.bind(null, q.id)}>
-                    <button className="btn w-full !px-3 !py-2 text-xs" title="Recommended: choose from 5 patterns">Generator 2.0</button>
+                    <button className="btn w-full !px-3 !py-2 text-xs" title="Recommended: choose from 10 patterns">Generator 2.0</button>
                   </form>
                   <form action={generateJeeReel.bind(null, q.id)}>
                     <button className="btn-ghost w-full justify-center text-xs">3D reel</button>

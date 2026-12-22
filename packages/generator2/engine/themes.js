@@ -29,6 +29,14 @@ const THEMES = {
   arcade: { bg: '#4a1fb8', chalk: '#ffffff', gold: '#ffd60a', coral: '#ff6b9d', sky: '#4ddcff', green: '#4be08a', ink: '#1d0b4f', shirt: '#ff6b9d', draw(g, t) { g.save(); g.translate(540, 860); g.rotate(t * .12); g.fillStyle = '#5b2bd4'; for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-190, -1500); g.lineTo(190, -1500); g.fill(); } g.restore(); } },
   // light paper, for the notebook format
   paper: { bg: '#fcf7ea', chalk: '#25304f', gold: '#d97706', coral: '#d6336c', sky: '#2f7fd6', green: '#2b9348', ink: '#fffdf6', shirt: '#2f7fd6', draw(g) { for (let y = 130; y < 1920; y += 74) D.line(g, [[0, y], [1080, y]], '#7fa8d92e', 3); D.line(g, [[92, 0], [92, 1920]], '#e0506a66', 4); for (let y = 90; y < 1920; y += 120) { D.dot(g, [40, y], 17, '#25304f22'); } } },
+  // a light comic page, for the story format
+  comic: { bg: '#fff3d1', chalk: '#1b1b1f', gold: '#d97706', coral: '#d6283b', sky: '#1f6fd1', green: '#23803d', ink: '#ffffff', shirt: '#1f6fd1', draw(g, t) { g.save(); g.translate(540, 900); g.rotate(t * .03); g.fillStyle = '#ffe08f'; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-150, -1500); g.lineTo(150, -1500); g.fill(); } g.restore(); } },
+  // a detective's board, for the mistake format
+  noir: { bg: '#1d1815', chalk: '#fbf5ea', gold: '#ffc24d', coral: '#ff6b6b', sky: '#8fd3ff', green: '#86e09a', ink: '#1d1815', shirt: '#d92f3a', draw(g, t) { const x = 540 + 260 * Math.sin(t * .35), q = g.createRadialGradient(x, 700, 60, x, 800, 1000); q.addColorStop(0, '#5a4636'); q.addColorStop(1, '#1d181500'); g.fillStyle = q; g.fillRect(0, 0, 1080, 1920); each(90, (i, a, b) => D.dot(g, [a * 1080, b * 1920], 3, '#ffffff0d')); } },
+  // an instrument panel, for the formula format
+  console: { bg: '#07212c', chalk: '#e9fbff', gold: '#ffd45e', coral: '#ff8a7a', sky: '#37d5ff', green: '#6df0a8', ink: '#07212c', shirt: '#37d5ff', draw(g, t) { GRID(g, '#37d5ff10', 45); GRID(g, '#37d5ff1c', 225); for (let i = 0; i < 5; i++) { const y = ((t * 90 + i * 400) % 2000) - 40; D.line(g, [[45 + i * 225, y - 90], [45 + i * 225, y]], '#37d5ff40', 5); } } },
+  // computer based test, for the exam format
+  exam: { bg: '#eef2f8', chalk: '#1d2433', gold: '#c26a00', coral: '#d6283b', sky: '#1d5fd0', green: '#23803d', ink: '#ffffff', shirt: '#1d3f8f', draw(g) { GRID(g, '#1d3f8f0a', 54); } },
   // all maths: graph paper with a travelling curve
   graphpaper: { bg: '#1b2a6b', chalk: '#ffffff', gold: '#ffd23f', coral: '#ff8c7a', sky: '#8fe3ff', green: '#94f0a6', ink: '#1b2a6b', shirt: '#f0764a', draw(g, t) { GRID(g, '#ffffff12', 54); GRID(g, '#ffffff1a', 270); wave(g, 960, 330, 170, .5, t, '#ffd23f1c', 14); } },
 };

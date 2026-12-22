@@ -116,7 +116,7 @@ export function NewReelForm({ series, initial }: { series: SeriesChoice[]; initi
         </div>
       )}
       <button type="button" className="btn px-6" disabled={sending || reading || text.trim().length < 10} onClick={send}>
-        {sending ? "Sending…" : "Solve and show me 5 patterns"}
+        {sending ? "Sending…" : "Solve and show me the patterns"}
       </button>
     </section>
     {chosen?.progress}

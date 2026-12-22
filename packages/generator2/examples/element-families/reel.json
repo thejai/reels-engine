@@ -326,5 +326,35 @@
     }
    }
   }
+ },
+ "mistake": {
+  "title": "*Galat* matching",
+  "steps": [
+   {
+    "text": "C. Halogen → Lv",
+    "at": 0
+   },
+   {
+    "text": "B. Chalcogen → Ts",
+    "at": 1
+   }
+  ],
+  "wrongStep": 0,
+  "lines": [
+   {
+    "say": "ज़्यादातर स्टूडेंट्स हैलोजन के आगे लिवरमोरियम लिख देते हैं।",
+    "cap": "Zyadatar students: Halogen → Livermorium"
+   },
+   {
+    "say": "और टेनेसीन को चैल्कोजन बना देते हैं।",
+    "cap": "Aur Tennessine ko chalcogen bana dete hain.",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! पहले लिवरमोरियम आता है, फिर टेनेसीन।",
+    "cap": "Yahin galti hui! Pehle Lv, phir Ts ❌",
+    "pause": 0.8
+   }
+  ]
  }
 }

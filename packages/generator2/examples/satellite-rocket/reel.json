@@ -256,5 +256,77 @@
     }
    ]
   }
- ]
+ ],
+ "lab": {
+  "title": "Orbit badlo, *speed dekho*",
+  "formula": "v₀ = √(GM/r)",
+  "x": {
+   "label": "r",
+   "unit": "R",
+   "from": 1,
+   "to": 9
+  },
+  "y": {
+   "label": "v₀",
+   "unit": "km/s"
+  },
+  "f": "7.9/sqrt(x)",
+  "digits": 1,
+  "stops": [
+   {
+    "at": 0,
+    "x": 2
+   },
+   {
+    "at": 1,
+    "x": 8
+   }
+  ],
+  "lines": [
+   {
+    "say": "सेंटर से दो आर दूर, स्पीड है लगभग साढ़े पाँच।",
+    "cap": "r = 2R par speed: lagbhag 5.6 km/s",
+    "pause": 0.9
+   },
+   {
+    "say": "चार गुना दूर जाओ, तो स्पीड आधी रह जाती है!",
+    "cap": "4 guna door jao, speed aadhi! 😮",
+    "pause": 0.9
+   },
+   {
+    "say": "दूर का ऑर्बिट, धीमी स्पीड।",
+    "cap": "Door ka orbit, dheemi speed."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "*Galat* solution",
+  "steps": [
+   {
+    "tex": "\\tfrac{m}{10}\\,v_x = m\\,v_0",
+    "at": 0
+   },
+   {
+    "tex": "v_x = 10v_0",
+    "at": 1
+   }
+  ],
+  "wrongStep": 0,
+  "lines": [
+   {
+    "say": "ज़्यादातर स्टूडेंट्स सैटेलाइट का मास अब भी एम लिखते हैं।",
+    "cap": "Zyadatar students satellite ka mass m likhte hain."
+   },
+   {
+    "say": "और रॉकेट की स्पीड दस गुना निकाल देते हैं।",
+    "cap": "Aur rocket ki speed 10 guna nikaal dete hain.",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! रॉकेट निकलने के बाद मास घट चुका है।",
+    "cap": "Yahin galti hui! Mass ab 9m/10 hai ❌",
+    "pause": 0.8
+   }
+  ]
+ }
 }

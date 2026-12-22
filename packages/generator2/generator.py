@@ -1,6 +1,6 @@
 """Generator 2.0. <concept> is a folder with reel.json + visuals.js, or a name inside examples/.
-  generator.py patterns <concept>          check the answer, then draw all 5 patterns on one sheet to choose from
-  generator.py make <concept> <1-5 | name> [--voice name]  render the chosen pattern + its Instagram caption
+  generator.py patterns <concept>          check the answer, then draw every pattern that fits it, to choose from
+  generator.py make <concept> <number | name> [--voice name]  render the chosen pattern + its Instagram caption
 Without --voice, the voice is picked from the question, so different reels sound different."""
 import copy, hashlib, json, os, pathlib, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -35,6 +35,8 @@ def pick_voice(base, pid):
 
 def seed(text): return int(hashlib.sha1(text.encode()).hexdigest(), 16)
 
+def fits(base, pid): return not PATTERNS[pid].get("needs") or bool(base.get(PATTERNS[pid]["needs"]))
+
 def build(d, base, pid, out):
     """One concept file -> the version for this pattern, in <out>/<pattern>/"""
     p, r = PATTERNS[pid], copy.deepcopy(base)
@@ -47,6 +49,12 @@ def build(d, base, pid, out):
     over = r.pop("patterns", {}).get(pid, {})
     for i, change in over.pop("scenes", {}).items(): r["scenes"][int(i)].update(change)
     r.update(over)
+    lab, wrong, types = r.pop("lab", None), r.pop("mistake", None), [s["type"] for s in r["scenes"]]
+    last = lambda t: len(types) - types[::-1].index(t)
+    if pid == "formula":     # an extra scene: turn the value, watch the result
+        r["scenes"].insert(last("concept"), {"type": "concept", "title": lab.pop("title"), "lines": lab.pop("lines"), "visual": {**lab, "name": "lab"}, "special": True})
+    if pid == "mistake":     # an extra scene: the solution most students write, and where it breaks
+        r["scenes"].insert(last("question"), {"type": "board", "title": wrong["title"], "lines": wrong["lines"], "steps": wrong["steps"], "wrongAt": wrong["wrongStep"], "special": True})
     student = CFG["students"][seed(r["question"]["text"]) % len(CFG["students"])]["id"]
     for s in r["scenes"]:
         for l in s["lines"]:
@@ -72,15 +80,17 @@ def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("patterns", "make"): sys.exit(__doc__)
     d, reel, out = load(sys.argv[2])
     if sys.argv[1] == "patterns":
-        dirs = [build(d, reel, p, out) for p in PATTERNS]
+        for f in out.glob("preview-*.jpg"): f.unlink()
+        dirs = [build(d, reel, p, out) for p in PATTERNS if fits(reel, p)]
         for o in dirs: run(sys.executable, ROOT / "engine/voice.py", o, o, "--estimate")
         secs = json.loads((dirs[0] / "timeline.json").read_text())["frames"] / 30
-        if secs > 56: sys.exit(f"LAYOUT PROBLEMS:\n- the reel would be about {secs:.0f} s: cut the spoken lines by {100 - 5000 / secs:.0f}%")
+        if secs > 130: sys.exit(f"LAYOUT PROBLEMS:\n- the reel would be about {secs:.0f} s, nobody watches that long: keep one idea and stay under 100 s")   # otherwise the concept decides the length
         run("node", ROOT / "engine/sheet.js", ROOT / "generator.json", d / "reel.json", out / "patterns.jpg", *dirs)
         return
-    c = sys.argv[3] if len(sys.argv) > 3 else stop("choose a pattern: 1-5 or " + ", ".join(PATTERNS))
+    c = sys.argv[3] if len(sys.argv) > 3 else stop("choose a pattern: a number or " + ", ".join(PATTERNS))
     pid = list(PATTERNS)[int(c) - 1] if c.isdigit() and 1 <= int(c) <= len(PATTERNS) else c.lower()
     if pid not in PATTERNS: stop(f"no pattern '{c}'")
+    if not fits(reel, pid): stop(f"{pid} needs \"{PATTERNS[pid]['needs']}\" in reel.json")
     o = build(d, reel, pid, out)
     run(sys.executable, ROOT / "engine/voice.py", o, o); run("node", ROOT / "engine/render.js", o, o, *sys.argv[4:])
     if "--stills" in sys.argv: return

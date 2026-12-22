@@ -76,7 +76,7 @@ importers:
         version: link:../../packages/generator2
       '@remotion/bundler':
         specifier: 4.0.550
-        version: 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer':
         specifier: 4.0.550
         version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -149,8 +149,17 @@ importers:
       '@fontsource/baloo-2':
         specifier: ^5
         version: 5.3.1
+      '@fontsource/bangers':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cinzel':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/kalam':
         specifier: ^5
+        version: 5.3.1
+      '@fontsource/share-tech-mono':
+        specifier: ^5.3.1
         version: 5.3.1
       katex:
         specifier: ^0.19.1
@@ -169,7 +178,7 @@ importers:
         version: 9.8.2(@types/react@19.3.4)(immer@11.2.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@remotion/cli':
         specifier: 4.0.550
-        version: 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+        version: 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@remotion/three':
         specifier: 4.0.550
         version: 4.0.550(@react-three/fiber@9.8.2(@types/react@19.3.4)(immer@11.2.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(remotion@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(three@0.187.0)
@@ -191,7 +200,7 @@ importers:
     devDependencies:
       '@remotion/bundler':
         specifier: 4.0.550
-        version: 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer':
         specifier: 4.0.550
         version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -855,8 +864,17 @@ packages:
   '@fontsource/baloo-2@5.3.1':
     resolution: {integrity: sha512-2rhPp7Ael9UFdXDTN5jTXfc4EiLUSzR6XsTBlE4o5n500mzcgb+BOVN9O7w7cx4I9mPg3+K3eVYbCEJJoQZRLA==}
 
+  '@fontsource/bangers@5.3.1':
+    resolution: {integrity: sha512-L1n8Io4bVm2JwEMvjq3wjlkR40faOhC1/LH7A/3aIKVG8+6j/ynoCKjIoWN8riIP2cHdi4oMZ0Z8nvMD/AWIkg==}
+
+  '@fontsource/cinzel@5.3.1':
+    resolution: {integrity: sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==}
+
   '@fontsource/kalam@5.3.1':
     resolution: {integrity: sha512-QpaS1JPtB6h3nSMars+m4XQzTmPFzIjLbpufaRO1V3CuLLbYFkCnw2T75BoHvGsvAveIM/0FMV9K9NnayEDtZw==}
+
+  '@fontsource/share-tech-mono@5.3.1':
+    resolution: {integrity: sha512-QmsitwQJrPROoa7K+31Fik5fCMSI8guDcOQ10UBUIP/Eh9c7C4byol/182c9UvVCKDmIQ/uoTGHJE5TzHa82kQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3698,7 +3716,13 @@ snapshots:
 
   '@fontsource/baloo-2@5.3.1': {}
 
+  '@fontsource/bangers@5.3.1': {}
+
+  '@fontsource/cinzel@5.3.1': {}
+
   '@fontsource/kalam@5.3.1': {}
+
+  '@fontsource/share-tech-mono@5.3.1': {}
 
   '@img/colour@1.1.0':
     optional: true
@@ -4074,10 +4098,10 @@ snapshots:
 
   '@remotion/captions@4.0.550': {}
 
-  '@remotion/cli@4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@remotion/cli@4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
     dependencies:
       '@babel/parser': 7.24.1
-      '@remotion/bundler': 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/bundler': 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/codemods': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/licensing': 4.0.550
       '@remotion/media-utils': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4085,7 +4109,7 @@ snapshots:
       '@remotion/renderer': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-protocol': 4.0.550
-      '@remotion/studio-server': 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+      '@remotion/studio-server': 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@remotion/studio-shared': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dotenv: 17.3.1
       mediabunny: 1.66.0
@@ -4232,11 +4256,11 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@remotion/studio-server@4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@remotion/studio-server@4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
     dependencies:
       '@babel/parser': 7.24.1
       '@babel/types': 7.24.0
-      '@remotion/bundler': 4.0.550(@swc/helpers@0.5.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/bundler': 4.0.550(@swc/helpers@0.5.24)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/codemods': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/renderer': 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-protocol': 4.0.550

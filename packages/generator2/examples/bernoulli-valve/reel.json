@@ -213,5 +213,119 @@
   "say": "फॉलो करो, और कमेंट में लिंक लिखो, मॉक पेपर भेजेंगे!",
   "cap": "Follow karo, aur comment mein LINK likho!",
   "offer": "Poora mock paper bhejenge"
+ },
+ "lab": {
+  "title": "Pressure ghumao, *speed dekho*",
+  "formula": "v = √(2ΔP/ρ)",
+  "x": {
+   "label": "ΔP",
+   "unit": "kPa",
+   "from": 0,
+   "to": 100
+  },
+  "y": {
+   "label": "v",
+   "unit": "m/s"
+  },
+  "f": "sqrt(2*x)",
+  "digits": 1,
+  "stops": [
+   {
+    "at": 0,
+    "x": 20
+   },
+   {
+    "at": 1,
+    "x": 80
+   }
+  ],
+  "lines": [
+   {
+    "say": "प्रेशर का फर्क बीस रखो, तो स्पीड आई लगभग छह।",
+    "cap": "ΔP = 20 rakho, toh speed lagbhag 6 🎛️",
+    "pause": 1
+   },
+   {
+    "say": "अब फर्क चार गुना कर दो। स्पीड सिर्फ दोगुनी हुई!",
+    "cap": "Ab 4 guna karo: speed sirf double! 🤯",
+    "pause": 1
+   },
+   {
+    "say": "यही है रूट का असर।",
+    "cap": "Yahi hai root ka asar."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "*Galat* solution",
+  "steps": [
+   {
+    "tex": "P_1 - P_2 \\to v",
+    "at": 0
+   },
+   {
+    "tex": "v \\propto P_1 - P_2",
+    "at": 1
+   }
+  ],
+  "wrongStep": 1,
+  "lines": [
+   {
+    "say": "ज़्यादातर स्टूडेंट्स सोचते हैं, प्रेशर गिरा तो स्पीड बढ़ी।",
+    "cap": "Zyadatar students: pressure gira, speed badhi."
+   },
+   {
+    "say": "और सीधा लिख देते हैं, स्पीड प्रेशर के फर्क के प्रोपोर्शनल।",
+    "cap": "Aur seedha likh dete hain: v ∝ (P₁ − P₂)",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! एनर्जी में स्पीड का स्क्वेयर आता है।",
+    "cap": "Yahin galti hui! Energy mein v² aata hai ❌",
+    "pause": 0.8
+   }
+  ]
+ },
+ "patterns": {
+  "story": {
+   "scenes": {
+    "0": {
+     "lines": [
+      {
+       "say": "चलो, आज एक नल की कहानी सुनो!",
+       "cap": "Chalo, aaj ek nal ki kahani suno! 🚿"
+      }
+     ]
+    },
+    "1": {
+     "lines": [
+      {
+       "say": "रिया ने सुबह नल खोला, और प्रेशर गेज नीचे गिर गया!",
+       "cap": "Riya ne nal khola, aur gauge neeche gir gaya!"
+      },
+      {
+       "say": "वो सोच में पड़ गई, प्रेशर गया कहाँ?",
+       "cap": "Woh soch mein pad gayi: pressure gaya kahan? 🤔"
+      }
+     ]
+    },
+    "2": {
+     "lines": [
+      {
+       "say": "जब वाल्व बंद था, पानी चुपचाप रुका था। बस प्रेशर था।",
+       "cap": "Valve band tha, toh paani chupchaap ruka tha."
+      },
+      {
+       "say": "रिया ने वाल्व खोला, और वही प्रेशर स्पीड बन गया!",
+       "cap": "Valve khula, aur wahi pressure speed ban gaya! 🌊"
+      },
+      {
+       "say": "यही राज़ बर्नौली ने बताया था।",
+       "cap": "Yahi raaz Bernoulli ne bataya tha."
+      }
+     ]
+    }
+   }
+  }
  }
 }

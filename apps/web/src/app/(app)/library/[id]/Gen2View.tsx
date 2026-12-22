@@ -1,4 +1,5 @@
-import type { schema } from "@reels/db";
+import { db, schema } from "@reels/db";
+import { eq } from "drizzle-orm";
 import generator from "@reels/generator2/generator.json";
 import Link from "next/link";
 import { CopyButton } from "@/components/jee/CopyButton";
@@ -24,6 +25,8 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
   const boards = await seriesBoards();
   const board = boards.find((b) => b.days.some((d) => d.videoId === v.id));
   const open = boards.filter((b) => b.nextFree);
+  const drawn = new Set(v.renderStatus === "storyboard" ? (await db.select({ p: schema.jeePreviews.pattern }).from(schema.jeePreviews).where(eq(schema.jeePreviews.videoId, v.id))).map((x) => x.p) : []);
+  const patterns = generator.patterns.filter((p) => drawn.has(p.id));
   const pct = Math.round(v.progress * 100);
 
   return (
@@ -105,9 +108,9 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
       {v.renderStatus === "storyboard" && reel && (
         <section>
           <h2 className="text-lg font-semibold">Choose a pattern</h2>
-          <p className="mb-4 mt-1 text-sm text-zinc-400">Same concept, five different reels. Each strip shows the hook, the question and the solution.</p>
+          <p className="mb-4 mt-1 text-sm text-zinc-400">Same concept, {patterns.length} different reels. Each strip shows the start, the middle and the solution.</p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {generator.patterns.map((p, i) => {
+            {patterns.map((p, i) => {
               const best = p.id === reel.recommend.pattern;
               return (
                 <form key={p.id} action={choosePattern.bind(null, v.id, p.id)} className={`flex flex-col rounded-2xl border p-4 ${best ? "border-emerald-400/60 bg-emerald-500/[0.06]" : "border-white/10 bg-white/[0.03]"}`}>

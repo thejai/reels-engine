@@ -42,7 +42,7 @@ VISUALS.parts = (g, s) => {
   if (c > .05) D.arrow(g, [x, y], [x - 270 * c, y - 130 * c], C.coral, 9); rocket(g, x, y, .75, Math.PI + .45, s.t, c > .5);
 };
 // Strip under the options: rocket and satellite part ways
-VISUALS.split = (g, s, o) => { if (o.until != null) g.globalAlpha *= 1 - clamp(s.since(o.until) / .2 + 1); const y = o.y || 1270, u = (s.t * .5) % 1.35, k = .62; if (u < .35) { sat(g, 540, y, k); rocket(g, 505, y, k * .8, Math.PI, s.t, 0); } else { const q = u - .35; sat(g, 540 + q * 110, y, k); rocket(g, 505 - q * 560, y - q * 20, k * .8, Math.PI, s.t); if (q < .2) { g.globalAlpha = 1 - q * 5; D.arc(g, [520, y], 20 + q * 200, 0, 7, C.gold, 8); g.globalAlpha = 1; } } };
+VISUALS.split = (g, s, o) => { if (o.until != null) g.globalAlpha *= 1 - clamp(s.since(o.until) / .2 + 1); const y = o.y || 1270, u = (s.t * .5) % 1.35, k = .62; if (u < .35) { sat(g, 540, y, k); rocket(g, 505, y, k * .8, Math.PI, s.t, 0); } else { const q = u - .35; sat(g, 540 + q * 110, y, k); rocket(g, 505 - q * 560, y - q * 20, k * .8, Math.PI, s.t); if (q < .2) { g.save(); g.globalAlpha *= 1 - q * 5; D.arc(g, [520, y], 20 + q * 200, 0, 7, C.gold, 8); g.restore(); } } };
 // Closing question: orbit at the surface vs at height R, true speed ratio (angular rate 2^1.5 : 1)
 VISUALS.two = (g, s) => { const x = 540, y = 930, R = 175; earth(g, x, y, R - 24, s.t); ring(g, x, y, R, C.coral); ring(g, x, y, 2 * R, C.gold);
   const w = .62; [[R, w * Math.SQRT2 * 2, .55, 1], [2 * R, w, .85, 2]].forEach(([r, om, k]) => { const th = -1.2 + s.t * om; sat(g, x + r * Math.cos(th), y + r * Math.sin(th), k, th + Math.PI / 2); });

@@ -1,6 +1,6 @@
 /**
  * Generator 2.0, worker side. Two short jobs around one human choice:
- *   1. question -> Claude solves and writes the concept (a second solve runs beside it) -> 5 pattern previews -> status "storyboard"
+ *   1. question -> Claude solves and writes the concept (a second solve runs beside it) -> a preview of every pattern -> status "storyboard"
  *   2. the user picks a pattern -> status "approved" -> free voice + render -> mp4 + Instagram caption
  * Drawing and voice live in packages/generator2 (Python + headless Chrome).
  */
@@ -132,9 +132,9 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       const draw = async () => {
         put(concept);
-        return generator(["patterns", dir], 240);
+        return generator(["patterns", dir], 480);
       };
-      await stage("Drawing the 5 patterns", 0.62);
+      await stage("Drawing the patterns", 0.62);
       let r = await draw();
       for (let i = 0; !r.ok && i < 3; i++) {
         ctx.log(`${videoId.slice(0, 8)} preview problems: ${r.err.slice(0, 500)}`);
@@ -144,7 +144,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       if (!r.ok) throw new Error(`the animation could not be drawn: ${r.err.slice(-700)}`);
       await stage("Looking at the result", 0.84);
-      const better = await reviewConcept(q, concept, readFileSync(join(dir, "out", "patterns.jpg")), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
+      const better = await reviewConcept(q, concept, ["patterns.jpg", "patterns-2.jpg"].map((f) => join(dir, "out", f)).filter(existsSync).map((f) => readFileSync(f)), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
       if (better) {
         const before = concept;
         concept = better;
@@ -158,7 +158,9 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       // a repair or review may have touched the answer
       if (concept.reel.question.answer !== check.answer) check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
       for (const p of CONFIG.patterns) {
-        const data = readFileSync(join(dir, "out", `preview-${p.id}.jpg`));
+        const file = join(dir, "out", `preview-${p.id}.jpg`);
+        if (!existsSync(file)) continue; // this pattern does not suit the question
+        const data = readFileSync(file);
         await db.insert(t.jeePreviews).values({ videoId, pattern: p.id, data }).onConflictDoUpdate({ target: [t.jeePreviews.videoId, t.jeePreviews.pattern], set: { data, updatedAt: new Date() } });
       }
       script = { generator: CONFIG.id, ...concept, check };
@@ -173,7 +175,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     const pattern = CONFIG.patterns.find((p) => p.id === (now.brief as unknown as Gen2Brief).pattern);
     if (!pattern) {
       await ctx.set(videoId, { renderStatus: "storyboard", stage: "Choose a pattern", progress: 1 });
-      ctx.log(`${videoId.slice(0, 8)} 5 patterns ready`);
+      ctx.log(`${videoId.slice(0, 8)} patterns ready`);
       return;
     }
 

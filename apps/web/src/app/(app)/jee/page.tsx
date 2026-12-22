@@ -39,7 +39,7 @@ export default async function JeeToday() {
           <h1 className="mt-1 text-4xl font-bold tracking-tight">
             Today&apos;s <span className="gradient-text">reels</span>
           </h1>
-          <p className="mt-2 max-w-2xl text-zinc-400">Every active series makes its reel at its own time each day (under 50 s, with a ready caption). Download, post, then tick it.</p>
+          <p className="mt-2 max-w-2xl text-zinc-400">Every active series makes its reel at its own time each day, with a ready caption. Download, post, then tick it.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/jee/series/new" className="btn-ghost px-4 py-2.5">

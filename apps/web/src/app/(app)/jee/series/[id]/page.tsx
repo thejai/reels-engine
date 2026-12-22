@@ -103,7 +103,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
                           <Link href={`/library/${v.id}`} className="flex items-center gap-2 hover:underline">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={`/api/thumb/${v.id}`} alt="" className="h-10 w-6 rounded object-cover" />
-                            <span className={v.durationS && v.durationS > 50 ? "text-red-300" : "text-zinc-300"}>{Math.round(v.durationS ?? 0)}s</span>
+                            <span className={v.durationS && v.durationS > 50 && (v.brief as { kind?: string } | null)?.kind !== "gen2" ? "text-red-300" : "text-zinc-300"}>{Math.round(v.durationS ?? 0)}s</span>
                           </Link>
                           <a href={`/api/media/${v.localPath}?v=${v.id}`} download className="text-violet-300" title="Download MP4">
                             ↓

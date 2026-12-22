@@ -1,6 +1,6 @@
 /**
  * Generator 2.0: a JEE question -> one pattern-neutral concept (script + animation code) that
- * packages/generator2 can render in five different patterns. Claude solves and writes; a second,
+ * packages/generator2 can render in ten different patterns. Claude solves and writes; a second,
  * independent solve has to agree before the reel is called "verified".
  */
 import Anthropic from "@anthropic-ai/sdk";
@@ -18,12 +18,16 @@ const str = z.string().min(1);
 export const Gen2Reel = z
   .object({
     analysis: z.object({ topic: str, key_idea: str, common_mistake: str, solution: str }),
-    recommend: z.object({ pattern: z.enum(["teacher", "notebook", "chat", "cinema", "quiz"]), why: str }),
+    recommend: z.object({ pattern: z.enum(["teacher", "notebook", "chat", "cinema", "quiz", "movie", "story", "mistake", "formula", "exam"]), why: str }),
     post: z.object({ hook: str, value: str, question: str, follow: str, hashtags: z.union([z.string(), z.array(z.string()).transform((a) => a.join(" "))]) }),
     cta: z.object({ headline: str.max(60), say: str, cap: str, offer: z.string().max(40).optional() }),
     theme: z.enum(["stadium", "circuit", "ocean", "optics", "furnace", "space", "lab", "graphpaper", "board"]).catch("board"),
     question: z.object({ text: str, options: z.array(z.string()), answer: z.union([z.string(), z.number()]).transform((v) => String(v).trim()) }).passthrough(),
-    scenes: z.array(Scene).min(6).max(9),
+    scenes: z.array(Scene).min(6).max(14),
+    mistake: z.object({ title: str, lines: z.array(Line).min(2).max(5), steps: z.array(z.object({ tex: z.string().optional(), text: z.string().optional() }).passthrough()).min(2).max(4), wrongStep: z.number().int().min(0) }).passthrough(),
+    lab: z
+      .object({ title: str, lines: z.array(Line).min(2).max(4), formula: str.max(40), x: z.object({ label: str, unit: z.string().optional(), from: z.number(), to: z.number() }), y: z.object({ label: str, unit: z.string().optional() }), f: str, stops: z.array(z.object({ at: z.number().int().min(0), x: z.number() })).min(1).max(4), digits: z.number().int().min(0).max(3).optional() })
+      .nullish(),
     patterns: z.record(z.string(), z.unknown()).optional(),
   })
   .strip();
@@ -38,8 +42,16 @@ export function conceptProblems({ reel, visuals }: Gen2Concept, q: Gen2Question)
   if (types.some((t, i) => i && ORDER.indexOf(t) < ORDER.indexOf(types[i - 1]!)) || ORDER.some((t) => !types.includes(t as never))) bad.push(`scenes must be in the order ${ORDER.join(", ")}`);
   if (q.options.length ? reel.question.options.length !== 4 || !/^[A-D]$/.test(reel.question.answer) : reel.question.options.length) bad.push(q.options.length ? "question needs the 4 given options and an answer A to D" : "this question has no options: use options [] and the value as answer");
   if (reel.post.hook.length > 90) bad.push("post.hook is over 90 characters");
-  const chat = (reel.patterns?.chat as { scenes?: Record<string, { lines?: { say?: string; cap?: string }[] }> } | undefined)?.scenes ?? {};
-  const sets: [string, { say?: string; cap?: string }[]][] = [["cta", [reel.cta]], ...reel.scenes.map((s, i) => [`scene ${i + 1}`, s.lines] as [string, { say?: string; cap?: string }[]]), ...Object.entries(chat).map(([k, s]) => [`chat scene ${Number(k) + 1}`, s?.lines ?? []] as [string, { say?: string; cap?: string }[]])];
+  type Over = { scenes?: Record<string, { lines?: { say?: string; cap?: string }[] }> } | undefined;
+  const chat = (reel.patterns?.chat as Over)?.scenes ?? {};
+  const story = (reel.patterns?.story as Over)?.scenes ?? {};
+  if (reel.recommend.pattern === "formula" && !reel.lab) bad.push("recommend.pattern formula needs lab");
+  if (reel.mistake.wrongStep >= reel.mistake.steps.length) bad.push("mistake.wrongStep is not one of its steps");
+  if (reel.mistake.steps.some((s) => !s.tex && !s.text)) bad.push("mistake: a step needs tex or text");
+  if (reel.lab && !/^[\w\s.+\-*/(),]+$/.test(reel.lab.f)) bad.push("lab.f may only use x, numbers, operators and Math functions");
+  if (reel.lab && (reel.lab.x.from >= reel.lab.x.to || reel.lab.stops.some((s) => s.x < reel.lab!.x.from || s.x > reel.lab!.x.to || s.at >= reel.lab!.lines.length))) bad.push("lab: every stop needs x between from and to, and at one of its lines");
+  for (const [k, s] of Object.entries(story)) if (!reel.scenes[Number(k)] || s?.lines?.length !== reel.scenes[Number(k)]!.lines.length) bad.push(`patterns.story.scenes ${k} needs an existing scene and the same number of lines`);
+  const sets: [string, { say?: string; cap?: string }[]][] = [["cta", [reel.cta]], ["mistake", reel.mistake.lines], ["lab", reel.lab?.lines ?? []], ...reel.scenes.map((s, i) => [`scene ${i + 1}`, s.lines] as [string, { say?: string; cap?: string }[]]), ...Object.entries(chat).map(([k, s]) => [`chat scene ${Number(k) + 1}`, s?.lines ?? []] as [string, { say?: string; cap?: string }[]]), ...Object.entries(story).map(([k, s]) => [`story scene ${Number(k) + 1}`, s?.lines ?? []] as [string, { say?: string; cap?: string }[]])];
   for (const [where, lines] of sets)
     for (const l of lines) {
       if (!l.say || !l.cap) bad.push(`${where}: a line is missing say or cap`);
@@ -114,7 +126,7 @@ async function askConcept(q: Gen2Question, guide: Gen2Guide, keys: Keys, content
     const msg = (await client(keys)
       .messages.stream({
         model: modelOf(keys),
-        max_tokens: 40000,
+        max_tokens: 60000,
         output_config: { effort: "medium" },
         system: [{ type: "text", text: gen2System(guide), cache_control: { type: "ephemeral" } }],
         tools: [SAVE],
@@ -164,11 +176,11 @@ export async function repairConcept(q: Gen2Question, c: Gen2Concept, problems: s
 }
 
 /** Claude looks at the drawn preview, as a viewer would. Returns null when nothing needs fixing. */
-export async function reviewConcept(q: Gen2Question, c: Gen2Concept, sheetJpg: Buffer, guide: Gen2Guide, keys: Keys): Promise<Gen2Concept | null> {
+export async function reviewConcept(q: Gen2Question, c: Gen2Concept, sheets: Buffer[], guide: Gen2Guide, keys: Keys): Promise<Gen2Concept | null> {
   return askConcept(q, guide, keys, [
-    text(`${questionBlock(q)}\n\nYOUR CONCEPT:\n${JSON.stringify(c)}\n\nThis is how it looks in all five patterns (hook, question and last solution frame of each):`),
-    { type: "image", source: { type: "base64", media_type: "image/jpeg", data: sheetJpg.toString("base64") } },
-    text("Look at it critically, as a student scrolling Instagram. Is the drawing recognisable, correct for the physics, chemistry or maths, big enough, with no overlapping or cut-off labels? If it is good, answer only LOOKS GOOD. If something is really wrong, fix it and save the complete concept."),
+    text(`${questionBlock(q)}\n\nYOUR CONCEPT:\n${JSON.stringify(c)}\n\nThis is how it looks in every pattern (hook, question or the pattern's own scene, and last solution frame of each):`),
+    ...sheets.map((s): Anthropic.ContentBlockParam => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: s.toString("base64") } })),
+    text("Look at it critically, as a student scrolling Instagram. Is the drawing recognisable, correct for the physics, chemistry or maths, big enough, with no overlapping or cut-off labels? Would a student who does not know the topic really understand it from this script, or is a step missing or rushed? If it is good, answer only LOOKS GOOD. If something is really wrong, fix it and save the complete concept."),
   ]);
 }
 

@@ -1,5 +1,5 @@
 // Usage: node render.js <reel dir> <out dir> [--stills]
-const { launch, page: newPage } = require('./browser'), os = require('os'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { launch, page: newPage, visuals } = require('./browser'), os = require('os'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const [dir, out] = process.argv.slice(2, 4).map(p => path.resolve(p)), stills = process.argv.includes('--stills'), N = Number(process.env.GEN2_TABS) || Math.min(8, Math.max(2, os.cpus().length));
 (async () => {
   const reel = JSON.parse(fs.readFileSync(dir + '/reel.json')), tl = JSON.parse(fs.readFileSync(out + '/timeline.json'));
@@ -13,7 +13,7 @@ const [dir, out] = process.argv.slice(2, 4).map(p => path.resolve(p)), stills = 
   await Promise.all(browsers.map(async (b, w) => {
     const page = await newPage(b); page.on('pageerror', e => { console.error('page error:', e.message); process.exit(1); });
     await page.goto('file://' + path.join(__dirname, 'stage.html'));
-    if (fs.existsSync(dir + '/visuals.js')) await page.addScriptTag({ path: dir + '/visuals.js' });
+    await visuals(page, dir);
     const bad = await page.evaluate(([r, t]) => setup(r, t), [reel, tl]);
     if (bad.length) { console.error('LAYOUT PROBLEMS:\n- ' + bad.join('\n- ')); process.exit(1); }
     while (next < list.length) { const k = next++, f = list[k]; await page.evaluate(f => seek(f), f); await page.screenshot({ type: 'jpeg', quality: 93, path: `${fdir}/${String(k).padStart(5, '0')}.jpg` }); if (k % 45 === 0) console.log(`PROGRESS ${(k / list.length).toFixed(3)}`); }
@@ -21,6 +21,6 @@ const [dir, out] = process.argv.slice(2, 4).map(p => path.resolve(p)), stills = 
   }));
   if (stills) { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', fdir + '/%05d.jpg', '-vf', `scale=432:-1,tile=6x${Math.ceil(list.length / 6)}`, '-frames:v', '1', out + '/stills.jpg']); return console.log(out + '/stills.jpg'); }
   const mp4 = `${out}/${path.basename(dir)}.mp4`;
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(tl.fps), '-i', fdir + '/%05d.jpg', '-i', out + '/audio.wav', '-c:v', 'libx264', '-preset', 'fast', '-crf', '19', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', mp4]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(tl.fps), '-i', fdir + '/%05d.jpg', '-i', out + '/audio.wav', '-c:v', 'libx264', '-preset', 'fast', '-crf', reel.format === 'movie' ? '23' : '20', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', mp4]);
   fs.rmSync(fdir, { recursive: true }); console.log(mp4);
 })().catch(e => { console.error(e); process.exit(1); });

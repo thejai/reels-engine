@@ -18,9 +18,7 @@
     { "id": "rohan",  "gender": "male",   "mix": { "33": 0.55, "16": 0.45 } },
     { "id": "kavya",  "gender": "female", "mix": { "31": 0.55, "21": 0.45 } },
     { "id": "dev",    "gender": "male",   "mix": { "34": 0.55, "17": 0.45 } },
-    { "id": "isha",   "gender": "female", "mix": { "32": 0.55, "2": 0.45 } },
     { "id": "arjun",  "gender": "male",   "mix": { "33": 0.55, "18": 0.45 } },
-    { "id": "naina",  "gender": "female", "mix": { "32": 0.55, "7": 0.45 } },
     { "id": "vihaan", "gender": "male",   "mix": { "34": 0.55, "14": 0.45 } }
   ],
   "students": [
@@ -28,10 +26,15 @@
     { "id": "boy2", "mix": { "33": 1 }, "pitch": 1.17 }
   ],
   "patterns": [
-    { "id": "teacher",  "name": "Teacher",   "look": "Cartoon teacher explains",        "voices": "male", "speed": 1.2 },
-    { "id": "notebook", "name": "Notebook",  "look": "Hand-drawn topper notes",          "voices": "any", "speed": 1.15, "theme": "paper" },
-    { "id": "chat",     "name": "Chat",      "look": "Student asks, senior replies",     "voices": "female", "speed": 1.18 },
-    { "id": "cinema",   "name": "Cinematic", "look": "Big visuals, punchy words",        "voices": "male", "speed": 1.24 },
-    { "id": "quiz",     "name": "Quiz Show", "look": "Game show with timer and score",   "voices": "any", "speed": 1.2, "theme": "arcade" }
+    { "id": "teacher",  "name": "Teacher",      "look": "Cartoon teacher explains",                 "voices": "male",   "speed": 1.08 },
+    { "id": "notebook", "name": "Notebook",     "look": "Hand-drawn topper notes",                  "voices": "any",    "speed": 1.05, "theme": "paper" },
+    { "id": "chat",     "name": "Chat",         "look": "Student asks, senior replies",             "voices": "female", "speed": 1.08 },
+    { "id": "cinema",   "name": "Cinematic",    "look": "Big visuals, punchy words",                "voices": "male",   "speed": 1.1 },
+    { "id": "quiz",     "name": "Quiz Show",    "look": "Game show with timer and score",           "voices": "any",    "speed": 1.1,  "theme": "arcade" },
+    { "id": "movie",    "name": "Cinematic AI", "look": "Movie look: 3D depth, light, moving camera", "voices": "any",  "speed": 1.02 },
+    { "id": "story",    "name": "Story",        "look": "A comic story told by a wise owl",         "voices": "any",    "speed": 1.05, "theme": "comic" },
+    { "id": "mistake",  "name": "Galti Pakdo",  "look": "First the wrong solution, then the catch", "voices": "any",    "speed": 1.06, "theme": "noir", "needs": "mistake" },
+    { "id": "formula",  "name": "Formula Lab",  "look": "Change a value, watch the graph move",     "voices": "any",    "speed": 1.05, "theme": "console", "needs": "lab" },
+    { "id": "exam",     "name": "Exam Hall",    "look": "Solved in a mock test, with the clock on", "voices": "any",    "speed": 1.1,  "theme": "exam" }
   ]
 }

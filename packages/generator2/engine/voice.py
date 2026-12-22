@@ -112,12 +112,16 @@ def lofi(n):
             for f in c: p = tone(f, 2, .9) * .12; out[i:i + len(p)] += p
     return out[:n]
 
+def pause(s, k):
+    """Silence after a line: time to take it in. Longer after an equation, longest where viewers should think."""
+    return s["lines"][k].get("pause", {"board": .4, "concept": .32, "answer": .35}.get(s["type"], .22))
+
 def main(reel_dir, out_dir, estimate=False):
     reel, out = json.loads((reel_dir / "reel.json").read_text()), out_dir
     CACHE.mkdir(parents=True, exist_ok=True)
-    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.15)
-    style = reel.get("musicStyle", dict(teacher="lofi", notebook="acoustic", cinema="epic", chat="chip", quiz="funk")[fmt])
-    cut = dict(teacher="whoosh", notebook="scratch", cinema="slam", chat=None, quiz="whoosh")[fmt]
+    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.08)
+    style = reel.get("musicStyle", dict(teacher="lofi", notebook="acoustic", cinema="epic", chat="chip", quiz="funk", movie="epic", story="acoustic", mistake="epic", formula="chip", exam="lofi")[fmt])
+    cut = dict(teacher="whoosh", notebook="scratch", cinema="slam", chat=None, quiz="whoosh", movie="boom", story="pop", mistake="slam", formula="tick", exam="whoosh")[fmt]
     jobs = [(l["say"], l.get("voice", base), speed) for s in reel["scenes"] for l in s["lines"]]
     if estimate:   # previews: guess each line's length, no voice needed
         clips = iter([np.zeros(int(len(j[0]) * .075 / j[2] * SR)) for j in jobs])
@@ -125,23 +129,17 @@ def main(reel_dir, out_dir, estimate=False):
         make_bank()
         with ProcessPoolExecutor(4) as ex:
             got = list(ex.map(speak, jobs))
-            # over the time limit: speak a little faster, once, but never too fast to follow
-            limit, talk = reel.get("maxSeconds", 50) - .3, sum(map(len, got)) / SR
-            gaps = sum(s.get("lead", .3 if i else .12) + s.get("tail", .15) + sum(l.get("pause", .14) for l in s["lines"]) for i, s in enumerate(reel["scenes"]))
-            if talk + gaps > limit:
-                speed = round(max(speed, min(1.35, speed * (talk / (limit - gaps)) ** .9)), 3); print(f"{talk + gaps:.1f}s is over {limit:.0f}s, speaking at {speed}")
-                got = list(ex.map(speak, [(t, v, speed) for t, v, _ in jobs]))
             clips = iter(got)
     t, placed, fx, scenes = 0.0, [], [], []
     for i, s in enumerate(reel["scenes"]):
         start = t; t += s.get("lead", .12 if i == 0 else .3); lines = []
         if cut: fx.append((start, cut))
-        for l in s["lines"]:
+        for k, l in enumerate(s["lines"]):
             x = next(clips); d = len(x) / SR
             placed.append((t, x)); lines.append({"start": t - start, "end": t - start + d})
             if l.get("sfx"): fx.append((t, l["sfx"]))
             elif fmt == "chat": fx.append((t - .08, "msg"))
-            t += d + l.get("pause", .14)
+            t += d + pause(s, k)
         t += s.get("tail", .15)
         scenes.append({"start": start, "dur": t - start, "lines": lines})
     if estimate:

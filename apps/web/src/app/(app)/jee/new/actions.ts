@@ -56,7 +56,7 @@ async function insertReel(tx: Tx, question: Gen2Question, jeeQuestionId: string 
 
 export type NewReel = { text: string; options: string[]; answer: string; subject: string; seriesId?: string };
 
-/** A pasted question -> analysis and 5 patterns to choose from. Returns a message instead of throwing: Next hides server errors in production. */
+/** A pasted question -> analysis and the patterns to choose from. Returns a message instead of throwing: Next hides server errors in production. */
 export async function createGen2(input: NewReel): Promise<{ error: string }> {
   await requireUser();
   const text = input.text.trim();
@@ -135,13 +135,15 @@ export async function readPhoto(dataUrl: string): Promise<{ text: string; option
 export async function choosePattern(id: string, pattern: string) {
   await requireUser();
   if (!generator.patterns.some((p) => p.id === pattern)) return;
+  // only patterns that were drawn for this question can be made
+  if (!(await db.select({ p: t.jeePreviews.pattern }).from(t.jeePreviews).where(and(eq(t.jeePreviews.videoId, id), eq(t.jeePreviews.pattern, pattern)))).length) return;
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
   if (!v || v.renderStatus !== "storyboard" || !(v.script as { reel?: unknown } | null)?.reel) return;
   await db.update(t.videos).set({ brief: { ...(v.brief as Record<string, unknown>), pattern }, renderStatus: "approved", stage: "Queued for render", progress: 0.02, error: null, updatedAt: new Date() }).where(and(eq(t.videos.id, id), eq(t.videos.renderStatus, "storyboard")));
   refresh(id);
 }
 
-/** Back to the 5 patterns, keeping the solved concept. The next render replaces this video. */
+/** Back to the patterns, keeping the solved concept. The next render replaces this video. */
 export async function chooseAnother(id: string) {
   await requireUser();
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
