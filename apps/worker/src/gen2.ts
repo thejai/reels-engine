@@ -1,0 +1,186 @@
+/**
+ * Generator 2.0, worker side. Two short jobs around one human choice:
+ *   1. question -> Claude solves and writes the concept (a second solve runs beside it) -> 5 pattern previews -> status "storyboard"
+ *   2. the user picks a pattern -> status "approved" -> free voice + render -> mp4 + Instagram caption
+ * Drawing and voice live in packages/generator2 (Python + headless Chrome).
+ */
+import { checkAnswer, repairConcept, reviewConcept, solveBlind, writeConcept, type Gen2Check, type Gen2Concept, type Gen2Guide, type Gen2Question } from "@reels/ai";
+import { db, schema as t } from "@reels/db";
+import { ensureBrowser } from "@remotion/renderer";
+import { eq } from "drizzle-orm";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { jeeSettings, type JeeCtx } from "./jee";
+
+const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
+const PYTHON = join(HOME, ".venv", "bin", "python");
+const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string }[] };
+
+export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; jeeQuestionId?: string | null };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check };
+export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
+
+const guide = (): Gen2Guide => {
+  const ex = join(HOME, "examples", "bernoulli-valve");
+  return {
+    rules: readFileSync(join(HOME, "RULES.md"), "utf8"),
+    api: readFileSync(join(HOME, "engine", "visuals.js"), "utf8"),
+    example: `reel:\n${JSON.stringify(JSON.parse(readFileSync(join(ex, "reel.json"), "utf8")))}\n\nvisuals:\n${readFileSync(join(ex, "visuals.js"), "utf8")}`,
+  };
+};
+
+let browser: string | null = null;
+async function browserPath() {
+  if (browser) return browser;
+  const set = process.env.GEN2_BROWSER || process.env.REMOTION_BROWSER_EXECUTABLE;
+  if (set) return (browser = set);
+  const b = await ensureBrowser();
+  if (!("path" in b)) throw new Error("no Chrome found for Generator 2.0");
+  return (browser = b.path);
+}
+
+/** Run generator.py without blocking the worker; it prints "PROGRESS 0.42" while rendering. */
+async function generator(args: string[], timeoutS: number, onProgress?: (p: number) => void): Promise<{ ok: boolean; err: string }> {
+  if (!existsSync(PYTHON)) throw new Error("Generator 2.0 is not set up on this worker: run packages/generator2/setup.sh");
+  // the child draws AI-written animation code: it gets a clean environment, without database or API keys
+  const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "/tmp", LANG: "C.UTF-8", PYTHONUNBUFFERED: "1", GEN2_BROWSER: await browserPath() };
+  if (process.env.GEN2_TABS) env.GEN2_TABS = process.env.GEN2_TABS;
+  return new Promise((resolve, reject) => {
+    const c = spawn(PYTHON, [join(HOME, "generator.py"), ...args], { cwd: HOME, env: env as NodeJS.ProcessEnv, detached: true });
+    let err = "";
+    // a drawing with an endless loop must not hang the worker: stop the whole process group
+    const timer = setTimeout(() => {
+      err += `\nstopped after ${timeoutS} s: the animation is too slow or never ends`;
+      try {
+        process.kill(-c.pid!, "SIGKILL");
+      } catch {
+        /* already gone */
+      }
+    }, timeoutS * 1000);
+    c.stdout.on("data", (d: Buffer) => {
+      const p = [...d.toString().matchAll(/PROGRESS ([\d.]+)/g)].at(-1);
+      if (p) onProgress?.(Number(p[1]));
+    });
+    c.stderr.on("data", (d: Buffer) => (err = (err + d.toString()).slice(-4000)));
+    c.on("error", (e) => (clearTimeout(timer), reject(e)));
+    c.on("close", (code) => (clearTimeout(timer), resolve({ ok: code === 0, err: err.trim() })));
+  });
+}
+
+export async function runGen2(ctx: JeeCtx, videoId: string) {
+  const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
+  const brief = video.brief as unknown as Gen2Brief;
+  const reelId = video.reelId ?? `gen2-${videoId.slice(0, 8)}`;
+  const dir = join(tmpdir(), "gen2", reelId);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const t0 = Date.now();
+  let last = "";
+  const stage = (s: string, p: number) => {
+    if (!s.startsWith("Rendering ")) ctx.log(`${videoId.slice(0, 8)} +${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
+    last = s;
+    return ctx.set(videoId, { stage: s, progress: p }).then(undefined, () => undefined);
+  };
+  // long AI calls: keep the heartbeat fresh, or another replica takes the job after 10 minutes
+  const beat = setInterval(() => void ctx.set(videoId, { stage: last }).then(undefined, () => undefined), 60_000);
+  try {
+    await ctx.set(videoId, { reelId });
+    const s = await jeeSettings();
+    const put = (c: Gen2Concept) => {
+      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, brand: { handle: s.handle } }));
+      writeFileSync(join(dir, "visuals.js"), c.visuals);
+    };
+    let script = (video.script as unknown as Gen2Script | null)?.reel ? (video.script as unknown as Gen2Script) : null;
+
+    if (!script) {
+      const keys = await ctx.loadKeys();
+      const g = guide();
+      const q = brief.question;
+      await stage("Solving the question and writing the concept", 0.08);
+      const [first, blind] = await Promise.all([
+        writeConcept(q, g, keys),
+        solveBlind(q, keys).catch((e) => (ctx.log("gen2 blind solve", e instanceof Error ? e.message : e), null)),
+      ]);
+      let concept = first;
+      await stage("Checking the answer", 0.45);
+      let check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
+      if (!check.ok && check.other) {
+        // two answers: solve once more knowing about the doubt, then check again
+        await stage("Answers differ, solving again", 0.5);
+        concept = await writeConcept(q, g, keys, `Two earlier attempts at this question gave different answers (${check.answer} and ${check.other}). Solve it very carefully from first principles before you write.`);
+        check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
+      }
+      const draw = async () => {
+        put(concept);
+        return generator(["patterns", dir], 240);
+      };
+      await stage("Drawing the 5 patterns", 0.62);
+      let r = await draw();
+      for (let i = 0; !r.ok && i < 3; i++) {
+        ctx.log(`${videoId.slice(0, 8)} preview problems: ${r.err.slice(0, 500)}`);
+        await stage(`Fixing the animation (${i + 1})`, 0.7);
+        concept = await repairConcept(q, concept, r.err, g, keys);
+        r = await draw();
+      }
+      if (!r.ok) throw new Error(`the animation could not be drawn: ${r.err.slice(-700)}`);
+      await stage("Looking at the result", 0.84);
+      const better = await reviewConcept(q, concept, readFileSync(join(dir, "out", "patterns.jpg")), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
+      if (better) {
+        const before = concept;
+        concept = better;
+        await stage("Improving the visuals", 0.92);
+        if (!(await draw()).ok) {
+          // the improvement does not draw: keep the version that did
+          concept = before;
+          await draw();
+        }
+      }
+      // a repair or review may have touched the answer
+      if (concept.reel.question.answer !== check.answer) check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
+      for (const p of CONFIG.patterns) {
+        const data = readFileSync(join(dir, "out", `preview-${p.id}.jpg`));
+        await db.insert(t.jeePreviews).values({ videoId, pattern: p.id, data }).onConflictDoUpdate({ target: [t.jeePreviews.videoId, t.jeePreviews.pattern], set: { data, updatedAt: new Date() } });
+      }
+      script = { generator: CONFIG.id, ...concept, check };
+      const post = concept.reel.post;
+      const igCaption = [post.hook, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
+      await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: concept.reel.analysis.topic, igCaption, commentKeyword: s.ctaKeyword });
+    }
+
+    // the page may have been cancelled, or a pattern chosen, while we worked
+    const now = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
+    if (now.renderStatus === "failed") return; // cancelled by the user
+    const pattern = CONFIG.patterns.find((p) => p.id === (now.brief as unknown as Gen2Brief).pattern);
+    if (!pattern) {
+      await ctx.set(videoId, { renderStatus: "storyboard", stage: "Choose a pattern", progress: 1 });
+      ctx.log(`${videoId.slice(0, 8)} 5 patterns ready`);
+      return;
+    }
+
+    put(script);
+    await ctx.set(videoId, { renderStatus: "voicing" });
+    await stage(`Recording the voice (${pattern.name})`, 0.05);
+    let rendering = false;
+    const r = await generator(["make", dir, pattern.id], 1800, (p) => {
+      if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
+      rendering = true;
+      void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);
+    });
+    if (!r.ok) throw new Error(`render failed: ${r.err.slice(-900)}`);
+    const mp4 = join(dir, "out", `${reelId}-${pattern.id}.mp4`);
+    const jpg = join(dir, "thumb.jpg");
+    const durationS = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4], { encoding: "utf8" }).stdout) || null;
+    spawnSync("ffmpeg", ["-y", "-v", "error", "-ss", String((durationS ?? 40) * 0.2), "-i", mp4, "-frames:v", "1", "-vf", "scale=360:-1", "-q:v", "4", jpg]);
+    const data = readFileSync(mp4);
+    const thumb = existsSync(jpg) ? readFileSync(jpg) : null;
+    await db.insert(t.videoFiles).values({ videoId, size: data.length, data, thumb }).onConflictDoUpdate({ target: t.videoFiles.videoId, set: { size: data.length, data, thumb } });
+    await ctx.set(videoId, { renderStatus: "done", stage: "Ready", progress: 1, durationS, localPath: `${reelId}.mp4`, error: null });
+    ctx.log(`${videoId.slice(0, 8)} done in ${((Date.now() - t0) / 1000).toFixed(0)}s (${pattern.name}, ${(data.length / 1e6).toFixed(1)} MB)`);
+  } finally {
+    clearInterval(beat);
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

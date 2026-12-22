@@ -1,0 +1,74 @@
+"""Generator 2.0. <concept> is a folder with reel.json + visuals.js, or a name inside examples/.
+  generator.py patterns <concept>          check the answer, then draw all 5 patterns on one sheet to choose from
+  generator.py make <concept> <1-5 | name>  render the chosen pattern + its Instagram caption"""
+import copy, json, os, pathlib, shutil, subprocess, sys
+ROOT = pathlib.Path(__file__).resolve().parent
+CFG = json.loads((ROOT / "generator.json").read_text())
+PATTERNS = {p["id"]: p for p in CFG["patterns"]}
+
+def stop(msg): sys.exit("STOP: " + msg)
+
+def load(slug):
+    d = pathlib.Path(slug).resolve() if "/" in slug else ROOT / "examples" / slug
+    if not (d / "reel.json").exists(): stop(f"no reel called {slug}")
+    reel = json.loads((d / "reel.json").read_text())
+    if (d / "check.py").exists():   # hand-made concepts prove their answer here; the app solves twice with AI instead
+        r = subprocess.run([sys.executable, str(d / "check.py")], capture_output=True, text=True)
+        got = (r.stdout.strip().splitlines() or [""])[-1]
+        if r.returncode or got != reel["question"]["answer"]:
+            stop(f"answer check failed: reel says {reel['question']['answer']}, check.py computed '{got}'\n{r.stderr[-600:]}")
+        print("answer check:", got, "matches")
+    missing = [k for k in ("topic", "key_idea", "common_mistake") if not reel.get("analysis", {}).get(k)] + \
+              [k for k in ("hook", "value", "question", "follow", "hashtags") if not reel.get("post", {}).get(k)]
+    if missing: stop("reel.json is missing " + ", ".join(missing))
+    if len(reel["post"]["hook"]) > 90: stop("post.hook is over 90 characters: Instagram hides the rest behind 'more'")
+    if reel.get("recommend", {}).get("pattern") not in PATTERNS: stop("recommend.pattern must be one of " + ", ".join(PATTERNS))
+    return d, reel, (d / "out" if "/" in slug else ROOT / "out" / slug)
+
+def build(d, base, pid, out):
+    """One concept file -> the version for this pattern, in <out>/<pattern>/"""
+    p, r = PATTERNS[pid], copy.deepcopy(base)
+    r.update(format=pid, voice=p["voice"], speed=p["speed"]); r["theme"] = p.get("theme", r["theme"])
+    if pid == "chat":
+        r["chat"] = {"name": "JEE wali Didi", "sub": "online"}
+        for s in r["scenes"]:
+            s.setdefault("crop", [440, 1330])
+            if s["type"] == "hook": s["lines"][-1].update(by="student", voice="boy")   # the viewer's doubt
+    over = r.pop("patterns", {}).get(pid, {})
+    for i, change in over.pop("scenes", {}).items(): r["scenes"][int(i)].update(change)
+    r.update(over)
+    b = {**CFG["brand"], **r.pop("brand", {})}; f = r.get("followLine") or {"say": b["follow_say"], "cap": b["follow_cap"]}
+    r["scenes"][-1]["lines"].append({**f, "sfx": "ding", "pause": .7, "follow": True}); r["handle"] = b["handle"]
+    o = out / pid; shutil.rmtree(o, ignore_errors=True); o.mkdir(parents=True)
+    for f in d.iterdir():
+        if f.is_file() and f.name not in ("reel.json", "check.py"): shutil.copy(f, o)
+    (o / "reel.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
+    return o
+
+def run(*cmd):
+    if subprocess.run([str(c) for c in cmd]).returncode: sys.exit(1)
+
+def caption(reel):
+    q = reel["post"]
+    return "\n\n".join([q["hook"], q["value"], q["question"], q["follow"], q["hashtags"]]) + "\n"
+
+def main():
+    if len(sys.argv) < 3 or sys.argv[1] not in ("patterns", "make"): sys.exit(__doc__)
+    d, reel, out = load(sys.argv[2])
+    if sys.argv[1] == "patterns":
+        dirs = [build(d, reel, p, out) for p in PATTERNS]
+        for o in dirs: run(sys.executable, ROOT / "engine/voice.py", o, o, "--estimate")
+        secs = json.loads((dirs[0] / "timeline.json").read_text())["frames"] / 30
+        if secs > 60: sys.exit(f"LAYOUT PROBLEMS:\n- the reel would be about {secs:.0f} s: cut the spoken lines by {100 - 5200 / secs:.0f}%")
+        run("node", ROOT / "engine/sheet.js", ROOT / "generator.json", d / "reel.json", out / "patterns.jpg", *dirs)
+        return
+    c = sys.argv[3] if len(sys.argv) > 3 else stop("choose a pattern: 1-5 or " + ", ".join(PATTERNS))
+    pid = list(PATTERNS)[int(c) - 1] if c.isdigit() and 1 <= int(c) <= len(PATTERNS) else c.lower()
+    if pid not in PATTERNS: stop(f"no pattern '{c}'")
+    o = build(d, reel, pid, out)
+    run(sys.executable, ROOT / "engine/voice.py", o, o); run("node", ROOT / "engine/render.js", o, o, *sys.argv[4:])
+    if "--stills" in sys.argv: return
+    mp4 = o.parent / f"{d.name}-{pid}.mp4"; (o / f"{pid}.mp4").replace(mp4)
+    (o.parent / "caption.txt").write_text(caption(reel)); print("reel:   ", mp4); print("caption:", o.parent / "caption.txt")
+
+main()

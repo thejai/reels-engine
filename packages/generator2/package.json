@@ -1,0 +1,12 @@
+{
+  "name": "@reels/generator2",
+  "private": true,
+  "type": "commonjs",
+  "exports": { "./generator.json": "./generator.json" },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5",
+    "@fontsource/kalam": "^5",
+    "katex": "^0.19.1",
+    "playwright-core": "^1.56.0"
+  }
+}

@@ -9,3 +9,7 @@ renders/
 dist/
 *.log
 secrets/
+packages/generator2/.venv
+packages/generator2/models
+packages/generator2/out
+__pycache__/

@@ -1,0 +1,152 @@
+import type { schema } from "@reels/db";
+import generator from "@reels/generator2/generator.json";
+import Link from "next/link";
+import { CopyButton } from "@/components/jee/CopyButton";
+import { cancelVideo } from "../../jee/actions";
+import { chooseAnother, choosePattern, retryGen2 } from "../../jee/new/actions";
+import { LiveRefresh } from "../LiveRefresh";
+
+type Script = {
+  reel?: { analysis: { topic: string; key_idea: string; common_mistake: string; solution: string }; recommend: { pattern: string; why: string }; scenes: { type: string; lines: { cap: string }[] }[] };
+  check?: { ok: boolean; note: string };
+};
+
+/** A Generator 2.0 reel, in every state: working, choose a pattern, rendering, ready. */
+export function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
+  const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null };
+  const { reel, check } = (v.script ?? {}) as Script;
+  const busy = ["pending", "approved", "voicing", "rendering"].includes(v.renderStatus);
+  const chosen = generator.patterns.find((p) => p.id === brief.pattern);
+  const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}&t=${v.updatedAt.getTime()}` : null;
+  const pct = Math.round(v.progress * 100);
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <LiveRefresh active={busy} />
+      <div>
+        <Link href="/jee/reels" className="muted hover:text-white">← Reels gallery</Link>
+        <h1 className="mt-3 text-2xl font-bold">{v.caption}</h1>
+        <div className="mt-1 text-xs text-zinc-500">
+          {generator.name}
+          {chosen ? ` · ${chosen.name}` : ""}
+          {brief.question.source ? ` · ${brief.question.source}` : ""}
+        </div>
+      </div>
+
+      {check && !check.ok && (
+        <div role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 text-sm text-red-100">
+          <b>Check this answer yourself.</b> {check.note}
+        </div>
+      )}
+
+      {busy && (
+        <section className="panel max-w-2xl space-y-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-semibold">{v.stage}</span>
+            <span className="text-zinc-400">{pct}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-orange-500 transition-all" style={{ width: `${pct}%` }} />
+          </div>
+          <form action={cancelVideo.bind(null, v.id)}>
+            <button className="btn-ghost text-xs text-red-200">Cancel</button>
+          </form>
+        </section>
+      )}
+
+      {v.renderStatus === "failed" && (
+        <section className="panel max-w-2xl space-y-3">
+          <div className="font-semibold text-red-300">{v.stage === "Cancelled" ? "Cancelled" : "This reel could not be made"}</div>
+          {v.stage !== "Cancelled" && <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-red-200/80">{v.error}</div>}
+          <div className="flex gap-2">
+            <form action={retryGen2.bind(null, v.id)}>
+              <button className="btn">Try again</button>
+            </form>
+            {reel && (
+              <form action={chooseAnother.bind(null, v.id)}>
+                <button className="btn-ghost">Choose a pattern</button>
+              </form>
+            )}
+          </div>
+        </section>
+      )}
+
+      {v.renderStatus === "storyboard" && reel && (
+        <section>
+          <h2 className="text-lg font-semibold">Choose a pattern</h2>
+          <p className="mb-4 mt-1 text-sm text-zinc-400">Same concept, five different reels. Each strip shows the hook, the question and the solution.</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {generator.patterns.map((p, i) => {
+              const best = p.id === reel.recommend.pattern;
+              return (
+                <form key={p.id} action={choosePattern.bind(null, v.id, p.id)} className={`flex flex-col rounded-2xl border p-4 ${best ? "border-emerald-400/60 bg-emerald-500/[0.06]" : "border-white/10 bg-white/[0.03]"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">
+                      {i + 1}. {p.name}
+                    </span>
+                    {best && <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Best for this question</span>}
+                  </div>
+                  <div className="mb-3 mt-0.5 text-xs text-zinc-400">{best ? reel.recommend.why.replace(/^\w/, (c) => c.toUpperCase()) : p.look}</div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/preview/${v.id}/${p.id}?t=${v.createdAt.getTime()}`} alt={`${p.name} preview`} className="w-full rounded-lg bg-black" style={{ aspectRatio: "1110 / 640" }} />
+                  <button className={`mt-4 w-full justify-center ${best ? "btn" : "btn-ghost"}`}>Make this reel</button>
+                </form>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className={src ? "grid gap-8 lg:grid-cols-[400px_1fr]" : ""}>
+        {src && (
+          <div className="panel h-fit p-3">
+            <video src={src} controls playsInline className="aspect-[9/16] w-full rounded-2xl bg-black" />
+            <a href={src} download={`${(v.caption || "reel").replace(/[^\w-]+/g, "-")}-${brief.pattern}.mp4`} className="btn mt-3 w-full">
+              Download MP4{v.durationS ? ` (${Math.round(v.durationS)} s)` : ""}
+            </a>
+            <form action={chooseAnother.bind(null, v.id)}>
+              <button className="btn-ghost mt-2 w-full justify-center" title="The new reel replaces this one, so download it first">Try another pattern</button>
+            </form>
+          </div>
+        )}
+        <div className="space-y-6">
+          {src && v.igCaption && (
+            <section className="card">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="label !mb-0">Instagram caption</span>
+                <CopyButton text={v.igCaption} />
+              </div>
+              <div className="whitespace-pre-wrap text-sm text-zinc-200">{v.igCaption}</div>
+            </section>
+          )}
+          {reel && (
+            <section className="card space-y-3 text-sm">
+              <div>
+                <div className="label">Concept in one line</div>
+                <p className="text-zinc-200">{reel.analysis.key_idea}</p>
+              </div>
+              <div>
+                <div className="label">Solution</div>
+                <p className="whitespace-pre-wrap text-zinc-300">{reel.analysis.solution}</p>
+                {check?.ok && <p className="mt-1 text-xs text-emerald-300">✓ {check.note}</p>}
+              </div>
+              <div>
+                <div className="label">Common mistake</div>
+                <p className="text-zinc-300">{reel.analysis.common_mistake}</p>
+              </div>
+              <details>
+                <summary className="cursor-pointer text-xs text-zinc-400">On-screen captions</summary>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-zinc-300">{reel.scenes.flatMap((s, i) => s.lines.map((l, k) => <li key={`${i}-${k}`}>{l.cap}</li>))}</ol>
+              </details>
+            </section>
+          )}
+          <section className="card">
+            <div className="label">Question</div>
+            <p className="whitespace-pre-wrap text-sm text-zinc-300">{brief.question.text}</p>
+            {brief.question.options.length > 0 && <p className="mt-2 text-sm text-zinc-400">{brief.question.options.map((o, i) => `(${"ABCD"[i]}) ${o}`).join("   ")}</p>}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

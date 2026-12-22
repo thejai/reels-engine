@@ -48,6 +48,10 @@ export function Sidebar({ jeeSeries = [] }: { jeeSeries?: SeriesNav[] }) {
           {item(h, l, i)}
           {h === "/jee" && path.startsWith("/jee") && (
             <div className="mb-2 ml-5 mt-1 space-y-0.5 border-l border-white/10 pl-3 text-[13px]">
+              <Link href="/jee/new" className={`flex items-center justify-between rounded-lg px-2 py-1.5 ${path === "/jee/new" ? "bg-white/[0.08] text-white" : "text-zinc-200 hover:text-white"}`}>
+                Generator 2.0
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Recommended</span>
+              </Link>
               {sub("/jee", "Today", path === "/jee")}
               <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Series</div>
               {jeeSeries.map((s) => (

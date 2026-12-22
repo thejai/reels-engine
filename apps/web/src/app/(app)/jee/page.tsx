@@ -46,8 +46,9 @@ export default async function JeeToday() {
             + New series
           </Link>
           <form action={generateJeeReel.bind(null, undefined)}>
-            <button className="btn px-5 py-2.5">✦ One-off reel now</button>
+            <button className="btn-ghost px-4 py-2.5">One-off 3D reel</button>
           </form>
+          <Link href="/jee/new" className="btn px-5 py-2.5">✦ New reel: Generator 2.0</Link>
         </div>
       </div>
 

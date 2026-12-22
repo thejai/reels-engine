@@ -6,3 +6,6 @@ renders
 .env
 **/.env
 .git
+packages/generator2/.venv
+packages/generator2/models
+packages/generator2/out

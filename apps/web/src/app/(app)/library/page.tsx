@@ -47,7 +47,7 @@ export default async function Library() {
                       </div>
                     </div>
                   )}
-                  {v.renderStatus === "storyboard" && <div className="absolute inset-0 flex items-center justify-center bg-amber-950/50 text-sm font-semibold text-amber-200">✎ Storyboard ready: review</div>}
+                  {v.renderStatus === "storyboard" && <div className="absolute inset-0 flex items-center justify-center bg-amber-950/50 text-sm font-semibold text-amber-200">{(v.brief as { kind?: string } | null)?.kind === "gen2" ? "Choose a pattern" : "✎ Storyboard ready: review"}</div>}
                   {v.renderStatus === "failed" && (
                     <div className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm font-semibold">
                       {(v.error ?? "").startsWith("QUOTA:") || (v.error ?? "").includes("quota_exceeded") ? <span className="text-amber-200">Waiting for ElevenLabs credits</span> : v.stage === "Cancelled" ? <span className="text-zinc-400">Cancelled</span> : <span className="text-red-200">Failed</span>}

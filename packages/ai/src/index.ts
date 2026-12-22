@@ -12,3 +12,4 @@ export * from "./director";
 export * from "./topic";
 export * from "./jee";
 export * from "./jee-director";
+export * from "./jee-gen2";

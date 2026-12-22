@@ -8,6 +8,7 @@ import { reopenStoryboard, retryAny, type StoryShot } from "./actions";
 import { listVoices } from "@/lib/voices";
 import { cancelVideo } from "../../jee/actions";
 import { CopyButton } from "@/components/jee/CopyButton";
+import { Gen2View } from "./Gen2View";
 import { Storyboard } from "./Storyboard";
 
 const ACTIVE = ["pending", "approved", "voicing", "rendering"];
@@ -18,6 +19,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
   if (!v) notFound();
   const brief = (v.brief ?? {}) as { hook?: string; style?: string; format?: string; platform?: string; lengthSec?: number; language?: string; productUrl?: string; message?: string };
+  if ((v.brief as { kind?: string } | null)?.kind === "gen2") return <Gen2View v={v} />;
   const style = STYLE_CATALOG.find((s) => s.id === brief.style);
   const fmt = FORMAT_CATALOG.find((f) => f.id === brief.format && f.id !== "auto");
   const plat = PLATFORM_CATALOG.find((p) => p.id === brief.platform);

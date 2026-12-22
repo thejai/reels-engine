@@ -25,7 +25,9 @@ export function ReelCard({ r }: { r: ReelRow }) {
         )}
         {!done && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-xs">
-            {busy ? (
+            {v.renderStatus === "storyboard" ? (
+              <span className="font-semibold text-amber-200">{(v.brief as { kind?: string } | null)?.kind === "gen2" ? "Choose a pattern" : "Waiting for your review"}</span>
+            ) : busy ? (
               <>
                 <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 <span className="text-zinc-200">{Math.round(v.progress * 100)}%</span>

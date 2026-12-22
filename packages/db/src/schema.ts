@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, customType, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -260,6 +260,18 @@ export const videoFiles = pgTable("video_files", {
   thumb: bytea("thumb"),
   ...ts,
 });
+
+/** Generator 2.0: one preview strip (hook, question, solution) per pattern, shown while the user chooses. */
+export const jeePreviews = pgTable(
+  "jee_previews",
+  {
+    videoId: uuid("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+    pattern: text("pattern").notNull(),
+    data: bytea("data").notNull(),
+    ...ts,
+  },
+  (t) => [primaryKey({ columns: [t.videoId, t.pattern] })],
+);
 
 /** Researched product briefs + the real product photo, cached per product URL. */
 export const products = pgTable("products", {

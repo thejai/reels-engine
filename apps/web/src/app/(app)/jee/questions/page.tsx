@@ -2,6 +2,7 @@ import { db, schema as t } from "@reels/db";
 import { and, desc, eq, gte, isNull, isNotNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { generateJeeReel } from "../actions";
+import { gen2FromBank } from "../new/actions";
 
 export const dynamic = "force-dynamic";
 const SUBJ = ["physics", "chemistry", "maths"] as const;
@@ -77,9 +78,14 @@ export default async function JeeQuestions({ searchParams }: { searchParams: Pro
                 {r.why && <div className="mt-1 text-xs text-zinc-500">Trap: {r.why}</div>}
               </div>
               {!q.usedAt && (
-                <form action={generateJeeReel.bind(null, q.id)}>
-                  <button className="btn-ghost shrink-0 text-xs">Make reel</button>
-                </form>
+                <div className="flex shrink-0 flex-col gap-1.5">
+                  <form action={gen2FromBank.bind(null, q.id)}>
+                    <button className="btn w-full !px-3 !py-2 text-xs" title="Recommended: choose from 5 patterns">Generator 2.0</button>
+                  </form>
+                  <form action={generateJeeReel.bind(null, q.id)}>
+                    <button className="btn-ghost w-full justify-center text-xs">3D reel</button>
+                  </form>
+                </div>
               )}
               {q.videoId && (
                 <Link href={`/library/${q.videoId}`} className="btn-ghost shrink-0 text-xs">
