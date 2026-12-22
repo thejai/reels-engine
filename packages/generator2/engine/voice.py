@@ -3,6 +3,8 @@ Writes out/audio.wav and out/timeline.json (every start time the renderer needs)
 import hashlib, json, os, pathlib, sys, wave
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from speech import clear
 
 SR, FPS = 24000, 30
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -31,7 +33,7 @@ def tts():
     return _tts
 
 def speak(job):
-    text, voice, speed = job
+    text, voice, speed = job; text = clear(text)
     sid, pitch = list(VOICES).index(voice), VOICES[voice].get("pitch", 1)
     f = CACHE / (hashlib.sha1(repr((text, VOICES[voice], speed)).encode()).hexdigest() + ".npy")
     if f.exists():
@@ -47,6 +49,18 @@ def speak(job):
     x = x / np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)) * .16   # even loudness
     np.save(f, x)
     return x
+
+def smooth(x, n): c = np.cumsum(np.pad(x.astype(np.float64), (n // 2 + 1, n - 1 - n // 2), mode="edge")); return np.maximum(c[n:] - c[:-n], 0) / n
+def eq(x, points):
+    """Change the tone: points are (frequency in Hz, gain in dB), joined smoothly."""
+    n = len(x) + SR; f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1); hz, db = zip(*points)
+    return np.fft.irfft(np.fft.rfft(x, n) * 10 ** (np.interp(np.log(f), np.log(hz), db) / 20), n)[:len(x)]
+def polish(x):
+    """For phone speakers: no rumble or boom, consonants forward, quiet word endings lifted."""
+    x = eq(x, [(40, -40), (85, -3), (140, 0), (300, -2), (900, 0), (2500, 3), (4500, 3.5), (8000, 1.5), (12000, 0)])
+    level = np.sqrt(smooth(x ** 2, SR // 25)) + 1e-6
+    x = x * np.clip((.16 / level) ** .3, .75, 1.5) * np.clip(level / .012, 0, 1)
+    return x / np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)) * .17
 
 def env(n, decay): return np.exp(-np.arange(n) / SR / decay)
 def tone(f, d, decay): n = int(d * SR); return np.sin(2 * np.pi * f * np.arange(n) / SR) * env(n, decay)
@@ -119,7 +133,7 @@ def pause(s, k):
 def main(reel_dir, out_dir, estimate=False):
     reel, out = json.loads((reel_dir / "reel.json").read_text()), out_dir
     CACHE.mkdir(parents=True, exist_ok=True)
-    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.08)
+    fmt, base, speed = reel.get("format", "teacher"), reel.get("voice", next(iter(VOICES))), reel.get("speed", 1.0)
     style = reel.get("musicStyle", dict(teacher="lofi", notebook="acoustic", cinema="epic", chat="chip", quiz="funk", movie="epic", story="acoustic", mistake="epic", formula="chip", exam="lofi")[fmt])
     cut = dict(teacher="whoosh", notebook="scratch", cinema="slam", chat=None, quiz="whoosh", movie="boom", story="pop", mistake="slam", formula="tick", exam="whoosh")[fmt]
     jobs = [(l["say"], l.get("voice", base), speed) for s in reel["scenes"] for l in s["lines"]]
@@ -129,16 +143,16 @@ def main(reel_dir, out_dir, estimate=False):
         make_bank()
         with ProcessPoolExecutor(4) as ex:
             got = list(ex.map(speak, jobs))
-            clips = iter(got)
+            clips = iter([polish(x) for x in got])
     t, placed, fx, scenes = 0.0, [], [], []
     for i, s in enumerate(reel["scenes"]):
-        start = t; t += s.get("lead", .12 if i == 0 else .3); lines = []
+        start = t; t += s.get("lead", .12 if i == 0 else .36); lines = []
         if cut: fx.append((start, cut))
         for k, l in enumerate(s["lines"]):
             x = next(clips); d = len(x) / SR
             placed.append((t, x)); lines.append({"start": t - start, "end": t - start + d})
-            if l.get("sfx"): fx.append((t, l["sfx"]))
-            elif fmt == "chat": fx.append((t - .08, "msg"))
+            if l.get("sfx"): fx.append((max(0, t - .12), l["sfx"]))
+            elif fmt == "chat": fx.append((max(0, t - .16), "msg"))
             t += d + pause(s, k)
         t += s.get("tail", .15)
         scenes.append({"start": start, "dur": t - start, "lines": lines})
@@ -151,9 +165,13 @@ def main(reel_dir, out_dir, estimate=False):
     for at, k in fx: e = SFX[k](); i = int(at * SR); effects[i:i + len(e)] += e
     frames = int(t * FPS)
     mouth = [float(np.sqrt(np.mean(voice[int(f / FPS * SR):int((f + 1.5) / FPS * SR)] ** 2) + 1e-12)) for f in range(frames)]
-    level = np.convolve(np.abs(voice), np.ones(4800) / 4800, "same")
-    bed = music(n, style) * .10 * (1 - .55 * np.clip(level / .06, 0, 1)) if reel.get("music", True) else 0
-    mix = np.tanh((voice + effects[:n] + bed) * 1.15)
+    # words always win: music and effects step back while someone speaks, most of all where consonants live
+    talk = np.clip(smooth(np.abs(voice), 7200) / .035, 0, 1)
+    bed = music(n, style) * .10 if reel.get("music", True) else np.zeros(n)
+    low = eq(bed, [(20, 0), (900, 0), (1800, -9), (5000, -9), (9000, -4)])
+    bed = (bed * (1 - talk) + low * talk) * (1 - .68 * talk)
+    mix = voice + effects[:n] * (1 - .55 * talk) + bed
+    a = np.abs(mix); mix = np.where(a > .7, np.sign(mix) * (.7 + .28 * np.tanh((a - .7) / .28)), mix)   # only peaks are rounded
     with wave.open(str(out / "audio.wav"), "wb") as w:
         w.setparams((1, 2, SR, 0, "NONE", "")); w.writeframes((mix * 31000).astype("<i2").tobytes())
     (out / "timeline.json").write_text(json.dumps(dict(fps=FPS, frames=frames, scenes=scenes, mouth=mouth)))
