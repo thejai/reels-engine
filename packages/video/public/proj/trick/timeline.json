@@ -1,0 +1,57 @@
+{
+ "id": "trick",
+ "fps": 30,
+ "frames": 1006,
+ "total": 33.53,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 5.178,
+   "cap": "Toppers ye PYQ 5 sec mein karte hain. Time START ⏱️"
+  },
+  {
+   "start": 10.478,
+   "end": 12.215,
+   "cap": "Time up! Trick suno 👇"
+  },
+  {
+   "start": 12.415,
+   "end": 15.671,
+   "cap": "30° + 60° = 90° → range SAME"
+  },
+  {
+   "start": 17.071,
+   "end": 19.887,
+   "cap": "Heights ka ratio = tan²θ"
+  },
+  {
+   "start": 20.087,
+   "end": 23.593,
+   "cap": "tan²30° = 1/3 → 1 : 3 ✅"
+  },
+  {
+   "start": 23.793,
+   "end": 27.808,
+   "cap": "Bonus: time of flight = 1 : √3"
+  },
+  {
+   "start": 28.808,
+   "end": 32.828,
+   "cap": "Roz aisi tricks? Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "question": 0.15,
+  "timer": 5.278,
+  "launch": 12.515,
+  "landA": 14.515,
+  "landB": 15.979,
+  "formula": 17.271,
+  "pillars": 20.087,
+  "answer": 22.693,
+  "relaunch": 23.793,
+  "relandA": 25.793,
+  "relandB": 27.257,
+  "cta": 28.808
+ }
+}

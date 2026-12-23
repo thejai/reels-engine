@@ -1,0 +1,92 @@
+{
+ "voice": "riya",
+ "music": "funk",
+ "lines": [
+  {
+   "say": "सेम स्पीड, एक ही बाल्टी। तीस डिग्री पे शॉट...",
+   "cap": "Same speed, ek hi bucket. 30° pe shot…",
+   "ev": [
+    [
+     "launchA",
+     "start",
+     1.2
+    ]
+   ]
+  },
+  {
+   "say": "सीधा अंदर!",
+   "cap": "SEEDHA ANDAR! 🎯",
+   "after": "landA"
+  },
+  {
+   "say": "अब बताओ, किस दूसरे एंगल पे भी ये बॉल अंदर जाएगी? कमेंट करो!",
+   "cap": "Ab batao: kis DOOSRE angle pe bhi andar jaayegi? 🤔",
+   "ev": [
+    [
+     "guess",
+     "start",
+     0.4
+    ]
+   ],
+   "hold": 1.6
+  },
+  {
+   "say": "साठ डिग्री पे!",
+   "cap": "60° pe! 🔥",
+   "ev": [
+    [
+     "launchB",
+     "start",
+     0.45
+    ]
+   ]
+  },
+  {
+   "say": "फिर से अंदर!",
+   "cap": "Phir se ANDAR!",
+   "after": "landB"
+  },
+  {
+   "say": "जिन दो एंगल्स का सम नब्बे हो, उनकी रेंज सेम होती है।",
+   "cap": "Jin angles ka sum 90°, unki range SAME"
+  },
+  {
+   "say": "जेईई मेन ने इसी पे पूछा, दोनों की मैक्सिमम हाइट का रेशियो?",
+   "cap": "JEE Main ne yahi poocha: max height ka ratio?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "हाइट, साइन स्क्वेयर थीटा से। साठ वाली, तीन गुना ऊपर। ऑप्शन सी!",
+   "cap": "H ∝ sin²θ → 1 : 3, Option C ✅",
+   "ev": [
+    [
+     "pillars",
+     "start",
+     0.2
+    ],
+    [
+     "answer",
+     "end",
+     -0.9
+    ]
+   ]
+  },
+  {
+   "say": "ऐसी फ़िज़िक्स, रोज़ थ्री डी में। फोलो करो, कमेंट में लिंक लिखो।",
+   "cap": "Roz aisi physics, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ]
+}
