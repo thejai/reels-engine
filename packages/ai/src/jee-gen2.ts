@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { rateQuestions } from "./jee";
 import type { Keys } from "./providers";
+import { claude as claudeClient } from "./meter";
 
 export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; hashtags: string[] } };
 
@@ -110,7 +111,7 @@ export function englishProblems(reel: Gen2Reel, en: Gen2English): string[] {
 const client = (keys: Keys) => {
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings to use Generator 2.0.");
-  return new Anthropic({ apiKey: key });
+  return claudeClient(key);
 };
 const modelOf = (keys: Keys) => keys.anthropic?.model || "claude-opus-5-5";
 

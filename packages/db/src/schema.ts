@@ -128,6 +128,9 @@ export const videos = pgTable("videos", {
   script: jsonb("script").$type<Record<string, unknown>>(),
   /** ready-to-paste Instagram caption with hashtags */
   igCaption: text("ig_caption"),
+  /** what making this video cost (Claude + voice + render), integer paise; retries add up */
+  costPaise: integer("cost_paise"),
+  cost: jsonb("cost"),
   /** the brief this video was made from (code-drawn "toon" videos) */
   brief: jsonb("brief").$type<Record<string, unknown>>(),
   caption: text("caption"),

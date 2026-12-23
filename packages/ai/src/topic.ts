@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { routeFor, type Keys } from "./providers";
+import { claude as claudeClient } from "./meter";
 
 /** Code-drawn real-world places the engine can show (packages/video/src/toon/places.tsx). */
 export const PLACE_SETS = ["ghats", "cremation-ghat", "aarti", "river", "mountains", "desert-fort", "beach", "forest", "village", "bazaar", "city", "cosmos", "battlefield"] as const;
@@ -78,7 +79,7 @@ export async function researchTopic(topic: string, extra: string, keys: Keys): P
   const claude = keys.anthropic;
   if (claude) {
     try {
-      const client = new Anthropic({ apiKey: claude.key });
+      const client = claudeClient(claude.key);
       const msg = await client.messages.create({
         model: claude.model || "claude-opus-5-5",
         max_tokens: 8000,

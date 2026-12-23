@@ -5,6 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { Keys } from "./providers";
+import { claude as claudeClient } from "./meter";
 
 /** [x,y,z]; also accepts {x,y,z} and numeric strings, which the model sometimes writes */
 const V3 = z.preprocess(
@@ -91,12 +92,17 @@ const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram
 ${ENGINE}
 
 REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 5 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
-1. HOOK (stat overlay): the series hook if given (with or without a day counter, as instructed), else "ये सवाल JEE Main <year> में आया था, toppers इसे <N> seconds में करते हैं।" The scene is already visible and moving.
-2. SETUP + CHALLENGE (one shot): the situation in one line, then the exact question; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!"
+1. HOOK, the first 2 seconds (stat overlay, at most 12 spoken words): a JEE aspirant must know instantly WHAT this is and WHY to stay. Use the series hook if given (with or without a day counter, as instructed); otherwise pick ONE of these archetypes and fit it to the question:
+   - fail: "ये सवाल JEE Main <year> में आया था, और ज़्यादातर students यहीं गलती कर बैठे।"
+   - topper: "Toppers ये JEE Main <year> का सवाल <N> seconds में करते हैं। तुम कितने में करोगे?"
+   - trap: "<the tempting wrong idea>? यही गलती JEE में marks कटवाती है।"
+   Never invent statistics, percentages, names, ranks or colleges; only say what is true of this question (its year, that it is a known trap, a realistic topper time). The scene is already visible and moving.
+2. QUESTION + CHALLENGE (one shot, straight after the hook, by second 3): the exact question on screen (question overlay) and read in one short line, then the challenge; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!" The viewer now has a stake: they are trying it themselves.
 3. TRAP: the mistake most students make (trap overlay), shown visually.
 4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
 7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
-8. CTA: cta overlay, VO: the creator's CTA (given), short.
+8. CTA: cta overlay, VO: the creator's CTA (given), short and direct ("Follow करो, और comment में LINK लिखो").
+TONE: an energetic, confident mentor talking TO the viewer ("तुम", questions, short punchy lines, a reveal they wait for); every line must make them want the next one. No dead air, no lecture.
 Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
 LANGUAGE (the voice reads "vo" literally, so write it EXACTLY as it should be spoken):
 - Hinglish: Devanagari Hindi with English technical words in Latin script (force, tension, acceleration, option C).
@@ -133,7 +139,7 @@ export type JeeDirectInput = {
 export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { by: string }> {
   const key = input.keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings to direct JEE reels.");
-  const client = new Anthropic({ apiKey: key });
+  const client = claudeClient(key);
   const q = input.question;
   const prompt = [
     `QUESTION (${q.source}, ${q.subject}, ${q.kind}):\n${q.text}`,
@@ -212,7 +218,7 @@ export type SeriesIdea = z.infer<typeof SeriesIdeaSchema>;
 export async function ideateSeries(brief: string, keys: Keys): Promise<SeriesIdea> {
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings first.");
-  const client = new Anthropic({ apiKey: key });
+  const client = claudeClient(key);
   // a short creative task: fast model, low effort (Opus at default effort took minutes here)
   const msg = await client.messages.create({
     model: "claude-sonnet-5-5",

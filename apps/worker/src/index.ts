@@ -28,6 +28,11 @@ import {
   type TopicBrief,
   planToToonScript,
   PLATFORM,
+  addVoiceChars,
+  costOf,
+  newMeter,
+  withMeter,
+  type Meter,
 } from "@reels/ai";
 import { renderFrames } from "@remotion/renderer";
 import { bundle } from "@remotion/bundler";
@@ -93,6 +98,32 @@ async function voiceCreditsLeft(key: string | undefined): Promise<number | null>
   }
 }
 const QUOTA = "QUOTA:";
+
+/** voice.mjs, with the characters it sent to ElevenLabs added to the running job's cost */
+function voiceRun(reelId: string, opts: { cwd: string; encoding: "utf8"; env: NodeJS.ProcessEnv }) {
+  const r = spawnSync("node", ["scripts/voice.mjs", reelId], opts);
+  for (const m of String(r.stdout ?? "").matchAll(/ELEVENLABS_CHARS (\d+)/g)) addVoiceChars(Number(m[1]));
+  return r;
+}
+
+/** add this run's cost to the video (a retry costs money too) */
+async function saveCost(videoId: string, m: Meter, ms: number) {
+  m.renderCpuMinutes += (ms / 60000) * Math.min(8, cpus().length) * 0.85;
+  const c = costOf(m);
+  const prev = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId), columns: { costPaise: true, cost: true } });
+  const old = (prev?.cost ?? null) as { claudeUsd?: number; voiceUsd?: number; computeUsd?: number; totalUsd?: number; runs?: number } | null;
+  const cost = {
+    claudeUsd: (old?.claudeUsd ?? 0) + c.claudeUsd,
+    voiceUsd: (old?.voiceUsd ?? 0) + c.voiceUsd,
+    computeUsd: (old?.computeUsd ?? 0) + c.computeUsd,
+    totalUsd: (old?.totalUsd ?? 0) + c.totalUsd,
+    usdInr: c.usdInr,
+    runs: (old?.runs ?? 0) + 1,
+    last: { claude: m.claude, voiceChars: m.voiceChars, cpuMinutes: Math.round(m.renderCpuMinutes * 10) / 10 },
+  };
+  await db.update(t.videos).set({ costPaise: (prev?.costPaise ?? 0) + c.paise, cost }).where(eq(t.videos.id, videoId));
+  log(`${videoId.slice(0, 8)} cost this run: $${c.totalUsd.toFixed(3)} (claude $${c.claudeUsd.toFixed(3)}, voice $${c.voiceUsd.toFixed(3)}, render $${c.computeUsd.toFixed(3)})`);
+}
 
 async function loadKeys(): Promise<Keys> {
   const keys = envKeys();
@@ -268,7 +299,7 @@ async function run(videoId: string) {
 
   // 2. voice
   const el = keys.elevenlabs?.key;
-  const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
+  const v = voiceRun(reelId, {
     cwd: VIDEO,
     encoding: "utf8",
     env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
@@ -403,7 +434,7 @@ async function runToon(videoId: string) {
   await set(videoId, { stage: "Recording voiceover", progress: 0.34 });
 
   const el = keys.elevenlabs?.key;
-  const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
+  const v = voiceRun(reelId, {
     cwd: VIDEO,
     encoding: "utf8",
     env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
@@ -460,7 +491,7 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
   await stage("Recording voiceover", 0.3);
   const keys = await loadKeys();
   const el = keys.elevenlabs?.key;
-  const v = spawnSync("node", ["scripts/voice.mjs", reelId], {
+  const v = voiceRun(reelId, {
     cwd: VIDEO,
     encoding: "utf8",
     env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
@@ -484,7 +515,7 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
     writeFileSync(scriptPath, JSON.stringify(sc, null, 2));
     log(`${videoId.slice(0, 8)} ${dur.toFixed(1)} s is over ${MAX_S} s: timer -> 5 s, voice speed ${sc.voiceSettings.speed?.toFixed(2)}`);
     await set(videoId, { stage: "Tightening to 50 s", progress: 0.34 });
-    const v2 = spawnSync("node", ["scripts/voice.mjs", reelId], { cwd: VIDEO, encoding: "utf8", env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : {}) } });
+    const v2 = voiceRun(reelId, { cwd: VIDEO, encoding: "utf8", env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : {}) } });
     if (v2.status !== 0) throw new Error(`voiceover failed: ${(v2.stderr || v2.stdout).slice(-500)}`);
     timeline = JSON.parse(readFileSync(tlPath, "utf8")) as { totalFrames: number };
     // keep the script stored on the video in step with what was rendered
@@ -560,8 +591,10 @@ async function tick() {
     while (!stopping && (id = await claim())) {
       log(`claimed ${id}`);
       current = id;
+      const meter = newMeter();
+      const t0run = Date.now();
       try {
-        await run(id);
+        await withMeter(meter, () => run(id!));
       } catch (e) {
         if (stopping) break; // shutting down: the reel was handed back to the queue
         log(`failed ${id}`, e);
@@ -574,6 +607,9 @@ async function tick() {
           error: quota && !msg.startsWith(QUOTA) ? `${QUOTA} ElevenLabs is out of credits. Top up at elevenlabs.io; this reel will restart automatically.` : msg.slice(0, 1500),
         });
       }
+      // what this run cost (failed runs cost money too); give the background usage readers a moment to finish
+      await new Promise((r) => setTimeout(r, 1500));
+      await saveCost(id, meter, Date.now() - t0run).catch((e) => log("cost", e instanceof Error ? e.message : e));
     }
   } catch (e) {
     log("poll error", e);

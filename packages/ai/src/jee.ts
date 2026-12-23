@@ -6,6 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { Keys } from "./providers";
+import { claude as claudeClient } from "./meter";
 
 const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0 Safari/537.36" };
 export const JEE_FIRST_YEAR = 2016;
@@ -81,7 +82,7 @@ Save them with the save_questions tool.`;
 export async function extractQuestionsFromPages(pages: Buffer[], own: number, ctx: { paper: string; firstPage: number; lastSubject: string | null }, keys: Keys): Promise<ExtractedQuestion[]> {
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings to read papers.");
-  const client = new Anthropic({ apiKey: key });
+  const client = claudeClient(key);
   const content: Anthropic.ContentBlockParam[] = [];
   pages.forEach((png, i) => {
     content.push({ type: "text", text: `Page ${ctx.firstPage + i}${i >= own ? " (look-ahead only)" : ""}:` });
@@ -174,7 +175,7 @@ Save one rating per question id with the save_ratings tool. Think through each s
 export async function rateQuestions(qs: { id: string; subject: string; text: string; options: string[] | null; figure: string | null }[], keys: Keys): Promise<QuestionRating[]> {
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings to rate questions.");
-  const client = new Anthropic({ apiKey: key });
+  const client = claudeClient(key);
   const list = qs
     .map((q) => `### id=${q.id} [${q.subject}]\n${q.text}${q.figure ? `\nFIGURE: ${q.figure}` : ""}${q.options?.length ? `\nOPTIONS: ${q.options.map((o, i) => `(${"abcd"[i]}) ${o}`).join("  ")}` : "\n(numerical answer)"}`)
     .join("\n\n");

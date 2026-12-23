@@ -71,6 +71,13 @@
       "when": 1797933620432,
       "tag": "0009_jee_generator2",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798068147600,
+      "tag": "0010_video_cost",
+      "breakpoints": true
     }
   ]
 }

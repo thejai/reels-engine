@@ -1,5 +1,5 @@
 import { db, schema as t } from "@reels/db";
-import { and, desc, eq, gte, isNull, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, isNull, isNotNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { generateJeeReel } from "../actions";
 import { gen2FromBank } from "../new/actions";
@@ -7,7 +7,7 @@ import { gen2FromBank } from "../new/actions";
 export const dynamic = "force-dynamic";
 const SUBJ = ["physics", "chemistry", "maths"] as const;
 
-export default async function JeeQuestions({ searchParams }: { searchParams: Promise<{ subject?: string; min?: string; show?: string }> }) {
+export default async function JeeQuestions({ searchParams }: { searchParams: Promise<{ subject?: string; min?: string; show?: string; q?: string }> }) {
   const sp = await searchParams;
   const subject = (SUBJ as readonly string[]).includes(sp.subject ?? "") ? (sp.subject as (typeof SUBJ)[number]) : "physics";
   const min = Number(sp.min ?? 7);
@@ -20,7 +20,11 @@ export default async function JeeQuestions({ searchParams }: { searchParams: Pro
     .select({ q: t.jeeQuestions, p: t.jeePapers })
     .from(t.jeeQuestions)
     .innerJoin(t.jeePapers, eq(t.jeeQuestions.paperId, t.jeePapers.id))
-    .where(and(eq(t.jeeQuestions.subject, subject), gte(t.jeeQuestions.difficulty, min), isNotNull(t.jeeQuestions.difficulty), unusedOnly ? isNull(t.jeeQuestions.usedAt) : undefined))
+    .where(
+      sp.q?.trim()
+        ? and(ilike(t.jeeQuestions.text, `%${sp.q.trim().replace(/[%_]/g, "")}%`), eq(t.jeeQuestions.subject, subject))
+        : and(eq(t.jeeQuestions.subject, subject), gte(t.jeeQuestions.difficulty, min), isNotNull(t.jeeQuestions.difficulty), unusedOnly ? isNull(t.jeeQuestions.usedAt) : undefined),
+    )
     .orderBy(desc(t.jeeQuestions.difficulty), desc(t.jeeQuestions.visualScore))
     .limit(150);
   const href = (o: Record<string, string>) => `/jee/questions?${new URLSearchParams({ subject, min: String(min), show: unusedOnly ? "unused" : "all", ...o })}`;
@@ -43,6 +47,11 @@ export default async function JeeQuestions({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
+      <form method="get" className="flex gap-2">
+        <input type="hidden" name="subject" value={subject} />
+        <input name="q" defaultValue={sp.q ?? ""} placeholder="Search question text (e.g. maximum height, monkey, pulley)" className="input max-w-xl text-sm" />
+        <button className="btn-ghost rounded-xl border border-white/15 px-4 text-sm">Search</button>
+      </form>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-zinc-500">Min difficulty</span>
         {[6, 7, 8, 9].map((m) => (

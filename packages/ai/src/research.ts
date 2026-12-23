@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { ProductFacts } from "./product";
 import { routeFor, type Keys } from "./providers";
+import { claude as claudeClient } from "./meter";
 
 /** What the script writer needs to know about a product, researched once and cached per URL. */
 export const BriefSchema = z.object({
@@ -40,7 +41,7 @@ export async function researchProduct(facts: ProductFacts, keys: Keys, idea?: st
   const claude = keys.anthropic;
   if (claude) {
     try {
-      const client = new Anthropic({ apiKey: claude.key });
+      const client = claudeClient(claude.key);
       const msg = await client.messages.create({
         model: claude.model || "claude-opus-5-5",
         max_tokens: 8000,

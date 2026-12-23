@@ -1,3 +1,4 @@
+import { rupees } from "@/lib/cost";
 import { db, schema as t } from "@reels/db";
 import { STYLE_CATALOG } from "@reels/ai/catalog";
 import { desc, eq } from "drizzle-orm";
@@ -55,6 +56,7 @@ export default async function Library() {
                   )}
                   {v.renderStatus === "done" && <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-xl text-black">▶</div></div>}
                   {v.durationS ? <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px]">{Math.round(v.durationS)}s</div> : null}
+                  {v.costPaise !== null && v.costPaise !== undefined ? <div className="absolute bottom-2 left-2 rounded-md bg-emerald-950/80 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-200" title="What making this video cost">{rupees(v.costPaise)}</div> : null}
                 </div>
                 <div className="p-3">
                   <div className="line-clamp-2 text-sm font-medium">{v.caption || brief.hook || p?.topic}</div>

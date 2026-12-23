@@ -1,3 +1,4 @@
+import { costLine, type VideoCost } from "@/lib/cost";
 import { db, schema as t } from "@reels/db";
 import { FORMAT_CATALOG, PLATFORM_CATALOG, STYLE_CATALOG } from "@reels/ai/catalog";
 import { eq } from "drizzle-orm";
@@ -134,6 +135,18 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{fmt ? `${fmt.name} · ` : ""}{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
             <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
             {v.scriptBy && <div className="mt-1 text-xs text-zinc-500">Directed by {v.scriptBy}</div>}
+            {(() => {
+              const c = costLine(v.costPaise, v.cost as VideoCost | null);
+              return c ? (
+                <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-100">
+                  <span className="font-semibold">Cost to make: {c.total}</span>
+                  <span className="text-emerald-300/80">({c.usd})</span>
+                  <span className="text-emerald-200/70">· {c.parts.join(" · ")}{c.runs > 1 ? ` · ${c.runs} runs` : ""}</span>
+                </div>
+              ) : (
+                <div className="mt-2 text-xs text-zinc-500">Cost to make: not recorded (made before cost tracking)</div>
+              );
+            })()}
           </div>
           <div className="card">
             <div className="label">Brief</div>

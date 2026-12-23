@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { claude as claudeClient } from "./meter";
 
 /** One interface for every script model; picked per account/video, or automatically. */
 export type ProviderId = "anthropic" | "gemini" | "openai" | "openrouter";
@@ -33,7 +34,7 @@ class AnthropicModel implements ScriptModel {
     return a >= 0 && b > a ? text.slice(a, b + 1) : text;
   }
   async generateText(system: string, prompt: string) {
-    const client = new Anthropic({ apiKey: this.key });
+    const client = claudeClient(this.key);
     const msg = await client.messages.stream({ model: this.model, max_tokens: 32000, output_config: { effort: "low" }, system, messages: [{ role: "user", content: prompt }] }).finalMessage();
     return msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   }

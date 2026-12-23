@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { rupees } from "@/lib/cost";
 import { setPosted } from "@/app/(app)/jee/actions";
 import { istDateTime, type ReelRow } from "@/lib/jee";
 import { CopyButton } from "./CopyButton";
@@ -17,6 +18,7 @@ export function ReelCard({ r }: { r: ReelRow }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={done ? `/api/thumb/${v.id}` : "/formats/jee.jpg"} alt="" className={`h-full w-full object-cover ${done ? "" : "opacity-30 blur-[1px]"}`} />
         {secs && <span className={`absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${secs > 50 ? "bg-red-500 text-white" : "bg-black/70 text-white"}`}>{secs}s</span>}
+        {v.costPaise !== null && v.costPaise !== undefined && <span className="absolute bottom-2 right-2 rounded-md bg-emerald-950/80 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-200" title="What making this video cost">{rupees(v.costPaise)}</span>}
         {r.posted && <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white" title="Posted">✓</span>}
         {r.day && (
           <span className="absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: r.seriesColor ?? "#8b5cf6" }}>

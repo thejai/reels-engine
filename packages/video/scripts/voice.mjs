@@ -41,6 +41,7 @@ async function tts(text, prev, next, attempt = 1) {
     }
     throw new Error(`ElevenLabs ${res.status}: ${body}`);
   }
+  console.log(`ELEVENLABS_CHARS ${text.length}`); // read by the worker's cost meter
   return res.json();
 }
 
