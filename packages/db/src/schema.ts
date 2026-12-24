@@ -68,6 +68,8 @@ export const igAccounts = pgTable("ig_accounts", {
   /** AES-256-GCM ciphertext (see crypto.ts); never log */
   accessTokenEnc: text("access_token_enc"),
   tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  /** Unified Login: the client business portfolio the token belongs to */
+  metaBusinessId: text("meta_business_id"),
   status: igStatus("status").notNull().default("active"),
   ...ts,
 });

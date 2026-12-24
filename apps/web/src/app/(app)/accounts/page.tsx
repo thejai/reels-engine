@@ -1,3 +1,4 @@
+import { metaReady } from "@/lib/meta";
 import { db, schema as t } from "@reels/db";
 import { revalidatePath } from "next/cache";
 import { currentAccount } from "@/lib/account";
@@ -19,7 +20,7 @@ async function addManual(fd: FormData) {
 export default async function Accounts({ searchParams }: { searchParams: Promise<{ error?: string; connected?: string }> }) {
   const { accounts } = await currentAccount();
   const q = await searchParams;
-  const metaReady = !!(process.env.META_APP_ID && process.env.META_APP_SECRET);
+  const ready = metaReady();
   return (
     <div className="space-y-6">
       <h1 className="h1">Accounts</h1>
@@ -29,16 +30,17 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
       <div className="grid grid-cols-2 gap-4">
         <div className="card space-y-3">
           <div className="text-lg font-semibold">Connect an Instagram account</div>
-          <p className="muted">Business or Creator accounts. You approve access on Instagram; we store the token encrypted and use it to read stats, publish reels and reply to comments.</p>
-          {metaReady ? (
+          <p className="muted">Business or Creator accounts, through Facebook Login for Business (Instagram API with Unified Login). We store the token encrypted and use it to read stats, publish reels and reply to comments.</p>
+          {ready ? (
             <a href="/api/auth/instagram/start" className="btn w-fit bg-gradient-to-r from-fuchsia-500 via-pink-500 to-orange-400">Connect with Instagram</a>
           ) : (
             <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
               <div className="font-semibold">One-time setup needed</div>
               <ol className="list-decimal space-y-1 pl-5 text-xs">
-                <li>developers.facebook.com → Create app → type <b>Business</b> → add product <b>Instagram</b> → &quot;API setup with Instagram login&quot;.</li>
-                <li>Add redirect URL: <code className="text-amber-100">{process.env.PUBLIC_BASE_URL}/api/auth/instagram/callback</code></li>
-                <li>Set <code>META_APP_ID</code> and <code>META_APP_SECRET</code> on the Railway web service.</li>
+                <li>Meta app → Instagram API use case → <b>API setup with Unified login</b>; add the instagram_* permissions.</li>
+                <li>Facebook Login for Business → Configurations → create one (Instagram API with Unified Login) and copy its <b>Configuration ID</b>.</li>
+                <li>Valid OAuth redirect URI: <code className="text-amber-100">{process.env.PUBLIC_BASE_URL}/api/auth/instagram/callback</code></li>
+                <li>Set <code>META_APP_ID</code>, <code>META_APP_SECRET</code> (Meta app ID and secret) and <code>META_CONFIG_ID</code> on the Railway web service.</li>
               </ol>
             </div>
           )}
