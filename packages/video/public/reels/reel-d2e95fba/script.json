@@ -1,0 +1,213 @@
+{
+  "id": "reel-d2e95fba",
+  "format": "3d-cartoon-story",
+  "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+  "language": "hinglish",
+  "title": "3D speed test",
+  "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+  "shots": [
+    {
+      "vo": "चार बजे... पापा फिर ढेर!",
+      "caption": {
+        "color": "orange",
+        "punchWord": 2,
+        "punch": "Papa phir dher!",
+        "top": "4 baje"
+      },
+      "scene": {
+        "kind": "papa-table",
+        "action": "doze",
+        "camera": "face"
+      },
+      "sfx": "boom"
+    },
+    {
+      "vo": "बुढ़ापा नहीं... शुगर क्रैश है।",
+      "caption": {
+        "color": "yellow",
+        "punchWord": 2,
+        "punch": "Sugar crash!",
+        "top": "Budhapa nahi"
+      },
+      "scene": {
+        "kind": "anatomy",
+        "mode": "crash"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "भारी लंच... शुगर एकदम ऊपर।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 2,
+        "punch": "Sugar spike",
+        "top": "Heavy lunch"
+      },
+      "scene": {
+        "kind": "anatomy",
+        "mode": "spike"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "फिर धड़ाम... दिमाग का फ्यूल ख़त्म।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 1,
+        "punch": "Dimaag ka fuel khatam",
+        "top": "Phir dhadaam"
+      },
+      "scene": {
+        "kind": "brain",
+        "mode": "low"
+      },
+      "badges": {
+        "items": [
+          "Neend",
+          "Craving",
+          "Chidchida"
+        ],
+        "active": 0
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "ऊपर से चाय बिस्किट... और मीठा।",
+      "caption": {
+        "color": "yellow",
+        "punchWord": 2,
+        "punch": "Chai + biscuit",
+        "top": "Upar se"
+      },
+      "scene": {
+        "kind": "papa-table",
+        "action": "chai",
+        "camera": "push"
+      },
+      "badges": {
+        "items": [
+          "Neend",
+          "Craving",
+          "Chidchida"
+        ],
+        "active": 1
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "बेटी ने रूटीन बदला।",
+      "caption": {
+        "color": "green",
+        "punchWord": 2,
+        "punch": "Routine badla",
+        "top": "Beti ne"
+      },
+      "scene": {
+        "kind": "daughter-phone"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "लंच से पहले, एक गिलास फ़िज़।",
+      "caption": {
+        "color": "green",
+        "punchWord": 3,
+        "punch": "1 glass fizz",
+        "top": "Lunch se pehle"
+      },
+      "scene": {
+        "kind": "product-fizz",
+        "productImage": "products/four-atoms-sugar-support-front.png"
+      },
+      "badges": {
+        "items": [
+          "Fizz",
+          "Walk",
+          "Sabzi pehle"
+        ],
+        "active": 0,
+        "color": "green"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "खाने के बाद, दस मिनट वॉक।",
+      "caption": {
+        "color": "green",
+        "punchWord": 3,
+        "punch": "10 min walk",
+        "top": "Khaane ke baad"
+      },
+      "scene": {
+        "kind": "walk"
+      },
+      "badges": {
+        "items": [
+          "Fizz",
+          "Walk",
+          "Sabzi pehle"
+        ],
+        "active": 1,
+        "color": "green"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "रोटी से पहले, सब्ज़ी और दाल।",
+      "caption": {
+        "color": "green",
+        "punchWord": 3,
+        "punch": "Sabzi + dal",
+        "top": "Roti se pehle"
+      },
+      "scene": {
+        "kind": "plate",
+        "order": [
+          "sabzi",
+          "dal",
+          "roti"
+        ]
+      },
+      "badges": {
+        "items": [
+          "Fizz",
+          "Walk",
+          "Sabzi pehle"
+        ],
+        "active": 2,
+        "color": "green"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "अब चार बजे... पापा फ्रेश!",
+      "caption": {
+        "color": "green",
+        "punchWord": 3,
+        "punch": "Papa fresh!",
+        "top": "Ab 4 baje"
+      },
+      "scene": {
+        "kind": "papa-table",
+        "action": "awake",
+        "camera": "push"
+      },
+      "sfx": "ding"
+    },
+    {
+      "vo": "रूटीन चाहिए? कमेंट करो, फ़िज़।",
+      "caption": {
+        "color": "yellow",
+        "punchWord": 3,
+        "punch": "Comment FIZZ",
+        "top": "Routine chahiye?"
+      },
+      "scene": {
+        "kind": "cta",
+        "keyword": "FIZZ"
+      },
+      "sfx": "whoosh"
+    }
+  ],
+  "by": "template (no model connected)"
+}

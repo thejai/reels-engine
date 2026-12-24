@@ -1,0 +1,360 @@
+{
+ "analysis": {
+  "topic": "Element families, groups 15 to 18",
+  "key_idea": "Elements 115 to 118 continue groups 15 to 18 in order",
+  "common_mistake": "Mixing up Lv and Ts"
+ },
+ "recommend": {
+  "pattern": "chat",
+  "why": "because facts and tricks stick better as a conversation."
+ },
+ "post": {
+  "hook": "Periodic table ke aakhri 4 elements: kaun kis family ka? 🧪",
+  "value": "Trick yaad rakho: Mera Love Toh Original ❤️ (Mc, Lv, Ts, Og = group 15, 16, 17, 18)",
+  "question": "Agar element 119 bana, toh kis family mein jaayega? 👇",
+  "follow": "➡️ Follow karo, aise hi JEE concepts aasaan bhaasha mein samajhne ke liye.\n🔖 Save kar lo, revision mein kaam aayega.",
+  "hashtags": "#JEEMains #JEE2027 #Chemistry #PeriodicTable #IITJEE"
+ },
+ "theme": "lab",
+ "question": {
+  "text": "Match the family with its element:<table class=\"match\"><tr><td>A. Pnicogen</td><td>I. Ts</td></tr><tr><td>B. Chalcogen</td><td>II. Og</td></tr><tr><td>C. Halogen</td><td>III. Lv</td></tr><tr><td>D. Noble gas</td><td>IV. Mc</td></tr></table>",
+  "options": [
+   "A-IV, B-I,<br>C-II, D-III",
+   "A-IV, B-III,<br>C-I, D-II",
+   "A-III, B-I,<br>C-IV, D-II",
+   "A-II, B-III,<br>C-IV, D-I"
+  ],
+  "optionSize": 50,
+  "answer": "B"
+ },
+ "scenes": [
+  {
+   "type": "intro",
+   "title": "Aaj ka concept: *Element Families*",
+   "lines": [
+    {
+     "say": "एक मिनट दो, ये कॉन्सेप्ट पक्का हो जाएगा!",
+     "cap": "Ek minute do, ye concept pakka ho jaayega! 🧪",
+     "sfx": "pop"
+    }
+   ],
+   "visual": {
+    "name": "table",
+    "mode": "intro"
+   },
+   "mood": "wow"
+  },
+  {
+   "type": "hook",
+   "title": "Inki family *kaunsi hai?*",
+   "mood": "think",
+   "visual": {
+    "name": "mystery"
+   },
+   "lines": [
+    {
+     "say": "ये हैं पीरियोडिक टेबल के आख़िरी चार एलिमेंट्स।",
+     "cap": "Ye hain periodic table ke aakhri 4 elements."
+    },
+    {
+     "say": "बताओ, कौन किस फैमिली का है?",
+     "cap": "Batao, kaun kis family ka hai? 👀",
+     "sfx": "pop",
+     "pause": 0.3
+    }
+   ]
+  },
+  {
+   "type": "concept",
+   "title": "Har column, *ek family*",
+   "mood": "happy",
+   "visual": {
+    "name": "table",
+    "mode": "teach"
+   },
+   "lines": [
+    {
+     "say": "हर कॉलम एक फैमिली है। ग्रुप पंद्रह से अठारह तक।",
+     "cap": "Har column ek family hai: group 15 se 18."
+    },
+    {
+     "say": "सबसे नीचे देखो, एक सौ पंद्रह से एक सौ अठारह!",
+     "cap": "Sabse neeche dekho: 115 se 118! 🤯",
+     "sfx": "pop"
+    },
+    {
+     "say": "मॉस्कोवियम, लिवरमोरियम, टेनेसीन, ओगनेसन।",
+     "cap": "Moscovium, Livermorium, Tennessine, Oganesson."
+    }
+   ]
+  },
+  {
+   "type": "question",
+   "title": "Ab JEE wala sawaal",
+   "mood": "think",
+   "visual": {
+    "name": "strip",
+    "mode": "ask",
+    "y": 1284,
+    "h": 72
+   },
+   "lines": [
+    {
+     "say": "अब फैमिली को एलिमेंट से मैच करो।",
+     "cap": "Ab family ko element se match karo."
+    },
+    {
+     "say": "कौन सा ऑप्शन सही है? सोचो!",
+     "cap": "Kaun sa option sahi hai? Socho!",
+     "sfx": "tick",
+     "pause": 1.0
+    }
+   ]
+  },
+  {
+   "type": "board",
+   "title": "Ek ek karke match",
+   "visual": {
+    "name": "strip",
+    "mode": "fill",
+    "y": 1225,
+    "h": 130
+   },
+   "steps": [
+    {
+     "text": "<span style=\"color:var(--coral)\">A. Pnicogen</span> (15) → Mc = IV",
+     "at": 0,
+     "write": 1.3
+    },
+    {
+     "text": "<span style=\"color:var(--gold)\">B. Chalcogen</span> (16) → Lv = III",
+     "at": 1,
+     "write": 1.3
+    },
+    {
+     "text": "<span style=\"color:var(--green)\">C. Halogen</span> (17) → Ts = I",
+     "at": 2,
+     "write": 1.3
+    },
+    {
+     "text": "<span style=\"color:var(--sky)\">D. Noble gas</span> (18) → Og = II",
+     "at": 3,
+     "write": 1.3
+    }
+   ],
+   "lines": [
+    {
+     "say": "ग्रुप पंद्रह, निकोजन। यानी मॉस्कोवियम।",
+     "cap": "Group 15, Pnicogen: Moscovium."
+    },
+    {
+     "say": "ग्रुप सोलह, कैल्कोजन। यानी लिवरमोरियम।",
+     "cap": "Group 16, Chalcogen: Livermorium."
+    },
+    {
+     "say": "ग्रुप सत्रह, हैलोजन। यानी टेनेसीन।",
+     "cap": "Group 17, Halogen: Tennessine."
+    },
+    {
+     "say": "ग्रुप अठारह, नोबल गैस। यानी ओगनेसन।",
+     "cap": "Group 18, Noble gas: Oganesson."
+    }
+   ]
+  },
+  {
+   "type": "answer",
+   "title": "Answer: *Option B*",
+   "mood": "wow",
+   "tip": "*M*era *L*ove *T*oh *O*riginal!<br>Mc · Lv · Ts · Og",
+   "visual": {
+    "name": "strip",
+    "mode": "show",
+    "y": 1240
+   },
+   "lines": [
+    {
+     "say": "आंसर है, ऑप्शन बी!",
+     "cap": "Answer hai option B! ✅",
+     "sfx": "ding"
+    },
+    {
+     "say": "ट्रिक याद रखो। मेरा लव तो ओरिजिनल!",
+     "cap": "Trick yaad rakho: Mera Love Toh Original! ❤️",
+     "sfx": "pop",
+     "pause": 0.3
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "title": "119 aaya toh *kaunsi family?*",
+   "mood": "think",
+   "visual": {
+    "name": "next"
+   },
+   "lines": [
+    {
+     "say": "अब तुम सब बताओ, अगर एलिमेंट एक सौ उन्नीस बना, तो किस फैमिली में जाएगा? कमेंट करो!",
+     "cap": "Agar element 119 bana, toh kis family mein jaayega? Comment karo! 👇",
+     "pause": 0.3
+    }
+   ]
+  }
+ ],
+ "patterns": {
+  "chat": {
+   "chat": {
+    "name": "Chemistry wali Didi",
+    "sub": "online"
+   },
+   "scenes": {
+    "0": {
+     "lines": [
+      {
+       "say": "दीदी, ये चार एलिमेंट याद ही नहीं होते!",
+       "cap": "Didi, ye 4 elements yaad hi nahi hote! 😭",
+       "by": "student",
+       "voice": "boy"
+      },
+      {
+       "say": "रुक, आज इनकी फैमिली से मिलवाती हूँ।",
+       "cap": "Ruk, aaj inki family se milwaati hoon 😎"
+      }
+     ],
+     "visual": null
+    },
+    "1": {
+     "lines": [
+      {
+       "say": "ये रहे वो चारों। बता, कौन किस फैमिली का है?",
+       "cap": "Ye rahe wo chaaron. Bata, kaun kis family ka?"
+      },
+      {
+       "say": "अरे, यही तो नहीं पता!",
+       "cap": "Arre, yahi toh nahi pata! 😅",
+       "by": "student",
+       "voice": "boy"
+      }
+     ],
+     "crop": [
+      640,
+      1230
+     ]
+    },
+    "2": {
+     "lines": [
+      {
+       "say": "देख, हर कॉलम एक फैमिली है। ग्रुप पंद्रह से अठारह तक।",
+       "cap": "Dekh, har column ek family hai: group 15 se 18"
+      },
+      {
+       "say": "अब सबसे नीचे देख, एक सौ पंद्रह से एक सौ अठारह!",
+       "cap": "Ab sabse neeche dekh: 115 se 118!"
+      },
+      {
+       "say": "मॉस्कोवियम, लिवरमोरियम, टेनेसीन, ओगनेसन।",
+       "cap": "Moscovium, Livermorium, Tennessine, Oganesson."
+      }
+     ],
+     "crop": [
+      440,
+      1330
+     ]
+    },
+    "3": {
+     "lines": [
+      {
+       "say": "अच्छा! तो ये जेईई वाला सवाल भी हो जाएगा?",
+       "cap": "Achha! Toh ye JEE wala sawaal bhi ho jaayega?",
+       "by": "student",
+       "voice": "boy"
+      },
+      {
+       "say": "हाँ, पहले तू बता, कौन सा ऑप्शन?",
+       "cap": "Haan, pehle tu bata, kaunsa option? 👇",
+       "pause": 1.0
+      }
+     ]
+    },
+    "4": {
+     "lines": [
+      {
+       "say": "ग्रुप पंद्रह, निकोजन। यानी मॉस्कोवियम।",
+       "cap": "Group 15, Pnicogen: Moscovium."
+      },
+      {
+       "say": "ग्रुप सोलह, कैल्कोजन। यानी लिवरमोरियम।",
+       "cap": "Group 16, Chalcogen: Livermorium."
+      },
+      {
+       "say": "ग्रुप सत्रह, हैलोजन। यानी टेनेसीन।",
+       "cap": "Group 17, Halogen: Tennessine."
+      },
+      {
+       "say": "ग्रुप अठारह, नोबल गैस। यानी ओगनेसन।",
+       "cap": "Group 18, Noble gas: Oganesson."
+      }
+     ]
+    },
+    "5": {
+     "lines": [
+      {
+       "say": "ऑप्शन बी! सही है ना?",
+       "cap": "Option B! Sahi hai na? 🤩",
+       "by": "student",
+       "voice": "boy"
+      },
+      {
+       "say": "बिल्कुल सही! ट्रिक याद रख। मेरा लव तो ओरिजिनल!",
+       "cap": "Bilkul sahi! Trick: Mera Love Toh Original ❤️",
+       "pause": 0.5
+      }
+     ]
+    },
+    "6": {
+     "lines": [
+      {
+       "say": "अब तुम सब बताओ, अगर एलिमेंट एक सौ उन्नीस बना, तो किस फैमिली में जाएगा? कमेंट करो!",
+       "cap": "Agar element 119 bana, toh kis family mein jaayega? Comment karo! 👇",
+       "pause": 0.6
+      }
+     ],
+     "crop": [
+      690,
+      1240
+     ]
+    }
+   }
+  }
+ },
+ "mistake": {
+  "title": "*Galat* matching",
+  "steps": [
+   {
+    "text": "C. Halogen → Lv",
+    "at": 0
+   },
+   {
+    "text": "B. Chalcogen → Ts",
+    "at": 1
+   }
+  ],
+  "wrongStep": 0,
+  "lines": [
+   {
+    "say": "ज़्यादातर स्टूडेंट्स हैलोजन के आगे लिवरमोरियम लिख देते हैं।",
+    "cap": "Zyadatar students: Halogen → Livermorium"
+   },
+   {
+    "say": "और टेनेसीन को चैल्कोजन बना देते हैं।",
+    "cap": "Aur Tennessine ko chalcogen bana dete hain.",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! पहले लिवरमोरियम आता है, फिर टेनेसीन।",
+    "cap": "Yahin galti hui! Pehle Lv, phir Ts ❌",
+    "pause": 0.8
+   }
+  ]
+ }
+}

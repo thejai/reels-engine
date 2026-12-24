@@ -1,0 +1,265 @@
+{
+ "analysis": {
+  "topic": "Projectile motion",
+  "key_idea": "Angles that add to 90° have equal range, but height goes as sin²θ",
+  "common_mistake": "Assuming equal range means equal height"
+ },
+ "recommend": {
+  "pattern": "teacher",
+  "why": "because a cricket shot is best explained by a friendly teacher."
+ },
+ "post": {
+  "hook": "Same speed, alag angle: kaunsa shot zyada door jaayega? 🏏",
+  "value": "30° aur 60° dono same jagah girte hain, kyunki sum 90° hai. Par height ka ratio 1 : 3 hai!",
+  "question": "Ab tum batao: time of flight ka ratio kya hoga? 👇",
+  "follow": "➡️ Follow karo, aise hi JEE concepts aasaan bhaasha mein samajhne ke liye.\n🔖 Save kar lo, revision mein kaam aayega.",
+  "hashtags": "#JEEMains #JEE2027 #Physics #ProjectileMotion #IITJEE"
+ },
+ "theme": "stadium",
+ "question": {
+  "text": "Two balls are thrown with the same speed at $30^\\circ$ and $60^\\circ$ to the horizontal. The ratio of their maximum heights is:",
+  "options": [
+   "$1:1$",
+   "$1:\\sqrt3$",
+   "$1:3$",
+   "$3:1$"
+  ],
+  "answer": "C"
+ },
+ "scenes": [
+  {
+   "type": "intro",
+   "title": "Aaj ka concept: *Projectile Motion*",
+   "mood": "wow",
+   "visual": {
+    "name": "bigSix"
+   },
+   "lines": [
+    {
+     "say": "चलो, आज जेईई का एक नया कॉन्सेप्ट सीखते हैं!",
+     "cap": "Chalo, aaj JEE ka ek naya concept seekhte hain! 🏏",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "hook",
+   "title": "*Kaunsa* shot zyada door?",
+   "mood": "wow",
+   "visual": {
+    "name": "twoBalls",
+    "mode": "tease"
+   },
+   "lines": [
+    {
+     "say": "दो शॉट, सेम स्पीड, बस एंगल अलग।",
+     "cap": "Do shots, same speed, bas angle alag."
+    },
+    {
+     "say": "तीस डिग्री या साठ डिग्री, कौन सी बॉल ज़्यादा दूर जाएगी?",
+     "cap": "30° ya 60°, kaun si ball zyada door jaayegi?",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "concept",
+   "title": "Dono *same* jagah!",
+   "mood": "wow",
+   "visual": {
+    "name": "twoBalls",
+    "mode": "reveal"
+   },
+   "lines": [
+    {
+     "say": "बूम! दोनों एक ही जगह गिरीं!",
+     "cap": "Boom! Dono ek hi jagah giri! 🤯",
+     "sfx": "boom"
+    },
+    {
+     "say": "क्योंकि तीस और साठ का सम नब्बे है। ऐसे एंगल्स की रेंज सेम होती है।",
+     "cap": "Kyunki 30 + 60 = 90. Aise angles ki range same hoti hai."
+    }
+   ]
+  },
+  {
+   "type": "question",
+   "title": "Ab JEE wala sawaal",
+   "mood": "think",
+   "lines": [
+    {
+     "say": "पर ट्विस्ट ये है, इनकी हाइट सेम नहीं है।",
+     "cap": "Par twist ye hai: inki height same nahi hai 👀"
+    },
+    {
+     "say": "तो हाइट्स का रेशियो क्या होगा? सोचो!",
+     "cap": "Toh heights ka ratio kya hoga? Socho!",
+     "sfx": "tick",
+     "pause": 1.0
+    }
+   ],
+   "visual": {
+    "name": "heights",
+    "mode": "ask"
+   }
+  },
+  {
+   "type": "board",
+   "title": "Ek hi formula",
+   "steps": [
+    {
+     "tex": "H = \\frac{u^2 \\sin^2\\theta}{2g}",
+     "at": 0,
+     "write": 1.6
+    },
+    {
+     "tex": "u,\\ g \\text{ same} \\;\\Rightarrow\\; H \\propto \\sin^2\\theta",
+     "at": 1,
+     "hl": true,
+     "write": 1.6
+    },
+    {
+     "tex": "\\frac{H_{30}}{H_{60}} = \\frac{(1/2)^2}{(\\sqrt3/2)^2}",
+     "at": 2,
+     "write": 2.2
+    },
+    {
+     "tex": "= \\frac{1/4}{3/4} = \\frac{1}{3}",
+     "at": 3,
+     "hl": true,
+     "write": 1.2
+    }
+   ],
+   "lines": [
+    {
+     "say": "हाइट का फॉर्मूला है, यू स्क्वेयर साइन स्क्वेयर थीटा, बाय टू जी।",
+     "cap": "Height ka formula: u² sin²θ by 2g."
+    },
+    {
+     "say": "स्पीड सेम, जी सेम। तो खेल सिर्फ साइन स्क्वेयर थीटा का है!",
+     "cap": "Speed same, g same. Toh khel sirf sin²θ ka hai!",
+     "sfx": "pop"
+    },
+    {
+     "say": "साइन तीस है वन बाय टू, साइन साठ है रूट थ्री बाय टू।",
+     "cap": "sin 30 = 1/2, sin 60 = √3/2."
+    },
+    {
+     "say": "स्क्वेयर करो, और मिला वन बाय थ्री।",
+     "cap": "Square karo, aur mila 1/3."
+    }
+   ],
+   "visual": {
+    "name": "bars"
+   }
+  },
+  {
+   "type": "answer",
+   "title": "Answer: *1 : 3*",
+   "tip": "Sum $90^\\circ$ → range same. Height → $\\sin^2\\theta$ dekho.",
+   "lines": [
+    {
+     "say": "आंसर है ऑप्शन सी, वन इज़ टू थ्री।",
+     "cap": "Answer hai option C, 1 : 3 ✅",
+     "sfx": "ding"
+    },
+    {
+     "say": "याद रखो, एंगल्स का सम नब्बे, तो रेंज सेम।",
+     "cap": "Yaad rakho: angles ka sum 90, toh range same."
+    }
+   ],
+   "visual": {
+    "name": "heights",
+    "mode": "show"
+   }
+  },
+  {
+   "type": "cta",
+   "title": "Time of flight ka ratio *kya hoga?*",
+   "mood": "think",
+   "visual": {
+    "name": "twoBalls",
+    "mode": "loop"
+   },
+   "lines": [
+    {
+     "say": "अब तुम बताओ, इनके टाइम ऑफ फ्लाइट का रेशियो क्या होगा? कमेंट करो!",
+     "cap": "Ab tum batao: time of flight ka ratio? Comment karo! 👇",
+     "pause": 0.3
+    }
+   ]
+  }
+ ],
+ "lab": {
+  "title": "Angle ghumao, *height dekho*",
+  "formula": "H = u² sin²θ / 2g,  u = 20 m/s",
+  "x": {
+   "label": "θ",
+   "unit": "°",
+   "from": 0,
+   "to": 90
+  },
+  "y": {
+   "label": "H",
+   "unit": "m"
+  },
+  "f": "400*sin(x*PI/180)**2/20",
+  "digits": 0,
+  "stops": [
+   {
+    "at": 0,
+    "x": 30
+   },
+   {
+    "at": 1,
+    "x": 60
+   }
+  ],
+  "lines": [
+   {
+    "say": "तीस डिग्री पर हाइट आई पाँच मीटर।",
+    "cap": "30° par height: 5 metre",
+    "pause": 0.9
+   },
+   {
+    "say": "साठ डिग्री किया, तो सीधा पंद्रह मीटर!",
+    "cap": "60° kiya, toh seedha 15 metre! 🚀",
+    "pause": 0.9
+   },
+   {
+    "say": "यानी पूरे तीन गुना।",
+    "cap": "Yaani poore 3 guna."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "*Galat* solution",
+  "steps": [
+   {
+    "tex": "R_{30} = R_{60}",
+    "at": 0
+   },
+   {
+    "tex": "H_{30} : H_{60} = 1 : 1",
+    "at": 1
+   }
+  ],
+  "wrongStep": 1,
+  "lines": [
+   {
+    "say": "बहुत से स्टूडेंट्स देखते हैं कि रेंज सेम है।",
+    "cap": "Bahut se students: range same hai."
+   },
+   {
+    "say": "तो मान लेते हैं कि हाइट भी सेम होगी।",
+    "cap": "Toh maan lete hain ki height bhi same hogi.",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! ऊपर जाने वाली स्पीड तो अलग है।",
+    "cap": "Yahin galti hui! Upar wali speed alag hai ❌",
+    "pause": 0.8
+   }
+  ]
+ }
+}

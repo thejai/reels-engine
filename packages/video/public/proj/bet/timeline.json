@@ -1,0 +1,63 @@
+{
+ "id": "bet",
+ "fps": 30,
+ "frames": 1145,
+ "total": 38.16,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 3.511,
+   "cap": "Same speed. Ek ball 30° pe, ek 60° pe."
+  },
+  {
+   "start": 3.711,
+   "end": 6.081,
+   "cap": "Batao… kaun si ZYADA door giregi?"
+  },
+  {
+   "start": 6.281,
+   "end": 9.055,
+   "cap": "Comment mein guess karo… 3, 2, 1!"
+  },
+  {
+   "start": 12.955,
+   "end": 15.66,
+   "cap": "BOOM! Dono bilkul EK hi jagah! 🎯"
+  },
+  {
+   "start": 15.86,
+   "end": 18.988,
+   "cap": "Kyunki 30° + 60° = 90° → range SAME"
+  },
+  {
+   "start": 19.188,
+   "end": 22.727,
+   "cap": "Par JEE Main ne poocha: max heights ka ratio?"
+  },
+  {
+   "start": 22.927,
+   "end": 28.002,
+   "cap": "H ∝ sin²θ → 1/4 vs 3/4"
+  },
+  {
+   "start": 28.202,
+   "end": 32.66,
+   "cap": "5 m vs 15 m → 1 : 3, Option C ✅"
+  },
+  {
+   "start": 32.86,
+   "end": 37.463,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "count": 7.531,
+  "launch": 9.105,
+  "landA": 11.105,
+  "landB": 12.569,
+  "question": 19.188,
+  "pillars": 23.227,
+  "answer": 31.66,
+  "cta": 32.86
+ }
+}

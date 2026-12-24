@@ -1,0 +1,18 @@
+{
+  "name": "reels-engine",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "video:studio": "pnpm --filter @reels/video studio",
+    "video:render": "pnpm --filter @reels/video render",
+    "dev": "pnpm --filter @reels/web dev",
+    "build": "pnpm --filter @reels/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @reels/db db:generate",
+    "db:migrate": "pnpm --filter @reels/db db:migrate",
+    "db:seed": "pnpm --filter @reels/db db:seed"
+  }
+}

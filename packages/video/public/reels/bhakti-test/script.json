@@ -1,0 +1,237 @@
+{
+ "id": "bhakti-test",
+ "format": "toon",
+ "style": "bhakti",
+ "aspect": "9:16",
+ "title": "सपने में हनुमान जी का उत्तर",
+ "voiceId": "uuyFQegRan8rpIQCGu9K",
+ "language": "hindi",
+ "voiceSettings": {
+  "stability": 0.6,
+  "style": 0.2,
+  "speed": 1.1
+ },
+ "cast": [],
+ "shots": [
+  {
+   "vo": "एक ऐसी विद्या है, जिसे रात को जप कर सो जाइए,",
+   "caption": {
+    "top": "",
+    "punch": "जप"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "village-night",
+    "devotee": "sleep",
+    "deity": "hanuman",
+    "deityAt": "bubble"
+   }
+  },
+  {
+   "vo": "और सुबह होने से पहले हनुमान जी सपने में आकर आपके प्रश्न का उत्तर दे जाते हैं।",
+   "caption": {
+    "top": "",
+    "punch": "उत्तर"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "village-night",
+    "devotee": "sleep",
+    "deity": "hanuman",
+    "deityAt": "bubble"
+   }
+  },
+  {
+   "vo": "जी हाँ, मान्यता है हनुमान जी खुद या उनके दूत सपने में आकर आपको संकेत देते हैं।",
+   "caption": {
+    "top": "",
+    "punch": "संकेत"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "village-night",
+    "devotee": "none",
+    "deity": "hanuman",
+    "deityAt": "cloud",
+    "attendant": true
+   }
+  },
+  {
+   "vo": "पर विधि जानने से पहले, ये reel अभी save कर लीजिए,",
+   "caption": {
+    "top": "",
+    "punch": "save"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "sky",
+    "devotee": "none",
+    "deity": "none",
+    "scroll": "hand"
+   }
+  },
+  {
+   "vo": "नहीं तो ये reel खो जाएगी, और comment में जय बजरंगबली ज़रूर लिखिए।",
+   "caption": {
+    "top": "",
+    "punch": "बजरंगबली"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "sky",
+    "devotee": "none",
+    "deity": "none",
+    "scroll": "fly"
+   }
+  },
+  {
+   "vo": "रात को सोने से पहले हाथ पैर धोकर बिस्तर पर बैठिए,",
+   "caption": {
+    "top": "",
+    "punch": "धोकर"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "wash",
+    "deity": "none",
+    "props": [
+     "kalash"
+    ]
+   }
+  },
+  {
+   "vo": "और हनुमान जी का ध्यान कीजिए। फिर मन ही मन ये दोहा बोलिए।",
+   "caption": {
+    "top": "",
+    "punch": "ध्यान"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "kneel",
+    "deity": "hanuman",
+    "deityAt": "bubble"
+   }
+  },
+  {
+   "vo": "विघ्न हरण मंगल करण, मंगल मूरति रूप। राम लखन सीता सहित, हृदय बसहु सुर भूप।",
+   "caption": {
+    "top": "",
+    "punch": "मंगल"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "kneel",
+    "deity": "none",
+    "props": [
+     "murtis"
+    ]
+   }
+  },
+  {
+   "vo": "दोहा बोलने के बाद बहुत विनम्रता से हनुमान जी से अपना प्रश्न कहिए,",
+   "caption": {
+    "top": "",
+    "punch": "विनम्रता"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "pray-close",
+    "deity": "none",
+    "props": [
+     "diya"
+    ]
+   }
+  },
+  {
+   "vo": "और बिना किसी से बात किए सो जाइए।",
+   "caption": {
+    "top": "",
+    "punch": "सो"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "sleep",
+    "deity": "none"
+   }
+  },
+  {
+   "vo": "मान्यता है, सुबह होने से पहले हनुमान जी सपने में आपको उसका उत्तर देकर जाएंगे।",
+   "caption": {
+    "top": "",
+    "punch": "सुबह"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "sunrise",
+    "devotee": "kneel",
+    "deity": "hanuman",
+    "deityAt": "cloud"
+   }
+  },
+  {
+   "vo": "और एक बात याद रखिए, सपने में जो भी संकेत मिले, वो किसी को भी नहीं बताना है।",
+   "caption": {
+    "top": "",
+    "punch": "नहीं"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "shrine",
+    "devotee": "kneel",
+    "deity": "none",
+    "light": "sun"
+   }
+  },
+  {
+   "vo": "कथा की ये बात जिसे नहीं पता, उसे ज़रूर भेजिए।",
+   "caption": {
+    "top": "",
+    "punch": "भेजिए"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "village-night",
+    "devotee": "none",
+    "deity": "none",
+    "scroll": "two-hands"
+   }
+  },
+  {
+   "vo": "Comment में लिखिए, जय बजरंगबली।",
+   "caption": {
+    "top": "",
+    "punch": "बजरंगबली।"
+   },
+   "sfx": "none",
+   "scene": {
+    "kind": "devotional",
+    "backdrop": "moon-cloud",
+    "devotee": "none",
+    "deity": "hanuman",
+    "deityAt": "moon",
+    "props": [
+     "flowers"
+    ]
+   }
+  }
+ ],
+ "music": "music/devotional.mp3"
+}

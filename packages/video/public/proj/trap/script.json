@@ -1,0 +1,89 @@
+{
+ "voice": "simran",
+ "music": "epic",
+ "lines": [
+  {
+   "say": "इस सवाल में एंगल सिर्फ़ एक दिया है, पर जवाब के लिए दो चाहिए।",
+   "cap": "Is sawaal mein angle sirf EK diya hai… par jawaab ke liye DO chahiye 🤯"
+  },
+  {
+   "say": "जेईई मेन ट्वेंटी ट्वेंटी थ्री। चालीस मीटर पर सेकंड की सेम स्पीड से दो बॉडीज़, और रेंज भी सेम। एक साठ डिग्री पे। दोनों की मैक्सिमम हाइट्स का सम?",
+   "cap": "JEE Main 2023: 40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "अगर तुमने साठ डिग्री की हाइट को डबल किया, एक सौ बीस मीटर, तो गलत!",
+   "cap": "60° ki height double ki? 120 m… GALAT ❌",
+   "ev": [
+    [
+     "stamp120",
+     "start",
+     1.8
+    ]
+   ]
+  },
+  {
+   "say": "सेम स्पीड, सेम रेंज, तो दूसरी बॉडी, तीस डिग्री पे। देखो।",
+   "cap": "Same speed, same range → doosri body 30° pe. Dekho 👀",
+   "ev": [
+    [
+     "launch",
+     "end",
+     0.0
+    ]
+   ],
+   "hold": 2.6
+  },
+  {
+   "say": "दोनों एक ही जगह गिरीं!",
+   "cap": "Dono EK hi jagah giri! 🎯",
+   "after": "landB"
+  },
+  {
+   "say": "साठ डिग्री, साठ मीटर। तीस डिग्री, सिर्फ़ बीस।",
+   "cap": "60° → 60 m… 30° → sirf 20 m",
+   "ev": [
+    [
+     "pillarB",
+     "start",
+     0.1
+    ],
+    [
+     "pillarA",
+     "start",
+     1.4
+    ]
+   ]
+  },
+  {
+   "say": "तो सम, अस्सी मीटर। एक सौ बीस नहीं!",
+   "cap": "Sum = 80 m. 120 NAHI ✅",
+   "ev": [
+    [
+     "answer",
+     "start",
+     0.1
+    ]
+   ]
+  },
+  {
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फ़ॉलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ],
+ "voiceId": "TRnaQb7q41oL7sV0w6Bu",
+ "tempo": 1.05
+}

@@ -1,0 +1,89 @@
+{
+ "voice": "kunal",
+ "music": "chip",
+ "lines": [
+  {
+   "say": "ये जेईई मेन पीवाईक्यू, टॉपर्स पाँच सेकंड में करते हैं। तुम्हारा टाइम, शुरू!",
+   "cap": "Toppers ye PYQ 5 sec mein karte hain. Time START ⏱️",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ],
+    [
+     "timer",
+     "end",
+     0.1
+    ]
+   ],
+   "hold": 5.1
+  },
+  {
+   "say": "टाइम अप! ट्रिक सुनो।",
+   "cap": "Time up! Trick suno 👇"
+  },
+  {
+   "say": "तीस प्लस साठ, नब्बे। तो रेंज हमेशा सेम।",
+   "cap": "30° + 60° = 90° → range SAME",
+   "ev": [
+    [
+     "launch",
+     "start",
+     0.1
+    ]
+   ],
+   "hold": 1.2
+  },
+  {
+   "say": "और हाइट्स का रेशियो, सीधा टैन स्क्वेयर थीटा।",
+   "cap": "Heights ka ratio = tan²θ",
+   "ev": [
+    [
+     "formula",
+     "start",
+     0.2
+    ]
+   ]
+  },
+  {
+   "say": "टैन तीस का स्क्वेयर, एक बटा तीन। यानी तीन गुना!",
+   "cap": "tan²30° = 1/3 → 1 : 3 ✅",
+   "ev": [
+    [
+     "pillars",
+     "start",
+     0
+    ],
+    [
+     "answer",
+     "end",
+     -0.9
+    ]
+   ]
+  },
+  {
+   "say": "बोनस, साठ वाली बॉल, रूट तीन गुना ज़्यादा देर हवा में रहती है।",
+   "cap": "Bonus: time of flight = 1 : √3",
+   "ev": [
+    [
+     "relaunch",
+     "start",
+     0
+    ]
+   ],
+   "hold": 0.8
+  },
+  {
+   "say": "ऐसी ट्रिक्स रोज़ चाहिए? फोलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz aisi tricks? Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ]
+}

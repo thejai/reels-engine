@@ -1,0 +1,40 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "start": 0,
+      "end": 0.197
+    },
+    {
+      "text": "is",
+      "start": 0.255,
+      "end": 0.337
+    },
+    {
+      "text": "your",
+      "start": 0.383,
+      "end": 0.511
+    },
+    {
+      "text": "blood...",
+      "start": 0.557,
+      "end": 0.917
+    },
+    {
+      "text": "right",
+      "start": 1.44,
+      "end": 1.637
+    },
+    {
+      "text": "before",
+      "start": 1.683,
+      "end": 1.927
+    },
+    {
+      "text": "lunch.",
+      "start": 1.962,
+      "end": 2.694
+    }
+  ],
+  "duration": 2.694
+}

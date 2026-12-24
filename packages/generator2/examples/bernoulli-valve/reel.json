@@ -1,0 +1,331 @@
+{
+ "analysis": {
+  "topic": "Bernoulli principle",
+  "key_idea": "Pressure lost becomes kinetic energy: P₁ − P₂ = ½ρv²",
+  "common_mistake": "Choosing v ∝ (P₁ − P₂) and forgetting the square on v",
+  "solution": "Bernoulli on both sides of the valve (horizontal pipe): closed, v = 0, so P₁ = P₂ + ½ρv². So v = √(2(P₁ − P₂)/ρ), which means v ∝ √(P₁ − P₂). Option A."
+ },
+ "recommend": {
+  "pattern": "notebook",
+  "why": "because the answer comes from one short derivation."
+ },
+ "post": {
+  "hook": "Nal kholte hi pressure kyun gir jaata hai? 🚰",
+  "value": "Pressure gaya nahi, speed ban gaya! Formula mein v² hai, isliye answer mein root aata hai.",
+  "question": "Pressure ka farak 4 guna ho, toh speed kitne guna? 👇",
+  "follow": "➡️ Follow karo, aise hi JEE concepts aasaan bhaasha mein samajhne ke liye.\n🔖 Save kar lo, revision mein kaam aayega.",
+  "hashtags": "#JEEMains #JEE2027 #Physics #Bernoulli #FluidMechanics #IITJEE"
+ },
+ "theme": "ocean",
+ "question": {
+  "text": "A horizontal water pipe is closed at one end by a valve. The pressure gauge reads $P_1$. It falls to $P_2$ when the valve is opened. The speed of water is proportional to:",
+  "options": [
+   "$\\sqrt{P_1-P_2}$",
+   "$(P_1-P_2)^2$",
+   "$(P_1-P_2)^4$",
+   "$P_1-P_2$"
+  ],
+  "answer": "A"
+ },
+ "scenes": [
+  {
+   "type": "intro",
+   "title": "Aaj ka concept: *Bernoulli Principle*",
+   "mood": "wow",
+   "visual": {
+    "name": "tap",
+    "start": 0.15,
+    "d": 0.7
+   },
+   "lines": [
+    {
+     "say": "ये सवाल दिखता मुश्किल है, पर है नहीं!",
+     "cap": "Ye sawaal dikhta mushkil hai, par hai nahi! 😎",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "hook",
+   "title": "Pressure *gira* kyun?",
+   "mood": "think",
+   "visual": {
+    "name": "tap",
+    "openAt": 0,
+    "after": 0.35,
+    "big": true,
+    "q": 1
+   },
+   "lines": [
+    {
+     "say": "नल खोलते ही, प्रेशर गेज नीचे गिर गया!",
+     "cap": "Nal kholte hi pressure gauge neeche gir gaya!",
+     "sfx": "whoosh"
+    },
+    {
+     "say": "तो ये प्रेशर गया कहाँ?",
+     "cap": "Toh ye pressure gaya kahan? 👀",
+     "sfx": "pop",
+     "pause": 0.35
+    }
+   ]
+  },
+  {
+   "type": "concept",
+   "title": "Pressure bana *speed!*",
+   "mood": "wow",
+   "visual": {
+    "name": "tap",
+    "openAt": 1,
+    "energy": true,
+    "speed": true,
+    "d": 1.4
+   },
+   "lines": [
+    {
+     "say": "वाल्व बंद, तो पानी रुका हुआ। सिर्फ प्रेशर है।",
+     "cap": "Valve band, toh paani ruka hua. Sirf pressure hai."
+    },
+    {
+     "say": "वाल्व खुला, और वही प्रेशर, स्पीड में बदल गया!",
+     "cap": "Valve khula, aur wahi pressure speed mein badal gaya! 🌊",
+     "sfx": "whoosh"
+    },
+    {
+     "say": "यही है बर्नौली प्रिंसिपल।",
+     "cap": "Yahi hai Bernoulli principle.",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "question",
+   "title": "Ab JEE wala sawaal",
+   "mood": "think",
+   "visual": {
+    "name": "slim"
+   },
+   "lines": [
+    {
+     "say": "रीडिंग पी वन से गिरकर पी टू हो गई।",
+     "cap": "Reading P₁ se girkar P₂ ho gayi."
+    },
+    {
+     "say": "तो पानी की स्पीड किसके प्रोपोर्शनल है? सोचो!",
+     "cap": "Toh paani ki speed kiske proportional hai? Socho!",
+     "sfx": "tick",
+     "pause": 1.0
+    }
+   ]
+  },
+  {
+   "type": "board",
+   "title": "Bas ek equation",
+   "visual": {
+    "name": "slim"
+   },
+   "steps": [
+    {
+     "tex": "P_1 + 0 = P_2 + \\tfrac12\\rho v^2",
+     "at": 0,
+     "write": 2
+    },
+    {
+     "tex": "P_1 - P_2 = \\tfrac12\\rho v^2",
+     "at": 1,
+     "write": 1.4
+    },
+    {
+     "tex": "v = \\sqrt{\\frac{2(P_1-P_2)}{\\rho}}",
+     "at": 2,
+     "write": 1.4
+    },
+    {
+     "tex": "v \\propto \\sqrt{P_1-P_2}",
+     "at": 3,
+     "hl": true,
+     "write": 1.2
+    }
+   ],
+   "lines": [
+    {
+     "say": "पहले स्पीड ज़ीरो थी, बाद में वी। दोनों तरफ बर्नौली लगाओ।",
+     "cap": "Pehle speed zero thi, baad mein v. Bernoulli lagao!"
+    },
+    {
+     "say": "प्रेशर का फर्क, बराबर हाफ रो वी स्क्वेयर।",
+     "cap": "Pressure ka farak = ½ρv²"
+    },
+    {
+     "say": "वी निकालो, तो रूट आ जाएगा।",
+     "cap": "v nikaalo, toh root aa jaayega."
+    },
+    {
+     "say": "यानी स्पीड, प्रेशर के फर्क के रूट पर चलती है!",
+     "cap": "Yaani speed ∝ √(pressure ka farak)!",
+     "sfx": "pop"
+    }
+   ]
+  },
+  {
+   "type": "answer",
+   "title": "Answer: *Option A*",
+   "mood": "wow",
+   "tip": "$P$ gira → $v$ mila. $v^2$ hai, toh *root* aayega!",
+   "visual": {
+    "name": "slim",
+    "start": -1,
+    "gauge": true,
+    "gx": 560
+   },
+   "lines": [
+    {
+     "say": "आंसर है, ऑप्शन ए!",
+     "cap": "Answer hai option A! ✅",
+     "sfx": "ding"
+    },
+    {
+     "say": "याद रखो, फॉर्मूले में वी स्क्वेयर है, इसलिए जवाब में रूट।",
+     "cap": "Yaad rakho: formula mein v² hai, isliye answer mein root."
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "title": "Speed *kitne guna?*",
+   "mood": "think",
+   "visual": {
+    "name": "tap",
+    "start": 0.2,
+    "times": true
+   },
+   "lines": [
+    {
+     "say": "अब तुम बताओ, अगर प्रेशर का फर्क चार गुना हो जाए, तो स्पीड कितने गुना होगी? कमेंट करो!",
+     "cap": "Pressure ka farak 4 guna, toh speed kitne guna? Comment karo! 👇",
+     "pause": 0.3
+    }
+   ]
+  }
+ ],
+ "cta": {
+  "headline": "Physics, *bina ratta maare*",
+  "say": "फॉलो करो, और कमेंट में लिंक लिखो, मॉक पेपर भेजेंगे!",
+  "cap": "Follow karo, aur comment mein LINK likho!",
+  "offer": "Poora mock paper bhejenge"
+ },
+ "lab": {
+  "title": "Pressure ghumao, *speed dekho*",
+  "formula": "v = √(2ΔP/ρ)",
+  "x": {
+   "label": "ΔP",
+   "unit": "kPa",
+   "from": 0,
+   "to": 100
+  },
+  "y": {
+   "label": "v",
+   "unit": "m/s"
+  },
+  "f": "sqrt(2*x)",
+  "digits": 1,
+  "stops": [
+   {
+    "at": 0,
+    "x": 20
+   },
+   {
+    "at": 1,
+    "x": 80
+   }
+  ],
+  "lines": [
+   {
+    "say": "प्रेशर का फर्क बीस रखो, तो स्पीड आई लगभग छह।",
+    "cap": "ΔP = 20 rakho, toh speed lagbhag 6 🎛️",
+    "pause": 1
+   },
+   {
+    "say": "अब फर्क चार गुना कर दो। स्पीड सिर्फ दोगुनी हुई!",
+    "cap": "Ab 4 guna karo: speed sirf double! 🤯",
+    "pause": 1
+   },
+   {
+    "say": "यही है रूट का असर।",
+    "cap": "Yahi hai root ka asar."
+   }
+  ]
+ },
+ "mistake": {
+  "title": "*Galat* solution",
+  "steps": [
+   {
+    "tex": "P_1 - P_2 \\to v",
+    "at": 0
+   },
+   {
+    "tex": "v \\propto P_1 - P_2",
+    "at": 1
+   }
+  ],
+  "wrongStep": 1,
+  "lines": [
+   {
+    "say": "ज़्यादातर स्टूडेंट्स सोचते हैं, प्रेशर गिरा तो स्पीड बढ़ी।",
+    "cap": "Zyadatar students: pressure gira, speed badhi."
+   },
+   {
+    "say": "और सीधा लिख देते हैं, स्पीड प्रेशर के फर्क के प्रोपोर्शनल।",
+    "cap": "Aur seedha likh dete hain: v ∝ (P₁ − P₂)",
+    "pause": 0.7
+   },
+   {
+    "say": "यहीं गलती हुई! एनर्जी में स्पीड का स्क्वेयर आता है।",
+    "cap": "Yahin galti hui! Energy mein v² aata hai ❌",
+    "pause": 0.8
+   }
+  ]
+ },
+ "patterns": {
+  "story": {
+   "scenes": {
+    "0": {
+     "lines": [
+      {
+       "say": "चलो, आज एक नल की कहानी सुनो!",
+       "cap": "Chalo, aaj ek nal ki kahani suno! 🚿"
+      }
+     ]
+    },
+    "1": {
+     "lines": [
+      {
+       "say": "रिया ने सुबह नल खोला, और प्रेशर गेज नीचे गिर गया!",
+       "cap": "Riya ne nal khola, aur gauge neeche gir gaya!"
+      },
+      {
+       "say": "वो सोच में पड़ गई, प्रेशर गया कहाँ?",
+       "cap": "Woh soch mein pad gayi: pressure gaya kahan? 🤔"
+      }
+     ]
+    },
+    "2": {
+     "lines": [
+      {
+       "say": "जब वाल्व बंद था, पानी चुपचाप रुका था। बस प्रेशर था।",
+       "cap": "Valve band tha, toh paani chupchaap ruka tha."
+      },
+      {
+       "say": "रिया ने वाल्व खोला, और वही प्रेशर स्पीड बन गया!",
+       "cap": "Valve khula, aur wahi pressure speed ban gaya! 🌊"
+      },
+      {
+       "say": "यही राज़ बर्नौली ने बताया था।",
+       "cap": "Yahi raaz Bernoulli ne bataya tha."
+      }
+     ]
+    }
+   }
+  }
+ }
+}

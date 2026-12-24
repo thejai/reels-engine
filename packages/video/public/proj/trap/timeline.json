@@ -1,0 +1,59 @@
+{
+ "id": "trap",
+ "fps": 30,
+ "frames": 1136,
+ "total": 37.84,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 4.334,
+   "cap": "Is sawaal mein angle sirf EK diya hai… par jawaab ke liye DO chahiye 🤯"
+  },
+  {
+   "start": 4.534,
+   "end": 13.627,
+   "cap": "JEE Main 2023: 40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?"
+  },
+  {
+   "start": 13.827,
+   "end": 18.805,
+   "cap": "60° ki height double ki? 120 m… GALAT ❌"
+  },
+  {
+   "start": 19.005,
+   "end": 22.898,
+   "cap": "Same speed, same range → doosri body 30° pe. Dekho 👀"
+  },
+  {
+   "start": 26.462,
+   "end": 27.396,
+   "cap": "Dono EK hi jagah giri! 🎯"
+  },
+  {
+   "start": 27.596,
+   "end": 30.557,
+   "cap": "60° → 60 m… 30° → sirf 20 m"
+  },
+  {
+   "start": 30.757,
+   "end": 33.499,
+   "cap": "Sum = 80 m. 120 NAHI ✅"
+  },
+  {
+   "start": 33.699,
+   "end": 37.142,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "question": 4.534,
+  "stamp120": 15.627,
+  "launch": 22.898,
+  "landA": 24.898,
+  "landB": 26.362,
+  "pillarB": 27.696,
+  "pillarA": 28.996,
+  "answer": 30.857,
+  "cta": 33.699
+ }
+}

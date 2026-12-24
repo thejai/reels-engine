@@ -1,0 +1,426 @@
+{
+  "script": {
+    "id": "demo-info",
+    "format": "infographic-explainer",
+    "title": "4 PM crash: the science",
+    "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+    "language": "hinglish",
+    "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+    "shots": [
+      {
+        "vo": "लंच के बाद आँखें बंद? ये आलस नहीं है।",
+        "caption": {
+          "top": "Lunch ke baad neend?",
+          "punch": "Aalas nahi!"
+        },
+        "scene": {
+          "kind": "ig-title",
+          "text": "4 PM CRASH",
+          "sub": "the scary science"
+        },
+        "sfx": "boom"
+      },
+      {
+        "vo": "रोटी, चावल, मिठाई... सब शुगर बन जाता है।",
+        "caption": {
+          "top": "Roti, chawal, mithai",
+          "punch": "Sab sugar"
+        },
+        "scene": {
+          "kind": "ig-flow",
+          "stages": [
+            "Roti",
+            "Chawal",
+            "Mithai"
+          ],
+          "absorbed": "SUGAR ↑ FAST"
+        }
+      },
+      {
+        "vo": "खून में शुगर तेज़ी से ऊपर... फिर नीचे।",
+        "caption": {
+          "top": "Spike ke baad",
+          "punch": "Crash"
+        },
+        "scene": {
+          "kind": "ig-title",
+          "text": "SPIKE → CRASH",
+          "sub": "neend + craving"
+        }
+      },
+      {
+        "vo": "पहले क्या खाते हो, वो मायने रखता है।",
+        "caption": {
+          "top": "Order matters",
+          "punch": "Kya pehle?"
+        },
+        "scene": {
+          "kind": "ig-compare",
+          "left": "Roti pehle",
+          "right": "Sabzi pehle",
+          "winner": "right"
+        }
+      },
+      {
+        "vo": "थाली में पहले सब्ज़ी, फिर दाल, फिर रोटी।",
+        "caption": {
+          "top": "Thali ka order",
+          "punch": "Sabzi → dal → roti"
+        },
+        "scene": {
+          "kind": "ig-plate",
+          "items": [
+            "Sabzi",
+            "Dal",
+            "Roti"
+          ]
+        }
+      },
+      {
+        "vo": "और लंच से पहले... एक गिलास फ़िज़।",
+        "caption": {
+          "top": "Lunch se pehle",
+          "punch": "1 glass fizz"
+        },
+        "scene": {
+          "kind": "ig-product",
+          "productImage": "products/four-atoms-sugar-support-front.png"
+        }
+      },
+      {
+        "vo": "पूरा रूटीन चाहिए? कमेंट करो, फ़िज़।",
+        "caption": {
+          "top": "Poora routine?",
+          "punch": "Comment FIZZ"
+        },
+        "scene": {
+          "kind": "ig-cta",
+          "keyword": "FIZZ"
+        }
+      }
+    ]
+  },
+  "fps": 30,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 77,
+      "audio": "reels/demo-info/shot-01.mp3",
+      "words": [
+        {
+          "text": "लंच",
+          "start": 0,
+          "end": 0.221
+        },
+        {
+          "text": "के",
+          "start": 0.255,
+          "end": 0.313
+        },
+        {
+          "text": "बाद",
+          "start": 0.348,
+          "end": 0.488
+        },
+        {
+          "text": "आँखें",
+          "start": 0.557,
+          "end": 0.743
+        },
+        {
+          "text": "बंद?",
+          "start": 0.778,
+          "end": 1.08
+        },
+        {
+          "text": "ये",
+          "start": 1.416,
+          "end": 1.498
+        },
+        {
+          "text": "आलस",
+          "start": 1.533,
+          "end": 1.741
+        },
+        {
+          "text": "नहीं",
+          "start": 1.8,
+          "end": 1.939
+        },
+        {
+          "text": "है।",
+          "start": 1.974,
+          "end": 2.461
+        }
+      ]
+    },
+    {
+      "from": 77,
+      "frames": 88,
+      "audio": "reels/demo-info/shot-02.mp3",
+      "words": [
+        {
+          "text": "रोटी,",
+          "start": 0,
+          "end": 0.36
+        },
+        {
+          "text": "चावल,",
+          "start": 0.383,
+          "end": 0.731
+        },
+        {
+          "text": "मिठाई...",
+          "start": 0.755,
+          "end": 1.254
+        },
+        {
+          "text": "सब",
+          "start": 1.533,
+          "end": 1.718
+        },
+        {
+          "text": "शुगर",
+          "start": 1.788,
+          "end": 1.974
+        },
+        {
+          "text": "बन",
+          "start": 2.009,
+          "end": 2.09
+        },
+        {
+          "text": "जाता",
+          "start": 2.125,
+          "end": 2.322
+        },
+        {
+          "text": "है।",
+          "start": 2.357,
+          "end": 2.833
+        }
+      ]
+    },
+    {
+      "from": 165,
+      "frames": 77,
+      "audio": "reels/demo-info/shot-03.mp3",
+      "words": [
+        {
+          "text": "खून",
+          "start": 0,
+          "end": 0.313
+        },
+        {
+          "text": "में",
+          "start": 0.348,
+          "end": 0.418
+        },
+        {
+          "text": "शुगर",
+          "start": 0.453,
+          "end": 0.673
+        },
+        {
+          "text": "तेज़ी",
+          "start": 0.72,
+          "end": 0.94
+        },
+        {
+          "text": "से",
+          "start": 0.975,
+          "end": 1.033
+        },
+        {
+          "text": "ऊपर...",
+          "start": 1.091,
+          "end": 1.509
+        },
+        {
+          "text": "फिर",
+          "start": 1.556,
+          "end": 1.73
+        },
+        {
+          "text": "नीचे।",
+          "start": 1.8,
+          "end": 2.461
+        }
+      ]
+    },
+    {
+      "from": 242,
+      "frames": 63,
+      "audio": "reels/demo-info/shot-04.mp3",
+      "words": [
+        {
+          "text": "पहले",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "क्या",
+          "start": 0.244,
+          "end": 0.36
+        },
+        {
+          "text": "खाते",
+          "start": 0.418,
+          "end": 0.627
+        },
+        {
+          "text": "हो,",
+          "start": 0.673,
+          "end": 0.813
+        },
+        {
+          "text": "वो",
+          "start": 0.836,
+          "end": 0.906
+        },
+        {
+          "text": "मायने",
+          "start": 0.952,
+          "end": 1.138
+        },
+        {
+          "text": "रखता",
+          "start": 1.173,
+          "end": 1.393
+        },
+        {
+          "text": "है।",
+          "start": 1.428,
+          "end": 1.997
+        }
+      ]
+    },
+    {
+      "from": 305,
+      "frames": 62,
+      "audio": "reels/demo-info/shot-05.mp3",
+      "words": [
+        {
+          "text": "थाली",
+          "start": 0,
+          "end": 0.232
+        },
+        {
+          "text": "में",
+          "start": 0.267,
+          "end": 0.348
+        },
+        {
+          "text": "पहले",
+          "start": 0.372,
+          "end": 0.511
+        },
+        {
+          "text": "सब्ज़ी,",
+          "start": 0.557,
+          "end": 0.859
+        },
+        {
+          "text": "फिर",
+          "start": 0.882,
+          "end": 0.987
+        },
+        {
+          "text": "दाल,",
+          "start": 1.022,
+          "end": 1.335
+        },
+        {
+          "text": "फिर",
+          "start": 1.358,
+          "end": 1.463
+        },
+        {
+          "text": "रोटी।",
+          "start": 1.498,
+          "end": 1.95
+        }
+      ]
+    },
+    {
+      "from": 367,
+      "frames": 77,
+      "audio": "reels/demo-info/shot-06.mp3",
+      "words": [
+        {
+          "text": "और",
+          "start": 0,
+          "end": 0.197
+        },
+        {
+          "text": "लंच",
+          "start": 0.302,
+          "end": 0.546
+        },
+        {
+          "text": "से",
+          "start": 0.58,
+          "end": 0.65
+        },
+        {
+          "text": "पहले...",
+          "start": 0.697,
+          "end": 1.068
+        },
+        {
+          "text": "एक",
+          "start": 1.347,
+          "end": 1.498
+        },
+        {
+          "text": "गिलास",
+          "start": 1.521,
+          "end": 1.753
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.811,
+          "end": 2.461
+        }
+      ]
+    },
+    {
+      "from": 444,
+      "frames": 82,
+      "audio": "reels/demo-info/shot-07.mp3",
+      "words": [
+        {
+          "text": "पूरा",
+          "start": 0,
+          "end": 0.255
+        },
+        {
+          "text": "रूटीन",
+          "start": 0.29,
+          "end": 0.534
+        },
+        {
+          "text": "चाहिए?",
+          "start": 0.592,
+          "end": 0.964
+        },
+        {
+          "text": "कमेंट",
+          "start": 1.405,
+          "end": 1.695
+        },
+        {
+          "text": "करो,",
+          "start": 1.741,
+          "end": 1.939
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.962,
+          "end": 2.601
+        }
+      ]
+    }
+  ],
+  "totalFrames": 526
+}

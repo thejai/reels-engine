@@ -1,0 +1,12 @@
+{ "id": "demo-pixel", "format": "pixel-cutaway-timelapse", "title": "Your blood after lunch", "voiceId": "VynqN8qbEfEZNZlVOik7", "language": "english",
+  "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+  "shots": [
+    { "vo": "This is your blood... right before lunch.", "caption": { "top": "Your blood", "punch": "before lunch" }, "scene": { "kind": "px-cutaway", "stamp": "12:55 PM", "level": 0.4, "mood": "calm" }, "sfx": "tick" },
+    { "vo": "Lunch. Roti, rice, sweets.", "caption": { "top": "Lunch:", "punch": "roti, rice, sweets" }, "scene": { "kind": "px-scene", "object": "plate" } },
+    { "vo": "Thirty minutes later... sugar floods in.", "caption": { "top": "Sugar", "punch": "floods in" }, "scene": { "kind": "px-cutaway", "stamp": "30 MIN", "level": 1, "mood": "rush" } },
+    { "vo": "Your body clears it... too fast.", "caption": { "top": "Cleared", "punch": "too fast" }, "scene": { "kind": "px-cutaway", "stamp": "1 HR", "level": 0.55, "mood": "rush" } },
+    { "vo": "Now it dips below normal.", "caption": { "top": "Now it dips", "punch": "below normal" }, "scene": { "kind": "px-cutaway", "stamp": "3 HR", "level": 0.1, "mood": "crash" } },
+    { "vo": "That's your four PM crash.", "caption": { "top": "That's your", "punch": "4 PM crash" }, "scene": { "kind": "px-scene", "object": "clock" } },
+    { "vo": "Fix it: fizz before lunch, walk after.", "caption": { "top": "Fix:", "punch": "fizz before, walk after" }, "scene": { "kind": "px-product", "productImage": "products/four-atoms-sugar-support-front.png" } },
+    { "vo": "Comment FIZZ for the full routine.", "caption": { "top": "Comment", "punch": "FIZZ" }, "scene": { "kind": "px-cta", "keyword": "FIZZ" } }
+  ] }

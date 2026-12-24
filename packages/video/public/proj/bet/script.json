@@ -1,0 +1,84 @@
+{
+ "voice": "yash",
+ "music": "epic",
+ "lines": [
+  {
+   "say": "सेम स्पीड, एक बॉल तीस डिग्री पे, एक साठ डिग्री पे।",
+   "cap": "Same speed. Ek ball 30° pe, ek 60° pe."
+  },
+  {
+   "say": "बताओ, कौन सी ज़्यादा दूर गिरेगी?",
+   "cap": "Batao… kaun si ZYADA door giregi?"
+  },
+  {
+   "say": "कमेंट में गेस करो। तीन, दो, एक!",
+   "cap": "Comment mein guess karo… 3, 2, 1!",
+   "ev": [
+    [
+     "count",
+     "start",
+     1.25
+    ],
+    [
+     "launch",
+     "end",
+     0.05
+    ]
+   ],
+   "hold": 3.7
+  },
+  {
+   "say": "बूम! दोनों बिल्कुल एक ही जगह!",
+   "cap": "BOOM! Dono bilkul EK hi jagah! 🎯",
+   "after": "landB"
+  },
+  {
+   "say": "क्योंकि तीस और साठ का सम नब्बे है, तो रेंज सेम।",
+   "cap": "Kyunki 30° + 60° = 90° → range SAME"
+  },
+  {
+   "say": "पर जेईई मेन ने पूछा, इनकी मैक्सिमम हाइट्स का रेशियो?",
+   "cap": "Par JEE Main ne poocha: max heights ka ratio?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "हाइट चलती है, साइन स्क्वेयर थीटा से। एक बटा चार, और तीन बटा चार।",
+   "cap": "H ∝ sin²θ → 1/4 vs 3/4",
+   "ev": [
+    [
+     "pillars",
+     "start",
+     0.3
+    ]
+   ]
+  },
+  {
+   "say": "यानी पाँच मीटर, और पंद्रह मीटर। सीधा तीन गुना! ऑप्शन सी।",
+   "cap": "5 m vs 15 m → 1 : 3, Option C ✅",
+   "ev": [
+    [
+     "answer",
+     "end",
+     -1.0
+    ]
+   ]
+  },
+  {
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फोलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ]
+}

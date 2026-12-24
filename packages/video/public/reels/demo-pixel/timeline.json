@@ -1,0 +1,399 @@
+{
+  "script": {
+    "id": "demo-pixel",
+    "format": "pixel-cutaway-timelapse",
+    "title": "Your blood after lunch",
+    "voiceId": "VynqN8qbEfEZNZlVOik7",
+    "language": "english",
+    "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+    "shots": [
+      {
+        "vo": "This is your blood... right before lunch.",
+        "caption": {
+          "top": "Your blood",
+          "punch": "before lunch"
+        },
+        "scene": {
+          "kind": "px-cutaway",
+          "stamp": "12:55 PM",
+          "level": 0.4,
+          "mood": "calm"
+        },
+        "sfx": "tick"
+      },
+      {
+        "vo": "Lunch. Roti, rice, sweets.",
+        "caption": {
+          "top": "Lunch:",
+          "punch": "roti, rice, sweets"
+        },
+        "scene": {
+          "kind": "px-scene",
+          "object": "plate"
+        }
+      },
+      {
+        "vo": "Thirty minutes later... sugar floods in.",
+        "caption": {
+          "top": "Sugar",
+          "punch": "floods in"
+        },
+        "scene": {
+          "kind": "px-cutaway",
+          "stamp": "30 MIN",
+          "level": 1,
+          "mood": "rush"
+        }
+      },
+      {
+        "vo": "Your body clears it... too fast.",
+        "caption": {
+          "top": "Cleared",
+          "punch": "too fast"
+        },
+        "scene": {
+          "kind": "px-cutaway",
+          "stamp": "1 HR",
+          "level": 0.55,
+          "mood": "rush"
+        }
+      },
+      {
+        "vo": "Now it dips below normal.",
+        "caption": {
+          "top": "Now it dips",
+          "punch": "below normal"
+        },
+        "scene": {
+          "kind": "px-cutaway",
+          "stamp": "3 HR",
+          "level": 0.1,
+          "mood": "crash"
+        }
+      },
+      {
+        "vo": "That's your four PM crash.",
+        "caption": {
+          "top": "That's your",
+          "punch": "4 PM crash"
+        },
+        "scene": {
+          "kind": "px-scene",
+          "object": "clock"
+        }
+      },
+      {
+        "vo": "Fix it: fizz before lunch, walk after.",
+        "caption": {
+          "top": "Fix:",
+          "punch": "fizz before, walk after"
+        },
+        "scene": {
+          "kind": "px-product",
+          "productImage": "products/four-atoms-sugar-support-front.png"
+        }
+      },
+      {
+        "vo": "Comment FIZZ for the full routine.",
+        "caption": {
+          "top": "Comment",
+          "punch": "FIZZ"
+        },
+        "scene": {
+          "kind": "px-cta",
+          "keyword": "FIZZ"
+        }
+      }
+    ]
+  },
+  "fps": 30,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 86,
+      "audio": "reels/demo-pixel/shot-01.mp3",
+      "words": [
+        {
+          "text": "This",
+          "start": 0,
+          "end": 0.186
+        },
+        {
+          "text": "is",
+          "start": 0.232,
+          "end": 0.302
+        },
+        {
+          "text": "your",
+          "start": 0.337,
+          "end": 0.464
+        },
+        {
+          "text": "blood...",
+          "start": 0.499,
+          "end": 0.859
+        },
+        {
+          "text": "right",
+          "start": 1.3,
+          "end": 1.533
+        },
+        {
+          "text": "before",
+          "start": 1.579,
+          "end": 1.846
+        },
+        {
+          "text": "lunch.",
+          "start": 1.881,
+          "end": 2.74
+        }
+      ]
+    },
+    {
+      "from": 86,
+      "frames": 69,
+      "audio": "reels/demo-pixel/shot-02.mp3",
+      "words": [
+        {
+          "text": "Lunch.",
+          "start": 0,
+          "end": 0.337
+        },
+        {
+          "text": "Roti,",
+          "start": 0.72,
+          "end": 1.207
+        },
+        {
+          "text": "rice,",
+          "start": 1.324,
+          "end": 1.591
+        },
+        {
+          "text": "sweets.",
+          "start": 1.637,
+          "end": 2.183
+        }
+      ]
+    },
+    {
+      "from": 155,
+      "frames": 76,
+      "audio": "reels/demo-pixel/shot-03.mp3",
+      "words": [
+        {
+          "text": "Thirty",
+          "start": 0,
+          "end": 0.325
+        },
+        {
+          "text": "minutes",
+          "start": 0.36,
+          "end": 0.604
+        },
+        {
+          "text": "later...",
+          "start": 0.639,
+          "end": 1.01
+        },
+        {
+          "text": "sugar",
+          "start": 1.196,
+          "end": 1.521
+        },
+        {
+          "text": "floods",
+          "start": 1.567,
+          "end": 1.811
+        },
+        {
+          "text": "in.",
+          "start": 1.858,
+          "end": 2.415
+        }
+      ]
+    },
+    {
+      "from": 231,
+      "frames": 69,
+      "audio": "reels/demo-pixel/shot-04.mp3",
+      "words": [
+        {
+          "text": "Your",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "body",
+          "start": 0.244,
+          "end": 0.453
+        },
+        {
+          "text": "clears",
+          "start": 0.488,
+          "end": 0.708
+        },
+        {
+          "text": "it...",
+          "start": 0.755,
+          "end": 0.987
+        },
+        {
+          "text": "too",
+          "start": 1.265,
+          "end": 1.416
+        },
+        {
+          "text": "fast.",
+          "start": 1.486,
+          "end": 2.183
+        }
+      ]
+    },
+    {
+      "from": 300,
+      "frames": 54,
+      "audio": "reels/demo-pixel/shot-05.mp3",
+      "words": [
+        {
+          "text": "Now",
+          "start": 0,
+          "end": 0.244
+        },
+        {
+          "text": "it",
+          "start": 0.348,
+          "end": 0.441
+        },
+        {
+          "text": "dips",
+          "start": 0.499,
+          "end": 0.708
+        },
+        {
+          "text": "below",
+          "start": 0.743,
+          "end": 0.94
+        },
+        {
+          "text": "normal.",
+          "start": 0.998,
+          "end": 1.672
+        }
+      ]
+    },
+    {
+      "from": 354,
+      "frames": 51,
+      "audio": "reels/demo-pixel/shot-06.mp3",
+      "words": [
+        {
+          "text": "That's",
+          "start": 0,
+          "end": 0.29
+        },
+        {
+          "text": "your",
+          "start": 0.325,
+          "end": 0.453
+        },
+        {
+          "text": "four",
+          "start": 0.511,
+          "end": 0.673
+        },
+        {
+          "text": "PM",
+          "start": 0.731,
+          "end": 0.94
+        },
+        {
+          "text": "crash.",
+          "start": 0.998,
+          "end": 1.579
+        }
+      ]
+    },
+    {
+      "from": 405,
+      "frames": 93,
+      "audio": "reels/demo-pixel/shot-07.mp3",
+      "words": [
+        {
+          "text": "Fix",
+          "start": 0,
+          "end": 0.244
+        },
+        {
+          "text": "it:",
+          "start": 0.313,
+          "end": 0.534
+        },
+        {
+          "text": "fizz",
+          "start": 0.917,
+          "end": 1.161
+        },
+        {
+          "text": "before",
+          "start": 1.207,
+          "end": 1.44
+        },
+        {
+          "text": "lunch,",
+          "start": 1.474,
+          "end": 1.788
+        },
+        {
+          "text": "walk",
+          "start": 1.916,
+          "end": 2.136
+        },
+        {
+          "text": "after.",
+          "start": 2.194,
+          "end": 2.972
+        }
+      ]
+    },
+    {
+      "from": 498,
+      "frames": 61,
+      "audio": "reels/demo-pixel/shot-08.mp3",
+      "words": [
+        {
+          "text": "Comment",
+          "start": 0,
+          "end": 0.36
+        },
+        {
+          "text": "FIZZ",
+          "start": 0.406,
+          "end": 0.697
+        },
+        {
+          "text": "for",
+          "start": 0.813,
+          "end": 0.94
+        },
+        {
+          "text": "the",
+          "start": 0.975,
+          "end": 1.045
+        },
+        {
+          "text": "full",
+          "start": 1.08,
+          "end": 1.242
+        },
+        {
+          "text": "routine.",
+          "start": 1.289,
+          "end": 1.904
+        }
+      ]
+    }
+  ],
+  "totalFrames": 559
+}
