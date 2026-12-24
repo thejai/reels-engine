@@ -1,25 +1,14 @@
 {
- "voice": "tara",
+ "voice": "simran",
  "music": "epic",
  "lines": [
   {
-   "say": "साठ डिग्री, तीस का डबल है। तो हाइट भी डबल?",
-   "cap": "60° = 2 × 30°… toh height bhi DOUBLE?",
-   "ev": [
-    [
-     "stamp12",
-     "start",
-     1.2
-    ]
-   ]
+   "say": "इस सवाल में एंगल सिर्फ़ एक दिया है, पर जवाब के लिए दो चाहिए।",
+   "cap": "Is sawaal mein angle sirf EK diya hai… par jawaab ke liye DO chahiye 🤯"
   },
   {
-   "say": "नब्बे परसेंट स्टूडेंट्स यहीं फँसते हैं।",
-   "cap": "90% students yahin phaste hain ❌"
-  },
-  {
-   "say": "जेईई मेन का सवाल। सेम स्पीड, तीस और साठ डिग्री। मैक्सिमम हाइट्स का रेशियो क्या है?",
-   "cap": "JEE Main PYQ: same speed, 30° & 60°. Max heights ka ratio?",
+   "say": "जेईई मेन ट्वेंटी ट्वेंटी थ्री। चालीस मीटर पर सेकंड की सेम स्पीड से दो बॉडीज़, और रेंज भी सेम। एक साठ डिग्री पे। दोनों की मैक्सिमम हाइट्स का सम?",
+   "cap": "JEE Main 2023: 40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?",
    "ev": [
     [
      "question",
@@ -29,69 +18,63 @@
    ]
   },
   {
-   "say": "थ्री डी में देखो।",
-   "cap": "3D mein dekho 👀",
+   "say": "अगर तुमने साठ डिग्री की हाइट को डबल किया, एक सौ बीस मीटर, तो गलत!",
+   "cap": "60° ki height double ki? 120 m… GALAT ❌",
+   "ev": [
+    [
+     "stamp120",
+     "start",
+     1.8
+    ]
+   ]
+  },
+  {
+   "say": "सेम स्पीड, सेम रेंज, तो दूसरी बॉडी, तीस डिग्री पे। देखो।",
+   "cap": "Same speed, same range → doosri body 30° pe. Dekho 👀",
    "ev": [
     [
      "launch",
-     "start",
-     0.35
+     "end",
+     0.0
     ]
    ],
-   "hold": 2.3
+   "hold": 2.6
   },
   {
-   "say": "तीस वाली बस पाँच मीटर ऊपर गई, और साठ वाली, पूरे पंद्रह मीटर!",
-   "cap": "30° → sirf 5 m… 60° → poore 15 m!",
+   "say": "दोनों एक ही जगह गिरीं!",
+   "cap": "Dono EK hi jagah giri! 🎯",
+   "after": "landB"
+  },
+  {
+   "say": "साठ डिग्री, साठ मीटर। तीस डिग्री, सिर्फ़ बीस।",
+   "cap": "60° → 60 m… 30° → sirf 20 m",
    "ev": [
-    [
-     "pillarA",
-     "start",
-     0.2
-    ],
     [
      "pillarB",
      "start",
-     1.9
-    ]
-   ]
-  },
-  {
-   "say": "डबल नहीं, ट्रिपल!",
-   "cap": "Double nahi… TRIPLE! 🔥",
-   "ev": [
+     0.1
+    ],
     [
-     "stamp13",
+     "pillarA",
      "start",
-     0.5
+     1.4
     ]
    ]
   },
   {
-   "say": "क्योंकि हाइट, ऊपर वाली स्पीड के स्क्वेयर से चलती है।",
-   "cap": "Height ∝ (upar wali speed)²",
-   "ev": [
-    [
-     "arrows",
-     "start",
-     0.3
-    ]
-   ]
-  },
-  {
-   "say": "दस का स्क्वेयर सौ, सत्रह दशमलव तीन का स्क्वेयर तीन सौ। यानी तीन गुना, ऑप्शन सी।",
-   "cap": "10² = 100, 17.3² = 300 → 1 : 3 ✅",
+   "say": "तो सम, अस्सी मीटर। एक सौ बीस नहीं!",
+   "cap": "Sum = 80 m. 120 NAHI ✅",
    "ev": [
     [
      "answer",
-     "end",
-     -1.2
+     "start",
+     0.1
     ]
    ]
   },
   {
-   "say": "तुमने भी डबल सोचा था? फोलो करो, और कमेंट में लिंक लिखो।",
-   "cap": "Double socha tha? Follow + comment LINK 👇",
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फ़ॉलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
    "ev": [
     [
      "cta",
@@ -100,5 +83,7 @@
     ]
    ]
   }
- ]
+ ],
+ "voiceId": "TRnaQb7q41oL7sV0w6Bu",
+ "tempo": 1.05
 }

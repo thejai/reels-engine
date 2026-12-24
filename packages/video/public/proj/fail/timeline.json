@@ -1,0 +1,65 @@
+{
+ "id": "fail",
+ "fps": 30,
+ "frames": 1467,
+ "total": 48.89,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 6.136,
+   "cap": "JEE Main 2023 ka ye sawaal… ek cheez miss ki, aur poore 4 marks GAYE ❌"
+  },
+  {
+   "start": 6.336,
+   "end": 14.444,
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?"
+  },
+  {
+   "start": 14.644,
+   "end": 16.372,
+   "cap": "3 second… pause karo, socho! ⏱️"
+  },
+  {
+   "start": 19.672,
+   "end": 22.054,
+   "cap": "Yahin gadbad hoti hai: doosra angle diya hi NAHI 👀"
+  },
+  {
+   "start": 22.254,
+   "end": 27.682,
+   "cap": "Same speed + same range → doosra angle 30°! Dekho"
+  },
+  {
+   "start": 31.247,
+   "end": 32.832,
+   "cap": "Dono bilkul EK hi jagah! 🎯"
+  },
+  {
+   "start": 33.032,
+   "end": 39.088,
+   "cap": "60° → 60 m upar… 30° → 20 m"
+  },
+  {
+   "start": 39.288,
+   "end": 43.336,
+   "cap": "Sum = 80 m. 4 marks PAKKE ✅"
+  },
+  {
+   "start": 43.536,
+   "end": 48.191,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "question": 6.336,
+  "timer3": 16.472,
+  "stampQ": 19.972,
+  "launch": 27.682,
+  "landA": 29.682,
+  "landB": 31.147,
+  "pillarB": 33.232,
+  "pillarA": 35.332,
+  "answer": 39.488,
+  "cta": 43.536
+ }
+}

@@ -1,66 +1,59 @@
 {
  "id": "trap",
  "fps": 30,
- "frames": 1079,
- "total": 35.94,
+ "frames": 1136,
+ "total": 37.84,
  "lines": [
   {
    "start": 0.15,
-   "end": 3.361,
-   "cap": "60° = 2 × 30°… toh height bhi DOUBLE?"
+   "end": 4.334,
+   "cap": "Is sawaal mein angle sirf EK diya hai… par jawaab ke liye DO chahiye 🤯"
   },
   {
-   "start": 3.561,
-   "end": 5.997,
-   "cap": "90% students yahin phaste hain ❌"
+   "start": 4.534,
+   "end": 13.627,
+   "cap": "JEE Main 2023: 40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?"
   },
   {
-   "start": 6.197,
-   "end": 12.14,
-   "cap": "JEE Main PYQ: same speed, 30° & 60°. Max heights ka ratio?"
+   "start": 13.827,
+   "end": 18.805,
+   "cap": "60° ki height double ki? 120 m… GALAT ❌"
   },
   {
-   "start": 12.34,
-   "end": 13.644,
-   "cap": "3D mein dekho 👀"
+   "start": 19.005,
+   "end": 22.898,
+   "cap": "Same speed, same range → doosri body 30° pe. Dekho 👀"
   },
   {
-   "start": 16.144,
-   "end": 20.448,
-   "cap": "30° → sirf 5 m… 60° → poore 15 m!"
+   "start": 26.462,
+   "end": 27.396,
+   "cap": "Dono EK hi jagah giri! 🎯"
   },
   {
-   "start": 20.648,
-   "end": 21.931,
-   "cap": "Double nahi… TRIPLE! 🔥"
+   "start": 27.596,
+   "end": 30.557,
+   "cap": "60° → 60 m… 30° → sirf 20 m"
   },
   {
-   "start": 22.131,
-   "end": 25.215,
-   "cap": "Height ∝ (upar wali speed)²"
+   "start": 30.757,
+   "end": 33.499,
+   "cap": "Sum = 80 m. 120 NAHI ✅"
   },
   {
-   "start": 25.415,
-   "end": 30.96,
-   "cap": "10² = 100, 17.3² = 300 → 1 : 3 ✅"
-  },
-  {
-   "start": 31.16,
-   "end": 35.239,
-   "cap": "Double socha tha? Follow + comment LINK 👇"
+   "start": 33.699,
+   "end": 37.142,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
   }
  ],
  "ev": {
-  "stamp12": 1.35,
-  "question": 6.197,
-  "launch": 12.69,
-  "landA": 14.69,
-  "landB": 16.154,
-  "pillarA": 16.344,
-  "pillarB": 18.044,
-  "stamp13": 21.148,
-  "arrows": 22.431,
-  "answer": 29.76,
-  "cta": 31.16
+  "question": 4.534,
+  "stamp120": 15.627,
+  "launch": 22.898,
+  "landA": 24.898,
+  "landB": 26.362,
+  "pillarB": 27.696,
+  "pillarA": 28.996,
+  "answer": 30.857,
+  "cta": 33.699
  }
 }

@@ -12,7 +12,7 @@ import "katex/dist/katex.min.css";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import { loadFonts } from "../lib/fonts";
 import { CAMS, cameraAt, type Cam } from "./cams";
-import { BALL, flightTime, type BallId } from "./physics";
+import { BALL, flightTime, SHOW, type BallId } from "./physics";
 import { World, type SceneState } from "./Scene";
 
 loadFonts();
@@ -25,16 +25,15 @@ export type ProjTimeline = {
   lines: { start: number; end: number; cap: string }[];
   ev: Record<string, number>;
 };
-export type Variant = "bet" | "trap" | "trick" | "bucket";
+export type Variant = "fail" | "topper" | "trap" | "bucket";
 export type ProjReelProps = { variant: Variant; timeline: ProjTimeline };
 
 export const calculateProjMetadata: CalculateMetadataFunction<ProjReelProps> = ({ props }) => ({ durationInFrames: props.timeline.frames, fps: props.timeline.fps });
 
 const QUESTION = {
-  tag: "JEE MAIN PYQ · PHYSICS",
-  text: "Two balls are thrown with the <b>same speed</b> at $30^\\circ$ and $60^\\circ$ to the horizontal. The ratio of their <b>maximum heights</b> is:",
-  options: ["$1:1$", "$1:\\sqrt3$", "$1:3$", "$3:1$"],
-  answer: 2,
+  tag: "JEE MAIN 2023 · 31 JAN · SHIFT 2",
+  text: "Two bodies are projected from ground with the <b>same speed</b> $40\\ \\mathrm{m\\,s^{-1}}$ at two different angles. They have the <b>same range</b>. If one is projected at $60^\\circ$, the <b>sum of the maximum heights</b> is ____ m. $(g = 10\\ \\mathrm{m\\,s^{-2}})$",
+  answer: "80 m",
 };
 
 // ------------------------------------------------------------------ helpers
@@ -59,7 +58,7 @@ type UI = {
   stamp?: { text: string; color: string; k: number; strike?: number; under?: string; low?: boolean; high?: boolean };
   watches?: { a: number; b: number; k: number };
   count?: { n: number; k: number };
-  timer?: { left: number; k: number };
+  timer?: { left: number; k: number; total?: number };
   chips?: { items: string[]; k: number; pick?: number };
   big?: { text: string; k: number; color: string };
   cta?: number;
@@ -91,120 +90,122 @@ function fly(st: Omit<SceneState, "camera">, t: number, la: number | undefined, 
 const flashAt = (t: number, ...at: (number | undefined)[]) => Math.max(0, ...at.map((a) => (a === undefined || t < a ? 0 : Math.max(0, 1 - (t - a) / 0.25))));
 
 // ------------------------------------------------------------------ the four directors
+const reveal = (t: number, at: number | undefined) => (at === undefined ? 0 : cl((t - at) / 0.35));
+const TAG = "JEE MAIN 2023 · PYQ";
+
 const DIRECTORS: Record<Variant, Dir> = {
-  bet: (t, tl) => {
+  // "4 marks gaye": hook → question → 3 s timer → "doosra angle diya hi nahi" → reveal 30° → same spot → heights → 80 m
+  fail: (t, tl) => {
     const e = tl.ev, L = tl.lines;
     const st = idle();
     fly(st, t, e.launch, e.launch);
+    st.show = { a: reveal(t, L[4]!.start + 0.6), b: 1 };
     st.target = ramp(t, e.landA, 0.4);
-    st.pillars = { a: ramp(t, e.pillars, 1.2), b: ramp(t, e.pillars! + 0.9, 1.6) };
+    st.pillars = { a: ramp(t, e.pillarA, 1.0), b: ramp(t, e.pillarB, 1.4) };
     const camera = cameraAt(t, [
       [0, CAMS.close],
-      [L[2]!.start - 0.3, CAMS.wide],
-      [e.landA! - 0.7, CAMS.target],
-      [L[4]!.start, CAMS.side],
-      [e.pillars! - 0.2, CAMS.towers],
+      [L[4]!.start + 0.3, (s: number): Cam => ({ pos: [3.6 - 0.1 * s, 2.0, 8.4], look: [1.4, 1.4, 0], fov: 44 })],
+      [e.launch! - 0.3, CAMS.wide],
+      [e.landA! - 0.6, CAMS.target],
+      [e.pillarB! - 0.3, CAMS.towers],
       [e.cta!, CAMS.orbit],
     ]);
+    const timerAt = e.timer3;
     const ui: UI = {
-      headline: t < L[2]!.start ? { small: "SAME SPEED", main: "<c>30°</c> vs <o>60°</o>", sub: "Kaun <y>zyada door</y> giregi?", k: win(t, 0.05, L[2]!.start - 0.1) } : undefined,
-      count: t >= e.count! && t < e.launch! ? { n: 3 - Math.min(2, Math.floor((t - e.count!) / 0.42)), k: ((t - e.count!) % 0.42) / 0.42 } : undefined,
-      stamp: win(t, e.landB, L[4]!.start) > 0 ? { text: "SAME SPOT", color: "#facc15", k: ramp(t, e.landB, 0.3), under: "34.6 m · dono" } : undefined,
-      formula: win(t, L[4]!.start, e.question) > 0 ? { lines: ["$30^\\circ + 60^\\circ = 90^\\circ$", "$\\Rightarrow\\ R_{30} = R_{60}$"], k: win(t, L[4]!.start + 0.2, e.question) } : win(t, e.pillars, e.answer! - 0.2) > 0 ? { lines: ["$H = \\dfrac{u^2\\sin^2\\theta}{2g}$", "$\\sin^2 30^\\circ : \\sin^2 60^\\circ = \\tfrac14 : \\tfrac34$"], k: win(t, e.pillars, e.answer! - 0.2), top: true } : undefined,
-      question: win(t, e.question, e.pillars! - 0.1) > 0 ? { k: win(t, e.question, e.pillars! - 0.1), answer: 0, compact: true } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
-      big: win(t, e.answer, e.cta) > 0 ? { text: "1 : 3", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
+      headline: t < e.question! ? { small: "JEE MAIN 2023 · 31 JAN", main: "4 MARKS <r>GAYE?</r>", k: win(t, 0.02, e.question! - 0.05, 0.15) } : undefined,
+      question: win(t, e.question, L[4]!.start) > 0 ? { k: win(t, e.question, L[4]!.start), answer: 0 } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
+      timer: timerAt !== undefined && t >= timerAt && t < timerAt + 3.5 ? { left: Math.max(0, 3 - (t - timerAt)), total: 3, k: win(t, timerAt, timerAt + 3.5) } : undefined,
+      stamp: win(t, e.stampQ, L[4]!.start + 0.4) > 0 ? { text: "θ₂ = ?", color: "#fb923c", k: ramp(t, e.stampQ, 0.3), under: "Doosra angle diya hi nahi!", low: true } : win(t, e.landB, L[6]!.start) > 0 ? { text: "SAME SPOT", color: "#facc15", k: ramp(t, e.landB, 0.3), under: `${(34.64 * SHOW.len).toFixed(1)} m · dono`, high: true } : undefined,
+      formula: win(t, L[4]!.start + 0.2, e.launch! + 0.6) > 0 ? { lines: ["same $u$, same $R$", "$\\theta_1 + \\theta_2 = 90^\\circ \\Rightarrow \\theta_2 = 30^\\circ$"], k: win(t, L[4]!.start + 0.2, e.launch! + 0.6), top: true, color: "#22d3ee" } : win(t, e.pillarB, e.answer! - 0.2) > 0 ? { lines: ["$H = \\dfrac{u^2 \\sin^2\\theta}{2g}$", "$H_{60} = 60\\ \\mathrm{m},\\ H_{30} = 20\\ \\mathrm{m}$"], k: win(t, e.pillarB, e.answer! - 0.2), top: true } : undefined,
+      big: win(t, e.answer, e.cta) > 0 ? { text: "80 m", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
       cta: ramp(t, e.cta, 0.4),
       flash: flashAt(t, e.landA, e.landB),
     };
     return { scene: { ...st, camera }, ui };
   },
 
+  // topper: hook → question → 5 s timer → trick (angles add to 90) → heights (1/3) → 80 m
+  topper: (t, tl) => {
+    const e = tl.ev, L = tl.lines;
+    const st = idle();
+    fly(st, t, e.launch, e.launch);
+    st.show = { a: reveal(t, L[3]!.start + 0.2), b: 1 };
+    st.target = ramp(t, e.landA, 0.4);
+    st.pillars = { a: ramp(t, e.pillars! + 1.6, 1.0), b: ramp(t, e.pillars, 1.3) };
+    const camera = cameraAt(t, [
+      [0, CAMS.close],
+      [e.launch! - 0.3, CAMS.wide],
+      [e.landA! - 0.6, CAMS.target],
+      [e.pillars! - 0.3, CAMS.towers],
+      [e.cta!, CAMS.orbit],
+    ]);
+    const tm = e.timer5;
+    const ui: UI = {
+      headline: t < e.question! ? { small: "TOPPERS: 40 SEC", main: "<y>TRICK</y> DEKHO", k: win(t, 0.02, e.question! - 0.05, 0.15) } : undefined,
+      question: win(t, e.question, L[3]!.start) > 0 ? { k: win(t, e.question, L[3]!.start), answer: 0 } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
+      timer: tm !== undefined && t >= tm && t < tm + 5.5 ? { left: Math.max(0, 5 - (t - tm)), total: 5, k: win(t, tm, tm + 5.5) } : undefined,
+      big: win(t, tm! + 5, L[3]!.start + 0.2) > 0 ? { text: "TIME UP!", k: ramp(t, tm! + 5, 0.25), color: "#f87171" } : win(t, e.answer, e.cta) > 0 ? { text: "80 m", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
+      formula: win(t, L[3]!.start + 0.2, e.pillars) > 0 ? { lines: ["same $u$ + same $R$", "$\\Rightarrow \\theta_1 + \\theta_2 = 90^\\circ \\Rightarrow 30^\\circ$"], k: win(t, L[3]!.start + 0.2, e.pillars), top: true, color: "#facc15" } : win(t, e.pillars, e.answer! - 0.2) > 0 ? { lines: ["$H \\propto \\sin^2\\theta$", "$H_{30} = \\tfrac13 H_{60} = 20\\ \\mathrm{m}$"], k: win(t, e.pillars, e.answer! - 0.2), top: true } : undefined,
+      stamp: win(t, e.landB, e.pillars) > 0 ? { text: "SAME SPOT", color: "#facc15", k: ramp(t, e.landB, 0.3) } : undefined,
+      cta: ramp(t, e.cta, 0.4),
+      flash: flashAt(t, e.landA, e.landB),
+    };
+    return { scene: { ...st, camera }, ui };
+  },
+
+  // trap: "1 angle diya, 2 chahiye" → question → "120 m? galat" → reveal 30° → same spot → heights → 80 m
   trap: (t, tl) => {
     const e = tl.ev, L = tl.lines;
     const st = idle();
     fly(st, t, e.launch, e.launch);
-    st.pillars = { a: ramp(t, e.pillarA, 1.0), b: ramp(t, e.pillarB, 1.4) };
-    st.arrows = { a: ramp(t, e.arrows, 0.8), b: ramp(t, e.arrows! + 0.3, 0.8) };
-    st.angleArcs = 1 - win(t, e.arrows! - 0.3, e.answer, 0.3, 0.3);
+    st.show = { a: reveal(t, L[3]!.start + 0.5), b: 1 };
     st.target = ramp(t, e.landA, 0.4);
+    st.pillars = { a: ramp(t, e.pillarA, 1.0), b: ramp(t, e.pillarB, 1.2) };
     const camera = cameraAt(t, [
       [0, CAMS.close],
-      [e.launch! - 0.4, CAMS.wide],
-      [e.pillarA! - 0.3, CAMS.towers],
-      [e.arrows! - 0.4, (s: number): Cam => ({ pos: [6.2 - 0.1 * s, 2.3, 11.5 - 0.1 * s], look: [0.9, 1.9, 0], fov: 44 })],
-      [e.answer! - 0.4, CAMS.side],
-      [e.cta!, CAMS.orbit],
-    ]);
-    const strike = ramp(t, e.stamp13, 0.25);
-    const ui: UI = {
-      headline: t < e.question! ? { small: "60° = 2 × 30°", main: "Height bhi <r>DOUBLE?</r>", k: win(t, 0.05, e.question! - 0.1) } : undefined,
-      stamp: win(t, e.stamp12, e.question) > 0 ? { text: "1 : 2 ?", color: "#f87171", low: true, k: ramp(t, e.stamp12, 0.3), under: L[1] && t > L[1].start ? "90% students yahi mark karte hain" : undefined } : win(t, e.stamp13, e.arrows) > 0 ? { text: "1 : 3", color: "#4ade80", k: strike, under: "1 : 2 ✗   →   TRIPLE ✓" } : undefined,
-      question: win(t, e.question, e.launch! + 0.3) > 0 ? { k: win(t, e.question, e.launch! + 0.3), answer: 0 } : win(t, e.answer, e.cta) > 0 ? { k: win(t, e.answer, e.cta), answer: ramp(t, e.answer! + 0.3, 0.3), compact: true } : undefined,
-      formula: win(t, e.arrows, e.answer) > 0 ? { lines: ["$H = \\dfrac{(u\\sin\\theta)^2}{2g}$", "$10^2 : 17.3^2 = 100 : 300$"], k: win(t, e.arrows! + 0.2, e.answer), top: true } : undefined,
-      big: win(t, e.answer! + 0.4, e.cta) > 0 ? { text: "1 : 3", k: ramp(t, e.answer! + 0.4, 0.35), color: "#4ade80" } : undefined,
-      cta: ramp(t, e.cta, 0.4),
-      flash: flashAt(t, e.landA, e.landB, e.stamp13),
-    };
-    return { scene: { ...st, camera }, ui };
-  },
-
-  trick: (t, tl) => {
-    const e = tl.ev, L = tl.lines;
-    const st = idle();
-    const re = e.relaunch !== undefined && t >= e.relaunch;
-    if (re) fly(st, t, e.relaunch, e.relaunch);
-    else fly(st, t, e.launch, e.launch);
-    st.pillars = re ? { a: 0, b: 0 } : { a: ramp(t, e.pillars, 1.0), b: ramp(t, e.pillars! + 0.6, 1.3) };
-    st.target = ramp(t, e.landA, 0.4);
-    const camera = cameraAt(t, [
-      [0, (s: number): Cam => ({ pos: [-5.5 + 0.12 * s, 2.2, 6.5 - 0.15 * s], look: [3, 2.7, 0], fov: 46 })],
+      [L[3]!.start + 0.3, (s: number): Cam => ({ pos: [3.6 - 0.1 * s, 2.0, 8.4], look: [1.4, 1.4, 0], fov: 44 })],
       [e.launch! - 0.3, CAMS.wide],
-      [e.landA! - 0.5, CAMS.target],
-      [e.formula! - 0.3, CAMS.side],
-      [e.pillars! - 0.2, CAMS.towers],
-      [e.relaunch! - 0.2, CAMS.wide],
+      [e.landA! - 0.6, CAMS.target],
+      [e.pillarB! - 0.3, CAMS.towers],
       [e.cta!, CAMS.orbit],
     ]);
-    const timerLeft = e.timer === undefined ? 5 : 5 - (t - e.timer);
     const ui: UI = {
-      headline: t < 1.5 ? { small: "TOPPER CHALLENGE", main: "<y>5 SECONDS</y>", sub: "Tum kar paoge?", k: win(t, 0.02, 1.45) } : undefined,
-      question: win(t, 1.35, L[2]!.start) > 0 ? { k: win(t, 1.35, L[2]!.start), answer: 0 } : win(t, e.answer! - 0.3, e.relaunch) > 0 ? { k: win(t, e.answer! - 0.3, e.relaunch), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
-      timer: e.timer !== undefined && t >= e.timer && t < e.timer + 5.6 ? { left: Math.max(0, timerLeft), k: win(t, e.timer, e.timer + 5.6) } : undefined,
-      big: win(t, e.timer! + 5, L[2]!.start + 0.2) > 0 ? { text: "TIME UP!", k: ramp(t, e.timer! + 5, 0.25), color: "#f87171" } : win(t, e.answer, e.relaunch) > 0 ? { text: "1 : 3", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
-      formula: win(t, L[2]!.start + 0.2, e.formula) > 0 ? { lines: ["$30^\\circ + 60^\\circ = 90^\\circ \\Rightarrow R$ same"], k: win(t, L[2]!.start + 0.2, e.formula) } : win(t, e.formula, e.answer! - 0.3) > 0 ? { lines: ["$\\dfrac{H_1}{H_2} = \\tan^2\\theta$", "$\\tan^2 30^\\circ = \\tfrac13$"], k: win(t, e.formula, e.answer! - 0.3), color: "#facc15", top: true } : win(t, e.relaunch! + 0.4, e.cta) > 0 ? { lines: ["$T \\propto \\sin\\theta$", "$T_{30} : T_{60} = 1 : \\sqrt3$"], k: win(t, e.relaunch! + 0.4, e.cta), top: true } : undefined,
-      watches: re && t < e.cta! ? { a: Math.min(t - e.relaunch!, flightTime(30)), b: Math.min(t - e.relaunch!, flightTime(60)), k: win(t, e.relaunch, e.cta) } : undefined,
+      headline: t < e.question! ? { small: TAG, main: "1 ANGLE… <o>2</o> CHAHIYE", k: win(t, 0.02, e.question! - 0.05, 0.15) } : undefined,
+      question: win(t, e.question, L[3]!.start) > 0 ? { k: win(t, e.question, L[3]!.start), answer: 0 } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
+      stamp: win(t, e.stamp120, L[3]!.start + 0.2) > 0 ? { text: "120 m ✗", color: "#f87171", k: ramp(t, e.stamp120, 0.3), under: "60° ki height × 2 = GALAT", low: true } : win(t, e.landB, L[5]!.start) > 0 ? { text: "SAME SPOT", color: "#facc15", k: ramp(t, e.landB, 0.3), high: true } : undefined,
+      formula: win(t, L[3]!.start + 0.2, e.launch! + 0.6) > 0 ? { lines: ["$\\theta_1 + \\theta_2 = 90^\\circ \\Rightarrow \\theta_2 = 30^\\circ$"], k: win(t, L[3]!.start + 0.2, e.launch! + 0.6), top: true, color: "#22d3ee" } : win(t, e.pillarB, e.answer! - 0.2) > 0 ? { lines: ["$H_{60} = 60\\ \\mathrm{m}$", "$H_{30} = 20\\ \\mathrm{m}$"], k: win(t, e.pillarB, e.answer! - 0.2), top: true } : undefined,
+      big: win(t, e.answer, e.cta) > 0 ? { text: "80 m", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
       cta: ramp(t, e.cta, 0.4),
-      flash: flashAt(t, e.landA, e.landB, e.relandA, e.relandB),
+      flash: flashAt(t, e.landA, e.landB, e.stamp120),
     };
     return { scene: { ...st, camera }, ui };
   },
 
+  // bucket: hook → question → 60° into the bucket → "kis aur angle pe?" → 30° also in → heights → 80 m
   bucket: (t, tl) => {
     const e = tl.ev, L = tl.lines;
     const st = idle();
     st.bucket = true;
     fly(st, t, e.launchA, e.launchB);
-    st.show = { a: 1, b: e.launchB === undefined ? 0 : cl((t - (e.launchB - 0.45)) / 0.35) };
-    st.angleArcs = 1;
-    st.pillars = { a: ramp(t, e.pillars, 1.0), b: ramp(t, e.pillars! + 0.6, 1.3) };
+    st.show = { a: e.launchA === undefined ? 0 : reveal(t, e.launchA - 0.45), b: 1 };
+    st.pillars = { a: ramp(t, e.pillars! + 1.2, 1.0), b: ramp(t, e.pillars, 1.3) };
     const camera = cameraAt(t, [
-      [0, (s: number): Cam => ({ pos: [-4.5 + 0.2 * s, 2.0, 5.2], look: [3, 1.6, 0], fov: 44 })],
-      [e.launchA! + 0.1, (s: number): Cam => CAMS.follow("a", Math.min(1.75, s + 0.1))],
-      [e.landA! - 0.35, CAMS.target],
-      [e.guess! - 0.2, (s: number): Cam => ({ pos: [-6 + 0.2 * s, 3.4, 8.5], look: [8, 3.4, 0], fov: 50 })],
+      [0, CAMS.close],
       [e.launchB! - 0.2, CAMS.wide],
-      [e.landB! - 0.6, CAMS.target],
-      [L[5]!.start, CAMS.side],
-      [e.pillars! - 0.2, CAMS.towers],
+      [e.landB! - 0.7, CAMS.target],
+      [e.guess! - 0.2, (s: number): Cam => ({ pos: [-6 + 0.2 * s, 3.4, 8.5], look: [8, 3.4, 0], fov: 50 })],
+      [e.launchA! - 0.2, CAMS.wide],
+      [e.landA! - 0.5, CAMS.target],
+      [e.pillars! - 0.3, CAMS.towers],
       [e.cta!, CAMS.orbit],
     ]);
     const ui: UI = {
-      headline: t < e.launchA! + 1.6 ? { small: "SAME SPEED · EK BUCKET", main: "<c>30°</c> pe shot…", k: win(t, 0.05, e.launchA! + 1.6) } : undefined,
-      stamp: win(t, e.landA, L[2]!.start + 0.6) > 0 ? { text: "ANDAR!", color: "#4ade80", high: true, k: ramp(t, e.landA, 0.25), under: "34.6 m door · 30° pe" } : win(t, e.landB, L[5]!.start) > 0 ? { text: "PHIR SE ANDAR!", color: "#4ade80", high: true, k: ramp(t, e.landB, 0.25), under: "30° aur 60° · same range" } : undefined,
-      chips: win(t, e.guess, e.launchB! - 0.3) > 0 ? { items: ["45°?", "60°?", "75°?"], k: win(t, e.guess, e.launchB! - 0.3) } : win(t, e.launchB! - 0.3, e.landB) > 0 ? { items: ["45°?", "60°", "75°?"], k: win(t, e.launchB! - 0.3, e.landB), pick: 1 } : undefined,
-      formula: win(t, L[5]!.start + 0.2, e.question) > 0 ? { lines: ["$\\theta_1 + \\theta_2 = 90^\\circ \\Rightarrow R_1 = R_2$"], k: win(t, L[5]!.start + 0.2, e.question) } : win(t, e.pillars, e.answer! - 0.2) > 0 ? { lines: ["$H \\propto \\sin^2\\theta$", "$\\tfrac14 : \\tfrac34 = 1 : 3$"], k: win(t, e.pillars, e.answer! - 0.2), top: true } : undefined,
-      question: win(t, e.question, e.pillars! - 0.1) > 0 ? { k: win(t, e.question, e.pillars! - 0.1), answer: 0, compact: true } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
-      big: win(t, e.answer, e.cta) > 0 ? { text: "1 : 3", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
+      headline: t < e.question! ? { small: TAG, main: "EK <y>BUCKET</y> SE", k: win(t, 0.02, e.question! - 0.05, 0.15) } : undefined,
+      question: win(t, e.question, e.launchB! + 0.2) > 0 ? { k: win(t, e.question, e.launchB! + 0.2), answer: 0 } : win(t, e.answer! - 0.2, e.cta) > 0 ? { k: win(t, e.answer! - 0.2, e.cta), answer: ramp(t, e.answer, 0.3), compact: true } : undefined,
+      stamp: win(t, e.landB, e.guess) > 0 ? { text: "ANDAR!", color: "#4ade80", high: true, k: ramp(t, e.landB, 0.25), under: "60° pe" } : win(t, e.landA, e.pillars) > 0 ? { text: "PHIR SE ANDAR!", color: "#4ade80", high: true, k: ramp(t, e.landA, 0.25), under: "30° + 60° = 90° · same range" } : undefined,
+      chips: win(t, e.guess, e.launchA! - 0.3) > 0 ? { items: ["30°?", "45°?", "75°?"], k: win(t, e.guess, e.launchA! - 0.3) } : win(t, e.launchA! - 0.3, e.landA) > 0 ? { items: ["30°", "45°?", "75°?"], k: win(t, e.launchA! - 0.3, e.landA), pick: 0 } : undefined,
+      formula: win(t, e.pillars, e.answer! - 0.2) > 0 ? { lines: ["$H_{60} = 60\\ \\mathrm{m},\\ H_{30} = 20\\ \\mathrm{m}$"], k: win(t, e.pillars, e.answer! - 0.2), top: true } : undefined,
+      big: win(t, e.answer, e.cta) > 0 ? { text: "80 m", k: ramp(t, e.answer, 0.35), color: "#4ade80" } : undefined,
       cta: ramp(t, e.cta, 0.4),
       flash: flashAt(t, e.landA, e.landB),
     };
@@ -240,16 +241,11 @@ const QuestionCard: React.FC<{ q: NonNullable<UI["question"]> }> = ({ q }) => {
           <span style={{ background: "#facc15", color: "#111", fontFamily: "Inter", fontWeight: 900, fontSize: 28, padding: "6px 16px", borderRadius: 10, letterSpacing: 1 }}>{QUESTION.tag}</span>
         </div>
         <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: compact ? 36 : 44, lineHeight: 1.35, color: "#e8ecf6" }} dangerouslySetInnerHTML={{ __html: math(QUESTION.text) }} />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 20 }}>
-          {QUESTION.options.map((o, i) => {
-            const right = i === QUESTION.answer && q.answer > 0;
-            return (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, padding: compact ? "12px 18px" : "16px 22px", borderRadius: 18, fontSize: compact ? 36 : 42, color: "#fff", fontFamily: "Inter", fontWeight: 700, background: right ? `rgba(34,197,94,${0.25 + 0.6 * q.answer})` : "rgba(255,255,255,0.07)", border: right ? "3px solid #4ade80" : "2px solid rgba(255,255,255,0.12)", transform: right ? `scale(${1 + 0.06 * Math.sin(Math.PI * Math.min(1, q.answer))})` : undefined }}>
-                <span style={{ width: 46, height: 46, borderRadius: 12, background: right ? "#22c55e" : "rgba(255,255,255,0.14)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 900 }}>{right ? "✓" : "ABCD"[i]}</span>
-                <span dangerouslySetInnerHTML={{ __html: math(o) }} />
-              </div>
-            );
-          })}
+        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 22 }}>
+          <span style={{ fontFamily: "Inter", fontWeight: 800, fontSize: compact ? 34 : 40, color: "#cbd5e1" }}>Answer =</span>
+          <span style={{ minWidth: 260, textAlign: "center", padding: "10px 26px", borderRadius: 18, fontFamily: "Anton", fontSize: compact ? 56 : 64, color: q.answer > 0 ? "#fff" : "rgba(255,255,255,0.5)", background: q.answer > 0 ? `rgba(34,197,94,${0.3 + 0.6 * q.answer})` : "rgba(255,255,255,0.07)", border: q.answer > 0 ? "3px solid #4ade80" : "3px dashed rgba(255,255,255,0.35)", transform: `scale(${1 + 0.08 * Math.sin(Math.PI * Math.min(1, q.answer))})` }}>
+            {q.answer > 0 ? `✓ ${QUESTION.answer}` : "? m"}
+          </span>
         </div>
       </div>
     </div>
@@ -298,7 +294,7 @@ const Countdown: React.FC<{ c: NonNullable<UI["count"]> }> = ({ c }) => (
 
 const Timer: React.FC<{ t: NonNullable<UI["timer"]> }> = ({ t }) => {
   const R = 130, P = 2 * Math.PI * R;
-  const frac = t.left / 5;
+  const frac = t.left / (t.total ?? 5);
   const col = t.left > 2 ? "#facc15" : "#f87171";
   return (
     <div style={{ position: "absolute", top: 1010, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: cl(t.k * 2) }}>

@@ -1,0 +1,101 @@
+{
+ "voice": "monika",
+ "music": "epic",
+ "lines": [
+  {
+   "say": "जेईई मेन ट्वेंटी ट्वेंटी थ्री का ये सवाल। एक चीज़ मिस की, और पूरे चार मार्क्स गए।",
+   "cap": "JEE Main 2023 ka ye sawaal… ek cheez miss ki, aur poore 4 marks GAYE ❌"
+  },
+  {
+   "say": "चालीस मीटर पर सेकंड की सेम स्पीड से दो बॉडीज़, और रेंज भी सेम। एक साठ डिग्री पे। दोनों की मैक्सिमम हाइट्स का सम?",
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "तीन सेकंड, पॉज़ करो और सोचो!",
+   "cap": "3 second… pause karo, socho! ⏱️",
+   "ev": [
+    [
+     "timer3",
+     "end",
+     0.1
+    ]
+   ],
+   "hold": 3.1
+  },
+  {
+   "say": "यहीं गड़बड़ होती है, दूसरा एंगल तो दिया ही नहीं है।",
+   "cap": "Yahin gadbad hoti hai: doosra angle diya hi NAHI 👀",
+   "ev": [
+    [
+     "stampQ",
+     "start",
+     0.3
+    ]
+   ]
+  },
+  {
+   "say": "पर सेम स्पीड, सेम रेंज का मतलब, दूसरा एंगल तीस डिग्री! देखो।",
+   "cap": "Same speed + same range → doosra angle 30°! Dekho",
+   "ev": [
+    [
+     "launch",
+     "end",
+     0.0
+    ]
+   ],
+   "hold": 2.6
+  },
+  {
+   "say": "दोनों बिल्कुल एक ही जगह!",
+   "cap": "Dono bilkul EK hi jagah! 🎯",
+   "after": "landB"
+  },
+  {
+   "say": "साठ डिग्री वाली, साठ मीटर ऊपर गई। और तीस डिग्री वाली, बीस मीटर।",
+   "cap": "60° → 60 m upar… 30° → 20 m",
+   "ev": [
+    [
+     "pillarB",
+     "start",
+     0.2
+    ],
+    [
+     "pillarA",
+     "start",
+     2.3
+    ]
+   ]
+  },
+  {
+   "say": "सम, अस्सी मीटर। चार मार्क्स, पक्के!",
+   "cap": "Sum = 80 m. 4 marks PAKKE ✅",
+   "ev": [
+    [
+     "answer",
+     "start",
+     0.2
+    ]
+   ]
+  },
+  {
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फ़ॉलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ],
+ "voiceId": "kvQSb3naDTi3sgHwwBC1",
+ "tempo": 1.05
+}

@@ -7,7 +7,7 @@ const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /** named camera set-ups; t (seconds) lets them drift so no shot is ever frozen */
 export const CAMS = {
   // behind and beside the launchers, both barrels big in frame
-  close: (t: number): Cam => ({ pos: [4.4 - 0.1 * t, 2.2 + 0.03 * t, 8.8 - 0.12 * t], look: [1.7, 1.45, 0], fov: 44 }),
+  close: (t: number): Cam => ({ pos: [4.0 - 0.1 * t, 2.2 + 0.03 * t, 8.8 - 0.12 * t], look: [0.9, 1.5, 0], fov: 44 }),
   // the whole flight: low behind the launch line, looking down-range (heights stand up, range runs into depth)
   wide: (t: number): Cam => ({ pos: [-8 + 0.25 * t, 2.4 + 0.1 * t, 3.2], look: [10, 4.5, 0], fov: 56 }),
   // three-quarter view from the side: both arcs side by side

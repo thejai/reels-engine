@@ -7,7 +7,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { BALL, flightTime, maxHeight, posAt, R0, RANGE, U, type BallId } from "./physics";
+import { BALL, flightTime, maxHeight, posAt, R0, RANGE, SHOW, U, type BallId } from "./physics";
 
 export type BallState = { tau: number | null; trail: number; ghost?: number; stopwatch?: boolean };
 export type SceneState = {
@@ -70,7 +70,7 @@ function fieldTexture() {
     g.save();
     g.translate(X(x), Z(-5.2));
     g.rotate(Math.PI / 2);
-    g.fillText(`${x} m`, 0, 0);
+    g.fillText(`${x * SHOW.len} m`, 0, 0);
     g.restore();
   }
   // launch line
@@ -414,7 +414,7 @@ const Pillar: React.FC<{ id: BallId; k: number }> = ({ id, k }) => {
         <boxGeometry args={[0.05, 0.05, Math.abs(z - lane)]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.8 * k} />
       </mesh>
-      <Label text={`${Math.round(H * k)} m`} at={[x, h + 1.0, z]} h={1.25} color="#ffffff" bg={id === "a" ? "rgba(8,120,140,0.92)" : "rgba(194,84,12,0.92)"} opacity={Math.min(1, k * 3)} />
+      <Label text={`${Math.round(H * k * SHOW.len)} m`} at={[x, h + 1.0, z]} h={1.25} color="#ffffff" bg={id === "a" ? "rgba(8,120,140,0.92)" : "rgba(194,84,12,0.92)"} opacity={Math.min(1, k * 3)} />
     </group>
   );
 };
@@ -452,7 +452,7 @@ const Components: React.FC<{ id: BallId; k: number }> = ({ id, k }) => {
   return (
     <group>
       <Arrow3 from={o} dir={[Math.cos(th), Math.sin(th), 0]} len={U * s * k} color="#ffffff" />
-      <Arrow3 from={o} dir={[0, 1, 0]} len={vy * s * k} color={color} label={k > 0.8 ? `${vy.toFixed(1)} m/s` : undefined} />
+      <Arrow3 from={o} dir={[0, 1, 0]} len={vy * s * k} color={color} label={k > 0.8 ? `${(vy * SHOW.speed).toFixed(1)} m/s` : undefined} />
     </group>
   );
 };

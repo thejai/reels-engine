@@ -17,12 +17,24 @@ GAP = 0.2  # silence between lines: tight, no dead air
 def main(d: pathlib.Path):
     sc = json.loads((d / "script.json").read_text())
     voice, speed = sc["voice"], sc.get("speed", 1.1)
-    tuned = V.VOICES[voice].get("tuned")
-    V.CACHE.mkdir(parents=True, exist_ok=True)
-    V.make_bank()
-    with ProcessPoolExecutor(4) as ex:
-        clips = list(ex.map(V.speak, [(l["say"], voice, speed) for l in sc["lines"]]))
-    clips = [V.polish(x) if tuned else x for x in clips]
+    if sc.get("voiceId"):
+        # ElevenLabs lines, voiced through the site (vo/<i>.mp3): decode, trim the silence, even loudness
+        import subprocess
+        clips = []
+        for i in range(len(sc["lines"])):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(d / "vo" / f"{i}.mp3"), "-af", f"atempo={sc.get('tempo', 1.1)}", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+            x = np.frombuffer(raw, np.float32).astype(np.float64)
+            loud = np.where(np.abs(x) > 0.015)[0]
+            x = x[max(0, loud[0] - 480): loud[-1] + 1600]
+            x = x / np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) * 0.17
+            clips.append(x)
+    else:
+        tuned = V.VOICES[voice].get("tuned")
+        V.CACHE.mkdir(parents=True, exist_ok=True)
+        V.make_bank()
+        with ProcessPoolExecutor(4) as ex:
+            clips = list(ex.map(V.speak, [(l["say"], voice, speed) for l in sc["lines"]]))
+        clips = [V.polish(x) if tuned else x for x in clips]
 
     t, ev, lines, placed, fx = 0.15, {}, [], [], []
 
@@ -39,9 +51,11 @@ def main(d: pathlib.Path):
         elif name == "answer": fx.append((at, "ding"))
         elif name.startswith("stamp"): fx.append((at, "slam"))
         elif name in ("question", "pillars", "pillarA", "pillarB", "arrows", "formula"): fx.append((at, "whoosh"))
+        elif name == "answer80": fx.append((at, "ding"))
         elif name == "cta": fx.append((at, "pop"))
         elif name == "count": fx.extend([(at + k * 0.42, "tick") for k in range(3)])
-        elif name == "timer": fx.extend([(at + k, "tick") for k in range(5)] + [(at + 5, "ding")])
+        elif name.startswith("timer"):
+            n = int(name[5:] or 5); fx.extend([(at + k, "tick") for k in range(n)] + [(at + n, "ding")])
         elif name == "guess": fx.extend([(at + k * 0.5, "tick") for k in range(6)])
 
     for l, x in zip(sc["lines"], clips):

@@ -24,3 +24,7 @@ export function posAt(id: BallId, tau: number): [number, number, number] {
 
 export const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/** The animation runs at u = 20 m/s; the JEE Main 2023 question has u = 40 m/s. Labels show the real values:
+ *  lengths scale with u² (×4), speeds and times with u (×2). */
+export const SHOW = { len: 4, speed: 2, time: 2 };

@@ -1,0 +1,79 @@
+{
+ "voice": "anika",
+ "music": "chip",
+ "lines": [
+  {
+   "say": "टॉपर्स ये जेईई मेन का सवाल चालीस सेकंड में करते हैं। मैं तुम्हें ट्रिक दिखाती हूँ।",
+   "cap": "Toppers ye JEE Main sawaal 40 sec mein karte hain. Trick dekho 👇"
+  },
+  {
+   "say": "चालीस मीटर पर सेकंड की सेम स्पीड से दो बॉडीज़, और रेंज भी सेम। एक साठ डिग्री पे। दोनों की मैक्सिमम हाइट्स का सम?",
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "तुम्हारा टाइम, शुरू!",
+   "cap": "Tumhara time… START! ⏱️",
+   "ev": [
+    [
+     "timer5",
+     "end",
+     0.1
+    ]
+   ],
+   "hold": 5.1
+  },
+  {
+   "say": "ट्रिक, सेम स्पीड और सेम रेंज, मतलब दोनों एंगल्स का सम नब्बे। तो दूसरा एंगल, तीस।",
+   "cap": "Trick: same speed + same range → angles ka sum 90° → doosra 30°",
+   "ev": [
+    [
+     "launch",
+     "start",
+     0.3
+    ]
+   ]
+  },
+  {
+   "say": "हाइट, साइन स्क्वेयर से चलती है। साठ वाली साठ मीटर, तो तीस वाली उसकी एक तिहाई, बीस मीटर।",
+   "cap": "H ∝ sin²θ → 60° = 60 m, 30° = uska 1/3 = 20 m",
+   "ev": [
+    [
+     "pillars",
+     "start",
+     0.2
+    ]
+   ]
+  },
+  {
+   "say": "सम, अस्सी मीटर!",
+   "cap": "Sum = 80 m ✅",
+   "ev": [
+    [
+     "answer",
+     "start",
+     0.1
+    ]
+   ]
+  },
+  {
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फ़ॉलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ],
+ "voiceId": "RABOvaPec1ymXz02oDQi",
+ "tempo": 1.05
+}
