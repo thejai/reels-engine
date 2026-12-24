@@ -3,7 +3,7 @@
 - One idea per reel. The viewer should be able to retell the concept in one sentence (`analysis.key_idea`).
 - End with an easy follow-up question whose answer needs this concept. After it comes the closing call to action (`cta`), on its own full-screen card.
 - `post.hook` (max 90 characters, shown before "more"), `post.value` (the takeaway), `post.question`, `post.follow` (a reason to follow), `post.hashtags` (4 to 6, one string).
-- Never invent statistics, results, exam years or "asked in JEE 20XX". You may name the exam only if the question comes with its source.
+- Never invent statistics, results, exam years or "asked in JEE 20XX". You may name the exam only if the question comes with its source. The builder itself opens the reel with how often this type of question came in JEE Main, counted in real papers: never say, show or hint at such a count yourself, and do not say "aaya hai" about the exam in the intro.
 
 # Script
 - The concept decides the length, never a fixed number of seconds. Clarity comes first: explain until a student who did not know the topic understands why the answer is right, then stop. A one-step idea may need 30 seconds (8 to 10 spoken lines), a normal question about 60 (14 to 18), a hard multi-step one 90 (up to 26). Never pad an easy one, never rush or skip a step of a hard one.

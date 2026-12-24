@@ -39,6 +39,26 @@ def pick_voice(base, pid):
         return v if v in pool else stop(f"{pid} needs one of these voices: " + ", ".join(pool))
     return pool[seed(base["question"]["text"] + pid) % len(pool)]
 
+HINDI = ("शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस "
+         "तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चौवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास").split()
+
+def asked_scene(a):
+    """The opening: how often this type of question came in JEE Main. The app counts it in real papers; it is never written by AI."""
+    years = {}
+    for y in a["years"]: years[y] = years.get(y, 0) + 1
+    n = len(a["years"]); last = max(years); big = n > 50; shown = "50+" if big else str(n)
+    if ENGLISH:
+        when = f"in JEE Main {last}" if n == 1 else f"{'more than 50' if big else n} times in JEE Main"
+        say = f"This type of question was asked {when}!"; cap = say.replace("more than 50", "50+") + " 🔥"
+        title, unit = "Asked in *JEE Main*", "JEE MAIN" if n == 1 else "TIMES"
+    else:
+        when = f"दो हज़ार {HINDI[last % 100]} में" if n == 1 else f"{'पचास से ज़्यादा' if big else HINDI[n]} बार"
+        say = f"इस टाइप का सवाल जेईई मेन में, {when} आ चुका है!" if n > 1 else f"इस टाइप का सवाल जेईई मेन, {when} आ चुका है!"
+        cap = f"Is type ka sawaal JEE Main {last} mein aa chuka hai! 🔥" if n == 1 else f"Is type ka sawaal JEE Main mein {shown} baar aa chuka hai! 🔥"
+        title, unit = ("*JEE Main* ka sawaal!", "MEIN AAYA THA") if n == 1 else ("*JEE Main* mein kitni baar?", "BAAR AAYA")
+    return {"type": "hook", "title": title, "mood": "wow", "crop": [440, 1330], "lines": [{"say": say, "cap": cap, "sfx": "boom", "pause": .7}],
+            "visual": {"name": "asked", "n": last if n == 1 else min(n, 50), "plus": big, "unit": unit, "years": sorted(years.items())[-12:] if n > 1 else [], "from": f"{a['papers']} papers, {a['from']}-{a['to']}"}}
+
 def seed(text): return int(hashlib.sha1(text.encode()).hexdigest(), 16)
 
 def fits(base, pid): return not PATTERNS[pid].get("needs") or bool(base.get(PATTERNS[pid]["needs"]))
@@ -61,6 +81,8 @@ def build(d, base, pid, out):
         r["scenes"].insert(last("concept"), {"type": "concept", "title": lab.pop("title"), "lines": lab.pop("lines"), "visual": {**lab, "name": "lab"}, "special": True})
     if pid == "mistake":     # an extra scene: the solution most students write, and where it breaks
         r["scenes"].insert(last("question"), {"type": "board", "title": wrong["title"], "lines": wrong["lines"], "steps": wrong["steps"], "wrongAt": wrong["wrongStep"], "special": True})
+    asked = r.pop("asked", None)
+    if asked and asked["years"]: r["scenes"].insert(0, asked_scene(asked))
     student = CFG["students"][seed(r["question"]["text"]) % len(CFG["students"])]["id"]
     for s in r["scenes"]:
         for l in s["lines"]:

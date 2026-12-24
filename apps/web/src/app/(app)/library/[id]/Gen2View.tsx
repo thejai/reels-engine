@@ -13,12 +13,14 @@ type Script = {
   reel?: { analysis: { topic: string; key_idea: string; common_mistake: string; solution: string }; recommend: { pattern: string; why: string }; scenes: { type: string; lines: { cap: string }[] }[] };
   check?: { ok: boolean; note: string };
   voice?: { id: string };
+  /** missing on reels made before this existed */
+  asked?: { years: number[]; papers: number; from: number; to: number; hits: { paper: string; text: string }[] } | null;
 };
 
 /** A Generator 2.0 reel, in every state: working, choose a pattern, rendering, ready. */
 export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) {
   const brief = v.brief as { question: { text: string; options: string[]; source?: string | null }; pattern?: string | null; lang?: string | null };
-  const { reel, check, voice } = (v.script ?? {}) as Script;
+  const { reel, check, voice, asked } = (v.script ?? {}) as Script;
   const busy = ["pending", "approved", "voicing", "rendering"].includes(v.renderStatus);
   const chosen = generator.patterns.find((p) => p.id === brief.pattern);
   const src = v.renderStatus === "done" ? `/api/media/${v.localPath ?? `${v.id}.mp4`}?v=${v.id}&t=${v.updatedAt.getTime()}` : null;
@@ -172,6 +174,24 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
                 <div className="label">Common mistake</div>
                 <p className="text-zinc-300">{reel.analysis.common_mistake}</p>
               </div>
+              {asked !== undefined && (
+                <div>
+                  <div className="label">Asked in JEE Main</div>
+                  {asked?.years.length ? (
+                    <>
+                      <p className="text-zinc-300">
+                        {asked.years.length === 1 ? "Once" : `${asked.years.length} times`}, counted in {asked.papers} papers from {asked.from} to {asked.to}. The reel opens with this.
+                      </p>
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-xs text-zinc-400">See these questions</summary>
+                        <ol className="mt-2 list-decimal space-y-2 pl-5 text-xs text-zinc-300">{asked.hits.map((h, i) => <li key={i}><b>{h.paper}:</b> {h.text}</li>)}</ol>
+                      </details>
+                    </>
+                  ) : (
+                    <p className="text-zinc-400">{asked ? `Nothing similar in ${asked.papers} papers` : "Could not be counted"}, so the reel does not mention it.</p>
+                  )}
+                </div>
+              )}
               <details>
                 <summary className="cursor-pointer text-xs text-zinc-400">On-screen captions</summary>
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-zinc-300">{reel.scenes.flatMap((s, i) => s.lines.map((l, k) => <li key={`${i}-${k}`}>{l.cap}</li>))}</ol>

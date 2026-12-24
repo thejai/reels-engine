@@ -115,3 +115,16 @@ window.audit = (i, lt) => {
   if (['hook', 'concept', 'cta'].includes(S.type) && ink(0, 430, 1080, 1400) < .004) bad.push(at + 'almost nothing is drawn');
   return bad;
 };
+
+// Opening scene made by generator.py: how often this type of question was asked. opt {n, plus, unit, years:[[year, times]], from}
+VISUALS.asked = (g, s, o) => {
+  const p = ease((s.t - .15) / 1.1), hit = pop((s.t - 1.1) / .35), v = Math.max(1, Math.round(o.n * p)), beat = 1 + .03 * Math.sin(s.t * 5);
+  if (s.t > 1.1) for (const k of [0, .25]) { const q = clamp((s.t - 1.1 - k) / .8); if (q > 0 && q < 1) { g.save(); g.globalAlpha = 1 - q; D.arc(g, [540, 720], 190 + 190 * q, 0, 7, C.coral, 14); g.restore(); } }
+  D.text(g, v + (o.plus && p >= 1 ? '+' : ''), [540, 725], 370, C.gold, 'center', ease(s.t / .3) * (hit ? beat : 1));
+  D.text(g, o.unit, [540, 950], 104, C.chalk, 'center', hit);
+  const Y = o.years, per = Y.length > 8 ? 6 : 4, w = per === 6 ? 146 : 212, h = 84;
+  Y.forEach(([y, n], i) => { const row = Math.floor(i / per), inRow = Math.min(per, Y.length - row * per), x = 540 + (i % per - (inRow - 1) / 2) * (w + 14), k = pop((s.t - 1.3 - i * .09) / .3); if (k <= 0) return;
+    g.save(); g.translate(x, 1076 + row * 100); g.scale(k, k); g.fillStyle = i === Y.length - 1 ? C.coral : C.sky; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 26); g.fill();
+    D.text(g, n > 1 ? `${y} ×${n}` : `${y}`, [0, 4], per === 6 ? (n > 1 ? 36 : 48) : 52, C.ink); g.restore(); });
+  if (s.t > 1.5) D.text(g, o.from, [540, 1272], 46, C.chalk, 'center', pop((s.t - 1.5) / .3));
+};
