@@ -2,9 +2,10 @@
 import { ideateSeries, envKeys, type Keys, type SeriesIdea } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { decryptToken } from "@reels/db/crypto";
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 
 async function settings() {
   const [s] = await db.select().from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
@@ -95,11 +96,17 @@ export async function retryVideo(id: string) {
 
 /** Posted on Instagram (manual): tick mark on the day and in the gallery. */
 export async function setPosted(videoId: string, posted: boolean) {
+  await requireUser();
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
   if (!v) return;
   const postedAt = posted ? new Date().toISOString() : null;
   await db.update(t.videos).set({ brief: { ...((v.brief as Record<string, unknown>) ?? {}), postedAt }, updatedAt: new Date() }).where(eq(t.videos.id, videoId));
   await db.update(t.jeeEpisodes).set({ postedAt: posted ? new Date() : null, updatedAt: new Date() }).where(eq(t.jeeEpisodes.videoId, videoId));
+  // the autopilot must not post it a second time; a post it made itself stays recorded
+  await db
+    .update(t.postQueue)
+    .set({ status: posted ? "posted" : "review", postedAt: posted ? new Date() : null, approvedAt: null, updatedAt: new Date() })
+    .where(and(eq(t.postQueue.videoId, videoId), posted ? inArray(t.postQueue.status, ["review", "approved", "failed", "rejected", "skipped"]) : and(eq(t.postQueue.status, "posted"), isNull(t.postQueue.igMediaId))));
   refresh();
 }
 

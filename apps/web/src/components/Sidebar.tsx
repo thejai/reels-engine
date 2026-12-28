@@ -53,6 +53,7 @@ export function Sidebar({ jeeSeries = [] }: { jeeSeries?: SeriesNav[] }) {
                 Generator 2.0
                 <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Recommended</span>
               </Link>
+              {sub("/jee/autopilot", "Daily autopilot", path === "/jee/autopilot")}
               {sub("/jee", "Today", path === "/jee")}
               <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Series</div>
               {jeeSeries.map((s) => (

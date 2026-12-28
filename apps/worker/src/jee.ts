@@ -7,11 +7,12 @@
  */
 import { db, schema as t } from "@reels/db";
 import { directJeeReel, discoverJeePapers, downloadPdf, extractQuestionsFromPages, findPaperPdf, rateQuestions, reelScore, sameAnswer, type ExtractedQuestion, type Keys } from "@reels/ai";
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeLoop, postLoop } from "./autopilot";
 
 export type JeeCtx = {
   log: (...a: unknown[]) => void;
@@ -212,14 +213,14 @@ export const REEL_FRIENDLY = sql`length(${t.jeeQuestions.text}) < 650 and length
  * then how well it can be shown in 3D. Verified answers are preferred; the floor relaxes only if
  * nothing at that level is left for the subject.
  */
-export async function pickQuestion(minDifficulty: number, subject = "all") {
+export async function pickQuestion(minDifficulty: number, subject = "all", notChapters: string[] = []) {
   const subj = subject !== "all" ? eq(t.jeeQuestions.subject, subject as "physics" | "chemistry" | "maths") : undefined;
   const order = [desc(t.jeeQuestions.difficulty), desc(t.jeeQuestions.visualScore), desc(t.jeeQuestions.reelScore)];
   for (const [floor, verifiedOnly] of [[minDifficulty, true], [minDifficulty, false], [Math.max(6, minDifficulty - 1), true], [5, false]] as const) {
     const [q] = await db
       .select()
       .from(t.jeeQuestions)
-      .where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, floor), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY, subj, verifiedOnly ? eq(t.jeeQuestions.verified, true) : undefined))
+      .where(and(isNull(t.jeeQuestions.usedAt), gte(t.jeeQuestions.difficulty, floor), gte(t.jeeQuestions.visualScore, 6), REEL_FRIENDLY, subj, notChapters.length ? sql`(${t.jeeQuestions.chapter} is null or ${notInArray(t.jeeQuestions.chapter, notChapters)})` : undefined, verifiedOnly ? eq(t.jeeQuestions.verified, true) : undefined))
       .orderBy(...order)
       .limit(1);
     if (q) return q;
@@ -319,6 +320,9 @@ export function startJee(ctx: JeeCtx) {
   setInterval(safe(rateLoop), 15_000);
   setInterval(safe(dailyLoop), 60_000);
   setInterval(safe(episodeLoop), 20_000);
+  // Generator 2.0 reels made daily, posted to Instagram once approved
+  setInterval(safe(makeLoop), 30_000);
+  setInterval(safe(postLoop), 20_000);
   setTimeout(safe(extractLoop), 3_000);
   setTimeout(safe(dailyLoop), 10_000);
 }

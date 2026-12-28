@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askedLine, countAsked, type Asked } from "./asked";
+import { autoPattern, skipReel } from "./autopilot";
 import { jeeSettings, type JeeCtx } from "./jee";
 import { accountVoices, nextVoice, type Voice } from "./voices";
 
@@ -21,7 +22,7 @@ const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "pa
 const PYTHON = join(HOME, ".venv", "bin", "python");
 const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: Voice[] };
 
-export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
+export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null; /** made by the autopilot: it chooses the pattern itself */ auto?: boolean };
 export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; voice?: { id: string; name?: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
@@ -181,7 +182,15 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     // the page may have been cancelled, or a pattern chosen, while we worked
     const now = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
     if (now.renderStatus === "failed") return; // cancelled by the user
-    const pattern = CONFIG.patterns.find((p) => p.id === (now.brief as unknown as Gen2Brief).pattern);
+    let pattern = CONFIG.patterns.find((p) => p.id === (now.brief as unknown as Gen2Brief).pattern);
+    if (!pattern && (now.brief as unknown as Gen2Brief).auto) {
+      if (script.check.ok) {
+        const drawn = (await db.select({ p: t.jeePreviews.pattern }).from(t.jeePreviews).where(eq(t.jeePreviews.videoId, videoId))).map((x) => x.p);
+        const id = await autoPattern(drawn, script.reel.recommend.pattern);
+        pattern = CONFIG.patterns.find((p) => p.id === id);
+        if (pattern) await db.update(t.videos).set({ brief: sql`${t.videos.brief} || ${JSON.stringify({ pattern: pattern.id })}::jsonb` }).where(eq(t.videos.id, videoId));
+      } else await skipReel(videoId, `The answer is in doubt: ${script.check.note}`);
+    }
     if (!pattern) {
       await ctx.set(videoId, { renderStatus: "storyboard", stage: "Choose a pattern", progress: 1 });
       ctx.log(`${videoId.slice(0, 8)} patterns ready`);

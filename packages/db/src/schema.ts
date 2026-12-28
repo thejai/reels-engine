@@ -406,3 +406,51 @@ export const jeeEpisodes = pgTable(
   },
   (t) => [uniqueIndex("jee_episodes_series_day_uq").on(t.seriesId, t.day)],
 );
+
+// ------------------------------------------------------------------ autopilot: reels made daily, approved by the user, posted at fixed times
+/** Settings (single row). */
+export const autopilot = pgTable("autopilot", {
+  id: integer("id").primaryKey().default(1),
+  enabled: boolean("enabled").notNull().default(false),
+  /** IST time the day's reels are started */
+  makeAt: text("make_at").notNull().default("06:00"),
+  perDay: integer("per_day").notNull().default(6),
+  /** how many of them are all in English */
+  englishPerDay: integer("english_per_day").notNull().default(1),
+  /** IST posting times; each one posts the approved reel that has waited longest */
+  postTimes: jsonb("post_times").$type<string[]>().notNull().default(["08:00", "11:00", "14:00", "17:00", "19:30", "21:30"]),
+  /** null = the connected account with the handle from the JEE settings */
+  accountId: uuid("account_id").references(() => igAccounts.id, { onDelete: "set null" }),
+  /** what is stopping the worker right now, for the page */
+  note: text("note"),
+  ...ts,
+});
+
+export type PostStatus = "review" | "approved" | "publishing" | "posted" | "failed" | "rejected" | "skipped";
+
+/** One row per reel that is meant for Instagram. */
+export const postQueue = pgTable(
+  "post_queue",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    videoId: uuid("video_id").notNull().unique().references(() => videos.id, { onDelete: "cascade" }),
+    status: text("status").$type<PostStatus>().notNull().default("review"),
+    /** IST day the autopilot made it for; null when added by hand */
+    batch: date("batch"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** the posting time it took; unique, so one time never posts two reels */
+    slot: timestamp("slot", { withTimezone: true }).unique(),
+    accountId: uuid("account_id").references(() => igAccounts.id, { onDelete: "set null" }),
+    containerId: text("container_id"),
+    /** the publish call was sent: from here on the container is checked before anything is sent again */
+    publishSent: boolean("publish_sent").notNull().default(false),
+    attempts: integer("attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    igMediaId: text("ig_media_id"),
+    permalink: text("permalink"),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    error: text("error"),
+    ...ts,
+  },
+  (t) => [index("post_queue_status_idx").on(t.status, t.approvedAt)],
+);

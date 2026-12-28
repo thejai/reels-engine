@@ -148,6 +148,10 @@ export async function chooseAnother(id: string) {
   await requireUser();
   const v = await db.query.videos.findFirst({ where: eq(t.videos.id, id) });
   if (!v || !["done", "failed"].includes(v.renderStatus) || !(v.script as { reel?: unknown } | null)?.reel) return;
+  // an approval is for the video that was seen: the new one needs its own
+  const [post] = await db.select().from(t.postQueue).where(eq(t.postQueue.videoId, id));
+  if (post?.status === "publishing") return;
+  if (post?.status === "approved") await db.update(t.postQueue).set({ status: "review", approvedAt: null, updatedAt: new Date() }).where(and(eq(t.postQueue.id, post.id), eq(t.postQueue.status, "approved")));
   await db.update(t.videos).set({ brief: { ...(v.brief as Record<string, unknown>), pattern: null }, renderStatus: "storyboard", stage: "Choose a pattern", progress: 1, error: null, updatedAt: new Date() }).where(eq(t.videos.id, id));
   refresh(id);
 }

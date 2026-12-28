@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
-    "./crypto": "./src/crypto.ts"
+    "./crypto": "./src/crypto.ts",
+    "./slots": "./src/slots.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

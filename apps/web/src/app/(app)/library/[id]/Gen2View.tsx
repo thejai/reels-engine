@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/jee/CopyButton";
 import { SeriesProgress } from "@/components/jee/SeriesProgress";
 import { seriesBoards } from "@/lib/jee";
 import { cancelVideo } from "../../jee/actions";
+import { approveReel, unapproveReel } from "../../jee/autopilot/actions";
 import { addToSeries, chooseAnother, choosePattern, removeFromSeries, retryGen2 } from "../../jee/new/actions";
 import { LiveRefresh } from "../LiveRefresh";
 
@@ -30,6 +31,8 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
   const open = boards.filter((b) => b.nextFree);
   const drawn = new Set(v.renderStatus === "storyboard" ? (await db.select({ p: schema.jeePreviews.pattern }).from(schema.jeePreviews).where(eq(schema.jeePreviews.videoId, v.id))).map((x) => x.p) : []);
   const patterns = generator.patterns.filter((p) => drawn.has(p.id));
+  const [post] = await db.select().from(schema.postQueue).where(eq(schema.postQueue.videoId, v.id));
+  const postState = post?.status === "posted" || (v.brief as { postedAt?: string }).postedAt ? "posted" : post?.status;
   const noCredits = /^QUOTA:|quota_exceeded/.test(v.error ?? "");
   const pct = Math.round(v.progress * 100);
 
@@ -152,6 +155,27 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
           </div>
         )}
         <div className="space-y-6">
+          {src && (
+            <section className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="text-zinc-300">
+                {postState === "posted" ? "✓ Posted on Instagram" : postState === "publishing" ? "Being posted on Instagram…" : postState === "approved" ? "Approved: it is posted at the next free posting time" : postState === "failed" ? `Not posted: ${post?.error ?? ""}` : "Post this reel on Instagram at the next free posting time"}
+              </span>
+              {postState === "posted" && post?.permalink?.startsWith("https://") && (
+                <a href={post.permalink} target="_blank" rel="noreferrer" className="btn-ghost text-xs">Open on Instagram</a>
+              )}
+              {postState === "approved" && (
+                <form action={unapproveReel.bind(null, v.id)}>
+                  <button className="btn-ghost text-xs">Take back</button>
+                </form>
+              )}
+              {(!postState || ["review", "rejected", "skipped", "failed"].includes(postState)) && (
+                <form action={approveReel.bind(null, v.id)}>
+                  <button className="btn text-xs">Approve for posting</button>
+                </form>
+              )}
+              {postState !== "posted" && <Link href="/jee/autopilot" className="text-xs text-violet-300 hover:underline">Daily autopilot →</Link>}
+            </section>
+          )}
           {src && v.igCaption && (
             <section className="card">
               <div className="mb-2 flex items-center justify-between">

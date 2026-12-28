@@ -1,0 +1,240 @@
+import { db, schema as t } from "@reels/db";
+import { nextSlots } from "@reels/db/slots";
+import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import Link from "next/link";
+import { rupees } from "@/lib/cost";
+import { istDateTime } from "@/lib/jee";
+import { LiveRefresh } from "../../library/LiveRefresh";
+import { retryGen2 } from "../new/actions";
+import { approveReel, rejectReel, saveAutopilot, setAutopilot, unapproveReel } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const MAX_TIMES = 8;
+
+export default async function Autopilot() {
+  const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 6, englishPerDay: 1, postTimes: ["08:00", "11:00", "14:00", "17:00", "19:30", "21:30"], accountId: null, note: null };
+  const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
+  const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
+  const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
+  const linked = accounts.filter((a) => a.linked && a.status === "active");
+  const account = s.accountId ? linked.find((a) => a.id === s.accountId) : linked.find((a) => a.username.toLowerCase() === handle.toLowerCase());
+  const daysLeft = account?.expires ? Math.floor((account.expires.getTime() - Date.now()) / 86_400_000) : null;
+
+  const rows = await db
+    .select({ q: t.postQueue, v: { id: t.videos.id, caption: t.videos.caption, igCaption: t.videos.igCaption, renderStatus: t.videos.renderStatus, stage: t.videos.stage, progress: t.videos.progress, error: t.videos.error, localPath: t.videos.localPath, durationS: t.videos.durationS, costPaise: t.videos.costPaise, updatedAt: t.videos.updatedAt, brief: t.videos.brief } })
+    .from(t.postQueue)
+    .innerJoin(t.videos, eq(t.videos.id, t.postQueue.videoId))
+    .where(inArray(t.postQueue.status, ["review", "approved", "publishing", "failed"]))
+    .orderBy(asc(t.postQueue.approvedAt), asc(t.postQueue.createdAt));
+  const posted = await db
+    .select({ q: t.postQueue, caption: t.videos.caption })
+    .from(t.postQueue)
+    .innerJoin(t.videos, eq(t.videos.id, t.postQueue.videoId))
+    .where(eq(t.postQueue.status, "posted"))
+    .orderBy(desc(t.postQueue.postedAt))
+    .limit(12);
+  const skipped = await db
+    .select({ id: t.videos.id, caption: t.videos.caption, why: t.postQueue.error })
+    .from(t.postQueue)
+    .innerJoin(t.videos, eq(t.videos.id, t.postQueue.videoId))
+    .where(and(eq(t.postQueue.status, "skipped"), gte(t.postQueue.createdAt, sql`now() - interval '3 days'`)))
+    .orderBy(desc(t.postQueue.createdAt));
+  const usedSlots = await db.select({ slot: t.postQueue.slot }).from(t.postQueue).where(gte(t.postQueue.slot, sql`now() - interval '2 days'`));
+  const [cost] = await db.select({ avg: sql<number | null>`avg(${t.videos.costPaise})::int` }).from(t.videos).where(sql`${t.videos.brief}->>'kind' = 'gen2' and ${t.videos.renderStatus} = 'done' and ${t.videos.costPaise} > 0`);
+
+  const review = rows.filter((r) => r.q.status === "review" && r.v.renderStatus === "done");
+  const making = rows.filter((r) => r.q.status === "review" && !["done", "failed"].includes(r.v.renderStatus));
+  const broken = rows.filter((r) => r.q.status === "review" && r.v.renderStatus === "failed" && r.v.stage !== "Cancelled");
+  const approved = rows.filter((r) => r.q.status === "approved");
+  const sending = rows.filter((r) => r.q.status === "publishing");
+  const failed = rows.filter((r) => r.q.status === "failed");
+  const slots = nextSlots(s.postTimes, approved.length, usedSlots.map((x) => x.slot!));
+  const when = (d: Date | undefined) => (!d ? "" : d.getTime() <= Date.now() ? "Posting in a moment" : istDateTime(d));
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <LiveRefresh active={making.length > 0 || sending.length > 0} />
+      <div className="flex items-end justify-between gap-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Daily autopilot</h1>
+          <p className="mt-2 max-w-2xl text-zinc-400">
+            {s.perDay} new reel{s.perDay === 1 ? "" : "s"} every day from {s.makeAt}. You approve, and they go to Instagram at your fixed times. Nothing is posted without your approval.
+          </p>
+        </div>
+        <form action={setAutopilot.bind(null, !s.enabled)}>
+          <button className={s.enabled ? "btn-ghost px-5 py-2.5" : "btn px-5 py-2.5"}>{s.enabled ? "Turn off" : "Turn on"}</button>
+        </form>
+      </div>
+
+      <div className="space-y-2 text-sm">
+        <div className={`rounded-2xl border p-3 ${s.enabled ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-100" : "border-white/10 bg-white/[0.03] text-zinc-300"}`}>
+          {s.enabled ? "Autopilot is on." : "Autopilot is off: no reels are made and nothing is posted."}
+          {cost?.avg ? ` ${s.perDay} reel${s.perDay === 1 ? " costs" : "s cost"} about ${rupees(cost.avg * s.perDay)} a day (average of your Generator 2.0 reels so far).` : ""}
+        </div>
+        {!account ? (
+          <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">
+            Instagram is not connected{linked.length ? ` for @${handle}` : ""}. Reels are still made, and approved ones wait. <Link href="/accounts" className="underline">Connect the account</Link>
+            {linked.length ? " or choose another one below." : "."}
+          </div>
+        ) : daysLeft !== null && daysLeft < 7 ? (
+          <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">
+            The Instagram login of @{account.username} {daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}. <Link href="/accounts" className="underline">Connect it again</Link>.
+          </div>
+        ) : null}
+        {s.enabled && s.note && <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">{s.note}</div>}
+      </div>
+
+      {failed.length > 0 && (
+        <section className="panel space-y-3">
+          <h2 className="font-semibold text-red-300">Could not be posted ({failed.length})</h2>
+          {failed.map(({ q, v }) => (
+            <div key={q.id} className="flex items-center gap-4 rounded-2xl border border-red-400/30 p-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <Link href={`/library/${v.id}`} className="font-semibold hover:underline">{v.caption}</Link>
+                <div className="text-xs text-red-200/80">{q.error}</div>
+              </div>
+              <form action={approveReel.bind(null, v.id)}>
+                <button className="btn text-xs">Post at the next time</button>
+              </form>
+              <form action={rejectReel.bind(null, v.id)}>
+                <button className="btn-ghost text-xs">Drop</button>
+              </form>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Waiting for your approval ({review.length})</h2>
+        {review.length === 0 ? (
+          <div className="panel text-sm text-zinc-500">Nothing to approve right now.</div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {review.map(({ q, v }) => (
+              <form key={q.id} action={approveReel.bind(null, v.id)} className="panel flex flex-col gap-3 !p-3">
+                <video src={`/api/media/${v.localPath}?v=${v.id}&t=${v.updatedAt.getTime()}`} poster={`/api/thumb/${v.id}`} preload="none" controls playsInline className="aspect-[9/16] w-full rounded-xl bg-black" />
+                <Link href={`/library/${v.id}`} className="line-clamp-2 text-sm font-semibold hover:underline">{v.caption}</Link>
+                <div className="text-xs text-zinc-500">
+                  {[v.durationS ? `${Math.round(v.durationS)} s` : "", (v.brief as { lang?: string }).lang === "en" ? "English" : "Hinglish", rupees(v.costPaise)].filter(Boolean).join(" · ")}
+                </div>
+                <label className="block flex-1">
+                  <span className="label">Instagram caption</span>
+                  <textarea name="caption" defaultValue={v.igCaption ?? ""} maxLength={2200} rows={7} className="input resize-y text-xs" />
+                </label>
+                <div className="flex gap-2">
+                  <button className="btn flex-1 justify-center">Approve</button>
+                  <button formAction={rejectReel.bind(null, v.id)} className="btn-ghost">Reject</button>
+                </div>
+              </form>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel space-y-2">
+          <h2 className="font-semibold">Approved, waiting for their time ({approved.length + sending.length})</h2>
+          {approved.length + sending.length === 0 && <div className="text-sm text-zinc-500">No approved reels yet.</div>}
+          {sending.map(({ q, v }) => (
+            <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${v.id}`} className="min-w-0 truncate hover:underline">{v.caption}</Link>
+              <span className="shrink-0 text-xs text-violet-300" title={q.error ?? ""}>{q.error ? "Trying again…" : "Posting now…"}</span>
+            </div>
+          ))}
+          {approved.map(({ q, v }, i) => (
+            <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
+              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : when(slots[i])}</span>
+              <form action={unapproveReel.bind(null, v.id)}>
+                <button className="text-xs text-zinc-400 hover:underline">Take back</button>
+              </form>
+            </div>
+          ))}
+        </section>
+
+        <section className="panel space-y-2">
+          <h2 className="font-semibold">Being made ({making.length})</h2>
+          {making.length + broken.length === 0 && <div className="text-sm text-zinc-500">Nothing is being made.</div>}
+          {making.map(({ q, v }) => (
+            <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${v.id}`} className="min-w-0 truncate hover:underline">{v.caption}</Link>
+              <span className={`shrink-0 text-xs ${v.renderStatus === "storyboard" ? "text-amber-200" : "text-zinc-400"}`}>{v.renderStatus === "storyboard" ? "Choose a pattern" : `${v.stage} · ${Math.round(v.progress * 100)}%`}</span>
+            </div>
+          ))}
+          {broken.map(({ q, v }) => (
+            <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
+              <span className="shrink-0 text-xs text-red-300" title={v.error ?? ""}>{v.stage}</span>
+              <form action={retryGen2.bind(null, v.id)}>
+                <button className="text-xs text-zinc-400 hover:underline">Try again</button>
+              </form>
+            </div>
+          ))}
+          {skipped.map((x) => (
+            <div key={x.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${x.id}`} className="min-w-0 truncate hover:underline">{x.caption}</Link>
+              <span className="shrink-0 text-xs text-amber-200" title={x.why ?? ""}>Skipped: answer in doubt</span>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      <section className="panel">
+        <h2 className="mb-4 font-semibold">Settings</h2>
+        <form action={saveAutopilot} className="space-y-5 text-sm">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label>
+              <span className="label">Reels a day</span>
+              <input name="perDay" type="number" min={1} max={12} defaultValue={s.perDay} className="input" />
+            </label>
+            <label>
+              <span className="label">Of these, in English</span>
+              <input name="englishPerDay" type="number" min={0} max={12} defaultValue={s.englishPerDay} className="input" />
+            </label>
+            <label>
+              <span className="label">Start making them at (IST)</span>
+              <input name="makeAt" type="time" defaultValue={s.makeAt} className="input" />
+            </label>
+            <label>
+              <span className="label">Instagram account</span>
+              <select name="accountId" defaultValue={s.accountId ?? ""} className="input">
+                <option value="">@{handle}</option>
+                {linked.filter((a) => a.username.toLowerCase() !== handle.toLowerCase()).map((a) => (
+                  <option key={a.id} value={a.id}>@{a.username}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset>
+            <legend className="label">Posting times, every day (IST). One reel goes out at each; leave a box empty to skip it.</legend>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {Array.from({ length: MAX_TIMES }, (_, i) => (
+                <input key={`${i}-${s.postTimes[i] ?? ""}`} name="time" type="time" aria-label={`Posting time ${i + 1}`} defaultValue={s.postTimes[i] ?? ""} className="input" />
+              ))}
+            </div>
+          </fieldset>
+          <button className="btn">Save</button>
+        </form>
+      </section>
+
+      {posted.length > 0 && (
+        <section className="panel space-y-2">
+          <h2 className="font-semibold">Posted</h2>
+          {posted.map(({ q, caption }) => (
+            <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
+              <Link href={`/library/${q.videoId}`} className="min-w-0 truncate hover:underline">{caption}</Link>
+              <span className="shrink-0 text-xs text-zinc-400">
+                {q.postedAt ? istDateTime(q.postedAt) : ""}
+                {q.permalink?.startsWith("https://") && (
+                  <a href={q.permalink} target="_blank" rel="noreferrer" className="ml-3 text-violet-300 hover:underline">Open on Instagram</a>
+                )}
+              </span>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
