@@ -106,7 +106,7 @@ export function SeriesProgress({ board: b, videoId, title = true }: { board: Ser
           ) : (
             <p className="text-sm text-zinc-500">Nothing left: every day has its reel.</p>
           )}
-          <p className="mt-2 text-xs text-zinc-500">{next.length > 5 ? `+${next.length - 5} more days. ` : ""}{b.active ? `An empty day gets an automatic reel at ${b.dailyAt} IST. Add your own question before that to use it instead.` : "This series is paused: empty days are not filled automatically."}</p>
+          <p className="mt-2 text-xs text-zinc-500">{next.length > 5 ? `+${next.length - 5} more days. ` : ""}{b.active ? `${b.autopilot ? "The daily autopilot makes the next one." : `An empty day gets an automatic reel at ${b.dailyAt} IST.`} Add your own question before that to use it instead.` : "This series is paused: empty days are not filled automatically."}</p>
         </div>
       </div>
     </section>

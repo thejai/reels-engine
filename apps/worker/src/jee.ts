@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { makeLoop, postLoop } from "./autopilot";
+import { makeLoop, postLoop, queueAuto } from "./autopilot";
 
 export type JeeCtx = {
   log: (...a: unknown[]) => void;
@@ -258,21 +258,7 @@ async function dailyLoop(ctx: JeeCtx) {
   const s = await jeeSettings();
   if (!s.enabled) return;
   const now = istNow();
-  let series = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.active, true));
-  if (!series.length && !(await db.select({ id: t.jeeSeries.id }).from(t.jeeSeries).limit(1)).length) {
-    // first run: keep the original daily reel as a series
-    await db.insert(t.jeeSeries).values({
-      name: "Hardest question of the day",
-      brief: "One very hard JEE Main past-paper question every day, any subject, solved visually in 3D.",
-      idea: { title: "JEE Main ka sabse tough sawaal", hook: "Day {day}: JEE Main ka sabse tough sawaal", angle: "The hardest question from real JEE Main papers, shown in 3D", hashtags: ["#JEEMain", "#JEE2027", "#IITJEE"] },
-      subject: "all",
-      minDifficulty: s.minDifficulty,
-      totalDays: 365,
-      startDate: now.date,
-      dailyAt: s.dailyAt,
-    });
-    series = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.active, true));
-  }
+  const series = await db.select().from(t.jeeSeries).where(and(eq(t.jeeSeries.active, true), eq(t.jeeSeries.autopilot, false)));
   for (const sr of series) {
     if (now.hhmm < sr.dailyAt) continue;
     const day = daysSince(sr.startDate, now.date) + 1;
@@ -296,7 +282,8 @@ async function episodeLoop(ctx: JeeCtx) {
     .where(sql`${t.jeeEpisodes.videoId} is null and ${t.jeeEpisodes.questionId} is null and ((${t.jeeEpisodes.updatedAt} = ${t.jeeEpisodes.createdAt} and ${t.jeeEpisodes.createdAt} < now() - interval '15 seconds') or ${t.jeeEpisodes.updatedAt} < now() - interval '1 hour')`)
     .limit(5);
   for (const ep of open) {
-    const id = await queueJeeReel({ seriesId: ep.seriesId, day: ep.day });
+    const [sr] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, ep.seriesId));
+    const id = sr?.autopilot ? await queueAuto(sr, ep.day) : await queueJeeReel({ seriesId: ep.seriesId, day: ep.day });
     if (!id) {
       await db.update(t.jeeEpisodes).set({ updatedAt: new Date() }).where(eq(t.jeeEpisodes.id, ep.id));
       ctx.log(`jee: series day ${ep.day}: no question available yet`);

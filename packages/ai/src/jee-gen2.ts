@@ -9,7 +9,7 @@ import { rateQuestions } from "./jee";
 import type { Keys } from "./providers";
 import { claude as claudeClient } from "./meter";
 
-export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; hashtags: string[] } };
+export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; hashtags: string[]; /** "cracking the *hardest* question…": the builder opens the reel with it */ line?: string; angle?: string } };
 
 const Line = z.object({ say: z.string().min(1), cap: z.string().min(1) }).passthrough();
 const Scene = z
@@ -121,7 +121,11 @@ export const questionBlock = (q: Gen2Question) =>
     q.figure ? `FIGURE: ${q.figure}` : "",
     q.options.length ? `OPTIONS:\n${q.options.map((o, i) => `(${"ABCD"[i]}) ${o}`).join("\n")}` : "No options: numerical or written answer.",
     q.cta ? `CLOSING CALL TO ACTION of this page (use it in reel.cta): ${q.cta.text || "follow the page"}\nComment keyword: ${q.cta.keyword || "none"}` : "",
-    q.series ? `SERIES: this reel is day ${q.series.day} of ${q.series.total} of "${q.series.title}". Say the day in the opening line (the number as a Devanagari word), show "Day ${q.series.day}" in its caption and in post.hook, and give viewers the next day as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}` : "",
+    q.series?.line
+      ? `SERIES: this is day ${q.series.day} of a daily series, and the builder itself opens the reel with "Day ${q.series.day} of ${q.series.line.replace(/\*/g, "")}", spoken and shown. So never say or show the day number or that sentence yourself; the intro goes straight to the topic, and what follows must fit that promise. ${q.series.angle ?? ""}
+Explain everything: what is given and asked, why this formula or idea applies, every step of the solution, why the tempting wrong answer is wrong, and the trick to remember. Nobody should need a second video.
+post.follow gives tomorrow's question of this series as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}`
+      : q.series ? `SERIES: this reel is day ${q.series.day} of ${q.series.total} of "${q.series.title}". Say the day in the opening line (the number as a Devanagari word), show "Day ${q.series.day}" in its caption and in post.hook, and give viewers the next day as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");

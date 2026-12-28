@@ -7,7 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { dateOfDay, dayOf, freeDay } from "@/lib/jee";
+import { dateOfDay, dayOf, freeDay, todayIst } from "@/lib/jee";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const refresh = (id: string) => {
@@ -24,8 +24,9 @@ async function takeDay(tx: Tx, seriesId: string, videoId: string, questionId: st
   if (!sr) return null;
   const taken = new Set((await tx.select({ day: t.jeeEpisodes.day }).from(t.jeeEpisodes).where(eq(t.jeeEpisodes.seriesId, seriesId))).map((e) => e.day));
   // the worker claims days without that lock: a day it took meanwhile is skipped
-  for (let day = freeDay(sr.totalDays, dayOf(sr.startDate), taken); day; day = freeDay(sr.totalDays, dayOf(sr.startDate), taken)) {
-    const got = await tx.insert(t.jeeEpisodes).values({ seriesId, day, date: dateOfDay(sr.startDate, day), questionId, videoId }).onConflictDoNothing().returning();
+  const from = sr.autopilot ? 1 : dayOf(sr.startDate);
+  for (let day = freeDay(sr.totalDays, from, taken); day; day = freeDay(sr.totalDays, from, taken)) {
+    const got = await tx.insert(t.jeeEpisodes).values({ seriesId, day, date: sr.autopilot ? todayIst() : dateOfDay(sr.startDate, day), questionId, videoId }).onConflictDoNothing().returning();
     if (got.length) return day;
     taken.add(day);
   }

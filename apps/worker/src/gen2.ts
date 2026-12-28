@@ -108,8 +108,12 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
   try {
     await ctx.set(videoId, { reelId });
     const s = await jeeSettings();
+    const [sr] = brief.seriesId && brief.day ? await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)) : [];
+    const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[]; dayLine?: string; angle?: string };
+    const card = sr && idea.dayLine && idea.dayCounter !== false ? { day: brief.day!, line: idea.dayLine } : undefined;
+    const firstLine = card ? `Day ${card.day} of ${card.line.replace(/\*/g, "")} 🔥\n\n` : "";
     const put = (c: Gen2Concept & { asked?: Asked | null }) => {
-      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, asked: c.asked, cta: { ...c.reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
+      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, asked: c.asked, series: card, cta: { ...c.reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
       writeFileSync(join(dir, "visuals.js"), c.visuals);
     };
     let script = (video.script as unknown as Gen2Script | null)?.reel ? (video.script as unknown as Gen2Script) : null;
@@ -117,12 +121,10 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     if (!script) {
       const keys = await ctx.loadKeys();
       const g = guide();
-      const [sr] = brief.seriesId && brief.day ? await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)) : [];
-      const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[] };
       const q: Gen2Question = {
         ...brief.question,
         cta: { text: sr?.cta || s.cta, keyword: s.ctaKeyword },
-        series: sr && idea.dayCounter !== false ? { title: idea.title || sr.name, day: brief.day!, total: sr.totalDays, hashtags: idea.hashtags ?? [] } : undefined,
+        series: sr && idea.dayCounter !== false ? { title: idea.title || sr.name, day: brief.day!, total: sr.totalDays, hashtags: idea.hashtags ?? [], line: idea.dayLine, angle: idea.angle } : undefined,
       };
       await stage("Solving the question and writing the concept", 0.08);
       const [first, blind] = await Promise.all([
@@ -175,8 +177,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       await stage("Counting how often it was asked", 0.97);
       script = { generator: CONFIG.id, ...concept, check, asked: await counting };
-      const igCaption = igText(concept.reel.post, s, askedLine(script.asked, false));
-      await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: concept.reel.analysis.topic, igCaption, commentKeyword: s.ctaKeyword });
+      const igCaption = firstLine + igText(concept.reel.post, s, askedLine(script.asked, false));
+      await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: `${card ? `${sr!.name} · Day ${card.day}: ` : ""}${concept.reel.analysis.topic}`, igCaption, commentKeyword: s.ctaKeyword });
     }
 
     // the page may have been cancelled, or a pattern chosen, while we worked
@@ -207,7 +209,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       // English words are longer or shorter: draw this pattern once to be sure that everything still fits
       const draw = () => {
         const reel = toEnglish(script!.reel, en);
-        writeFileSync(join(dir, "reel.en.json"), JSON.stringify({ ...reel, asked: script!.asked, cta: { ...reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
+        writeFileSync(join(dir, "reel.en.json"), JSON.stringify({ ...reel, asked: script!.asked, series: card, cta: { ...reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
         return generator(["patterns", dir, "--english", "--only", pattern.id], 240);
       };
       let r = await draw();
@@ -222,8 +224,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
     // the Instagram caption follows the language, unless someone has edited it
     if (script.english) {
-      const hi = igText(script.reel.post, s, askedLine(script.asked, false));
-      const enText = igText(toEnglish(script.reel, script.english).post, s, askedLine(script.asked, true));
+      const hi = firstLine + igText(script.reel.post, s, askedLine(script.asked, false));
+      const enText = firstLine + igText(toEnglish(script.reel, script.english).post, s, askedLine(script.asked, true));
       if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
     }
     const eleven = (await ctx.loadKeys()).elevenlabs?.key;

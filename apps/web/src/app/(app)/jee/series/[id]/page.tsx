@@ -10,11 +10,13 @@ import { deleteSeries, makeNextDay, retryVideo, setPosted, updateSeries } from "
 
 export const dynamic = "force-dynamic";
 
+const PICK = { hardest: "The hardest unused question", expected: "Question types that came most often, recent years first", scoring: "Doable questions from the chapters with the most marks" };
+
 export default async function SeriesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [sr] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, id));
   if (!sr) notFound();
-  const idea = (sr.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; dayCounter?: boolean; angle?: string; hashtags?: string[]; dayThemes?: string[] };
+  const idea = (sr.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; dayCounter?: boolean; angle?: string; dayLine?: string; hashtags?: string[]; dayThemes?: string[] };
   const eps = await db
     .select({ e: t.jeeEpisodes, v: t.videos, q: t.jeeQuestions })
     .from(t.jeeEpisodes)
@@ -24,7 +26,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
     .orderBy(asc(t.jeeEpisodes.day));
   const [board] = await seriesBoards([id]);
   const today = todayIst();
-  const todayDay = dayOf(sr.startDate, today);
+  const todayDay = sr.autopilot ? board!.today : dayOf(sr.startDate, today);
   const busy = eps.some((x) => (x.v && ["pending", "approved", "voicing", "rendering"].includes(x.v.renderStatus)) || !x.e.videoId);
   const days = Array.from({ length: sr.totalDays }, (_, i) => i + 1);
   const dateOf = (d: number) => new Date(Date.parse(sr.startDate) + (d - 1) * 86_400_000).toISOString().slice(0, 10);
@@ -37,9 +39,11 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: sr.color }} /> Series · {sr.active ? "active" : "paused"}
           </div>
           <h1 className="mt-1 text-3xl font-bold">{sr.name}</h1>
-          <div className="mt-1 text-sm text-zinc-400">{idea.title}</div>
+          <div className="mt-1 text-sm text-zinc-400">{sr.autopilot ? `“Day 1 of ${idea.dayLine?.replace(/\*/g, "")}”, then Day 2, Day 3…` : idea.title}</div>
           <div className="mt-1 text-xs text-zinc-500">
-            Hook: “{idea.hook}” · {sr.subject === "all" ? "all subjects" : sr.subject} · difficulty {sr.minDifficulty}+ · {sr.dailyAt} IST · started {istDate(sr.startDate)}
+            {sr.autopilot ? PICK[sr.pick] : `Hook: “${idea.hook}”`} · {sr.subject === "all" ? "all subjects" : sr.subject}
+            {sr.pick !== "scoring" && ` · difficulty ${sr.minDifficulty}+`}
+            {sr.autopilot ? <> · made by the <Link href="/jee/autopilot" className="underline">daily autopilot</Link></> : ` · ${sr.dailyAt} IST · started ${istDate(sr.startDate)}`}
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -93,7 +97,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
                     ) : row ? (
                       <span className="text-zinc-500">picking a question…</span>
                     ) : (
-                      <span className="text-zinc-600">{idea.dayThemes?.[d - 1] ?? (d === todayDay ? `comes at ${sr.dailyAt}` : "")}</span>
+                      <span className="text-zinc-600">{idea.dayThemes?.[d - 1] ?? (d === todayDay ? (sr.autopilot ? "made by the daily autopilot" : `comes at ${sr.dailyAt}`) : "")}</span>
                     )}
                   </div>
                   <div className="text-xs">
@@ -152,6 +156,17 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
               <label className="label">Name</label>
               <input name="name" defaultValue={sr.name} className="input" />
             </div>
+            {sr.autopilot ? (
+              <div>
+                <label className="label">Opening line (spoken, shown, and first in the caption)</label>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-zinc-400">Day N of</span>
+                  <input name="dayLine" defaultValue={idea.dayLine ?? ""} maxLength={90} required className="input" />
+                </div>
+                <p className="mt-1 text-xs text-zinc-500">*Stars* colour the words between them.</p>
+              </div>
+            ) : (
+              <>
             <div>
               <label className="label">On-screen title</label>
               <input name="title" defaultValue={idea.title ?? ""} className="input" />
@@ -167,6 +182,8 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
             <label className="flex items-center gap-2">
               <input type="checkbox" name="dayCounter" defaultChecked={idea.dayCounter !== false} className="accent-violet-500" /> Open each reel with &quot;Day N of {sr.totalDays}&quot;
             </label>
+              </>
+            )}
             <div>
               <label className="label">Angle</label>
               <textarea name="angle" rows={2} defaultValue={idea.angle ?? ""} className="input resize-none" />
@@ -189,15 +206,19 @@ export default async function SeriesPage({ params }: { params: Promise<{ id: str
                 <label className="label">Days</label>
                 <input name="totalDays" type="number" min={1} max={365} defaultValue={sr.totalDays} className="input" />
               </div>
+              {!sr.autopilot && (
+                <div>
+                  <label className="label">Time (IST)</label>
+                  <input name="dailyAt" type="time" defaultValue={sr.dailyAt} className="input" />
+                </div>
+              )}
+            </div>
+            {!sr.autopilot && (
               <div>
-                <label className="label">Time (IST)</label>
-                <input name="dailyAt" type="time" defaultValue={sr.dailyAt} className="input" />
+                <label className="label">Start date</label>
+                <input name="startDate" type="date" defaultValue={sr.startDate} className="input" />
               </div>
-            </div>
-            <div>
-              <label className="label">Start date</label>
-              <input name="startDate" type="date" defaultValue={sr.startDate} className="input" />
-            </div>
+            )}
             <div>
               <label className="label">Hashtags</label>
               <input name="hashtags" defaultValue={(idea.hashtags ?? []).join(" ")} className="input" />

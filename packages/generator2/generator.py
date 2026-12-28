@@ -54,6 +54,22 @@ def pick_voice(base, pid):
 HINDI = ("शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस "
          "तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चौवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास").split()
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+def words(n):
+    if n < 20: return ONES[n]
+    if n < 100: return "twenty thirty forty fifty sixty seventy eighty ninety".split()[n // 10 - 2] + (" " + ONES[n % 10] if n % 10 else "")
+    return ONES[n // 100] + " hundred" + (" " + words(n % 100) if n % 100 else "")
+
+def day_scene(s):
+    """The first thing in a daily series: "Day 7 of cracking the *hardest* question of JEE Mains", spoken, shown and captioned the same way."""
+    n, line = s["day"], s["line"].strip(); plain = line.replace("*", ""); crack = plain.lower().startswith("cracking ")
+    full = f"Day {n} of {plain}"; w = full.split(); parts = [full]
+    if len(full) > 54:   # two captions, broken near the middle
+        k = min(range(1, len(w)), key=lambda i: abs(len(" ".join(w[:i])) - len(full) / 2)); parts = [" ".join(w[:k]), " ".join(w[k:])]
+    lines = [{"say": p.replace(f"Day {n} ", f"Day {words(n)} ", 1) if i == 0 else p, "cap": p, "pause": .05} for i, p in enumerate(parts)]
+    lines[0]["sfx"] = "boom"; lines[-1].update(pause=.45, say=lines[-1]["say"] + "!", cap=lines[-1]["cap"] + " 🔥")
+    return {"type": "hook", "title": f"*Day {n}*" + (" of cracking" if crack else ""), "mood": "wow", "crop": [440, 1330], "lines": lines, "visual": {"name": "day", "n": n, "line": line[9:] if crack else line}}
+
 def asked_scene(a):
     """The opening: how often this type of question came in JEE Main. The app counts it in real papers; it is never written by AI."""
     years = {}
@@ -95,6 +111,8 @@ def build(d, base, pid, out):
         r["scenes"].insert(last("question"), {"type": "board", "title": wrong["title"], "lines": wrong["lines"], "steps": wrong["steps"], "wrongAt": wrong["wrongStep"], "special": True})
     asked = r.pop("asked", None)
     if asked and asked["years"]: r["scenes"].insert(0, asked_scene(asked))
+    series = r.pop("series", None)
+    if series: r["scenes"].insert(0, day_scene(series))
     student = (named("--student") or voices("male")[0])["id"]
     for l in (l for s in r["scenes"] for l in s["lines"]):
         l.pop("voice", None)
@@ -114,7 +132,8 @@ def run(*cmd, env=None):
 def caption(reel):
     q, c = reel["post"], {**CFG["cta"], **reel.get("cta", {})}
     ask = (f'💬 Comment "{c["keyword"]}": {c["offer"]}\n' if c["keyword"] and c["offer"] else "") + c["handle"]
-    return "\n\n".join([q["hook"], q["value"], q["question"], q["follow"], ask, q["hashtags"]]) + "\n"
+    s = reel.get("series"); first = [f"Day {s['day']} of {s['line'].replace('*', '')} 🔥"] if s else []
+    return "\n\n".join(first + [q["hook"], q["value"], q["question"], q["follow"], ask, q["hashtags"]]) + "\n"
 
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("patterns", "make"): sys.exit(__doc__)

@@ -39,7 +39,7 @@ export default async function JeeToday() {
           <h1 className="mt-1 text-4xl font-bold tracking-tight">
             Today&apos;s <span className="gradient-text">reels</span>
           </h1>
-          <p className="mt-2 max-w-2xl text-zinc-400">Every active series makes its reel at its own time each day, with a ready caption. Download, post, then tick it.</p>
+          <p className="mt-2 max-w-2xl text-zinc-400">Every active series gets a new reel each day. Approve it in the <Link href="/jee/autopilot" className="underline">daily autopilot</Link>, and it is posted at your times.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/jee/series/new" className="btn-ghost px-4 py-2.5">
@@ -90,10 +90,10 @@ export default async function JeeToday() {
                       {sr.name}
                     </Link>
                     <div className="text-xs text-zinc-500">
-                      Day {sr.day} of {sr.totalDays} · {f.subject === "all" ? "all subjects" : f.subject} · {f.dailyAt} IST · {sr.made} made · {sr.posted} posted
+                      Day {sr.day} of {sr.totalDays} · {f.subject === "all" ? "all subjects" : f.subject} · {f.autopilot ? "daily autopilot" : `${f.dailyAt} IST`} · {sr.made} made · {sr.posted} posted
                     </div>
                     <div className={`text-xs ${sr.todayState === "posted" ? "text-emerald-300" : sr.todayState === "ready" ? "text-amber-200" : sr.todayState === "failed" ? "text-red-300" : "text-zinc-400"}`}>
-                      {sr.active ? { none: `Today's reel: comes at ${f.dailyAt}`, making: "Today's reel: being made…", ready: "Today's reel: ready, post it", posted: "Today's reel: posted ✓", failed: "Today's reel: failed, retry it", choose: "Today's reel: choose a pattern" }[sr.todayState] : "Paused"}
+                      {sr.active ? { none: f.autopilot ? "Today's reel: made by the daily autopilot" : `Today's reel: comes at ${f.dailyAt}`, making: "Today's reel: being made…", ready: "Today's reel: ready, post it", posted: "Today's reel: posted ✓", failed: "Today's reel: failed, retry it", choose: "Today's reel: choose a pattern" }[sr.todayState] : "Paused"}
                     </div>
                   </div>
                   <form action={makeNextDay.bind(null, sr.id)}>

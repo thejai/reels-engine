@@ -114,9 +114,10 @@ export async function deleteReels(ids: string[], back?: string) {
       if (fresh.length) await tx.update(t.jeeQuestions).set({ usedAt: null }).where(inArray(t.jeeQuestions.videoId, fresh));
 
       // the day in a series is free again; today's row stays, or the worker would make today's reel once more
-      await tx.delete(t.jeeEpisodes).where(and(inArray(t.jeeEpisodes.videoId, goneIds), sql`(${t.jeeEpisodes.date} <> ${today} or ${t.jeeEpisodes.questionId} is null)`));
+      // and a posted day stays counted
+      await tx.delete(t.jeeEpisodes).where(and(inArray(t.jeeEpisodes.videoId, goneIds), isNull(t.jeeEpisodes.postedAt), sql`(${t.jeeEpisodes.date} <> ${today} or ${t.jeeEpisodes.questionId} is null)`));
       // same for today's autopilot batch (failed and skipped ones were already replaced)
-      const batch = queued.filter((q) => q.batch === today && goneIds.includes(q.videoId) && q.status !== "skipped").length;
+      const batch = queued.filter((q) => q.batch === today && goneIds.includes(q.videoId) && q.status !== "skipped" && !(gone.find((r) => r.id === q.videoId)?.brief as { seriesId?: string } | null)?.seriesId).length;
       if (batch) await tx.update(t.autopilot).set({ deletedOn: today, deletedCount: sql`case when ${t.autopilot.deletedOn} = ${today} then ${t.autopilot.deletedCount} else 0 end + ${batch}` });
 
       await tx.delete(t.videos).where(inArray(t.videos.id, goneIds));
@@ -183,8 +184,10 @@ export async function createSeries(fd: FormData) {
 export async function updateSeries(id: string, fd: FormData) {
   const [cur] = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, id));
   if (!cur) return;
-  const idea = {
-    ...(cur.idea as Record<string, unknown>),
+  const kept = cur.idea as Record<string, unknown>;
+  const dayLine = String(fd.get("dayLine") ?? "").trim().replace(/^day\s+\d*\s*of\s+/i, "").slice(0, 90);
+  const idea = cur.autopilot ? { ...kept, dayLine: dayLine || kept.dayLine, angle: String(fd.get("angle") ?? kept.angle ?? ""), hashtags: String(fd.get("hashtags") ?? "").split(/[\s,]+/).filter(Boolean) } : {
+    ...kept,
     title: String(fd.get("title") ?? ""),
     hook: String(fd.get("hook") ?? ""),
     hooks: String(fd.get("hooks") ?? "").split("\n").map((x) => x.trim()).filter(Boolean),

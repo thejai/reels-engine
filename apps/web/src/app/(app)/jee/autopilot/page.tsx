@@ -15,7 +15,7 @@ const MAX_TIMES = 8;
 
 export default async function Autopilot() {
   const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
-  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 6, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
   const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
   const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
   const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
@@ -29,6 +29,16 @@ export default async function Autopilot() {
     .innerJoin(t.videos, eq(t.videos.id, t.postQueue.videoId))
     .where(inArray(t.postQueue.status, ["review", "approved", "publishing", "failed"]))
     .orderBy(asc(t.postQueue.approvedAt), asc(t.postQueue.createdAt));
+  // the order they are posted in: oldest day first, within a day series 1, 2, 3; Day 2 never before Day 1
+  const series = await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.autopilot, true)).orderBy(asc(t.jeeSeries.createdAt));
+  const episodes = series.length ? await db.select().from(t.jeeEpisodes).where(inArray(t.jeeEpisodes.seriesId, series.map((x) => x.id))) : [];
+  const episodeOf = (id: string) => episodes.find((e) => e.videoId === id);
+  const place = (r: (typeof rows)[number]) => {
+    const at = r.q.batch ?? new Date((r.q.approvedAt ?? r.q.createdAt).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const i = series.findIndex((x) => x.id === episodeOf(r.v.id)?.seriesId);
+    return `${at} ${String(i < 0 ? 999 : i).padStart(3, "0")} ${(r.q.approvedAt ?? r.q.createdAt).toISOString()}`;
+  };
+  rows.sort((a, b) => place(a).localeCompare(place(b)));
   const posted = await db
     .select({ q: t.postQueue, caption: t.videos.caption })
     .from(t.postQueue)
@@ -45,6 +55,8 @@ export default async function Autopilot() {
   const usedSlots = await db.select({ slot: t.postQueue.slot }).from(t.postQueue).where(gte(t.postQueue.slot, sql`now() - interval '2 days'`));
   const [cost] = await db.select({ avg: sql<number | null>`avg(${t.videos.costPaise})::int` }).from(t.videos).where(sql`${t.videos.brief}->>'kind' = 'gen2' and ${t.videos.renderStatus} = 'done' and ${t.videos.costPaise} > 0`);
 
+  const live = series.filter((x) => x.active).length;
+  const perDay = Math.max(live, s.perDay);
   const review = rows.filter((r) => r.q.status === "review" && r.v.renderStatus === "done");
   const making = rows.filter((r) => r.q.status === "review" && !["done", "failed"].includes(r.v.renderStatus));
   const broken = rows.filter((r) => r.q.status === "review" && r.v.renderStatus === "failed" && r.v.stage !== "Cancelled");
@@ -52,6 +64,15 @@ export default async function Autopilot() {
   const sending = rows.filter((r) => r.q.status === "publishing");
   const failed = rows.filter((r) => r.q.status === "failed");
   const slots = nextSlots(s.postTimes, approved.length, usedSlots.map((x) => x.slot!));
+  const going = new Set(sending.map((r) => r.v.id));
+  let n = 0;
+  const plan = approved.map((r) => {
+    const e = episodeOf(r.v.id);
+    const before = e && episodes.filter((b) => b.seriesId === e.seriesId && b.day < e.day && !b.postedAt && !going.has(b.videoId ?? "")).sort((a, b) => a.day - b.day)[0];
+    if (before) return { slot: undefined, waitsFor: before.day };
+    going.add(r.v.id);
+    return { slot: slots[n++], waitsFor: null };
+  });
   const when = (d: Date | undefined) => (!d ? "" : d.getTime() <= Date.now() ? "Posting in a moment" : istDateTime(d));
 
   return (
@@ -61,7 +82,7 @@ export default async function Autopilot() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Daily autopilot</h1>
           <p className="mt-2 max-w-2xl text-zinc-400">
-            {s.perDay} new reel{s.perDay === 1 ? "" : "s"} every day from {s.makeAt}. You approve, and they go to Instagram at your fixed times. Nothing is posted without your approval.
+            {perDay} new reel{perDay === 1 ? "" : "s"} every day from {s.makeAt}{live ? `: one for each of your ${live} series${perDay > live ? `, and ${perDay - live} single` : ""}` : ""}. You approve, and they go to Instagram at your fixed times. Nothing is posted without your approval.
           </p>
         </div>
         <form action={setAutopilot.bind(null, !s.enabled)}>
@@ -72,7 +93,7 @@ export default async function Autopilot() {
       <div className="space-y-2 text-sm">
         <div className={`rounded-2xl border p-3 ${s.enabled ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-100" : "border-white/10 bg-white/[0.03] text-zinc-300"}`}>
           {s.enabled ? "Autopilot is on." : "Autopilot is off: no reels are made and nothing is posted."}
-          {cost?.avg ? ` ${s.perDay} reel${s.perDay === 1 ? " costs" : "s cost"} about ${rupees(cost.avg * s.perDay)} a day (average of your Generator 2.0 reels so far).` : ""}
+          {cost?.avg ? ` ${perDay} reel${perDay === 1 ? " costs" : "s cost"} about ${rupees(cost.avg * perDay)} a day (average of your Generator 2.0 reels so far).` : ""}
         </div>
         {!account ? (
           <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">
@@ -151,7 +172,7 @@ export default async function Autopilot() {
           {approved.map(({ q, v }, i) => (
             <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
               <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
-              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : when(slots[i])}</span>
+              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : plan[i]!.waitsFor ? `Waits for Day ${plan[i]!.waitsFor}` : when(plan[i]!.slot)}</span>
               <form action={unapproveReel.bind(null, v.id)}>
                 <button className="text-xs text-zinc-400 hover:underline">Take back</button>
               </form>
@@ -191,11 +212,11 @@ export default async function Autopilot() {
         <form action={saveAutopilot} className="space-y-5 text-sm">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <label>
-              <span className="label">Reels a day</span>
+              <span className="label">Reels a day, series included</span>
               <input name="perDay" type="number" min={1} max={12} defaultValue={s.perDay} className="input" />
             </label>
             <label>
-              <span className="label">Of these, in English</span>
+              <span className="label">Single reels in English</span>
               <input name="englishPerDay" type="number" min={0} max={12} defaultValue={s.englishPerDay} className="input" />
             </label>
             <label>

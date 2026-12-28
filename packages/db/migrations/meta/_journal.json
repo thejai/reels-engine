@@ -99,6 +99,13 @@
       "when": 1798470000000,
       "tag": "0013_blank_post_times",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798480000000,
+      "tag": "0014_three_daily_series",
+      "breakpoints": true
     }
   ]
 }

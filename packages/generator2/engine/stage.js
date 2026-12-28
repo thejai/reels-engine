@@ -128,3 +128,19 @@ VISUALS.asked = (g, s, o) => {
     D.text(g, n > 1 ? `${y} ×${n}` : `${y}`, [0, 4], per === 6 ? (n > 1 ? 36 : 48) : 52, C.ink); g.restore(); });
   if (s.t > 1.5) D.text(g, o.from, [540, 1272], 46, C.chalk, 'center', pop((s.t - 1.5) / .3));
 };
+
+// First scene of a daily series, made by generator.py: a big day number and what the series cracks. opt {n, line with *highlight*}
+VISUALS.day = (g, s, o) => {
+  const hit = pop((s.t - .1) / .35), beat = 1 + .025 * Math.sin(s.t * 5);
+  for (const k of [.1, .35]) { const q = clamp((s.t - k) / .8); if (q > 0 && q < 1) { g.save(); g.globalAlpha = 1 - q; D.arc(g, [540, 770], 180 + 200 * q, 0, 7, C.coral, 14); g.restore(); } }
+  D.text(g, 'DAY', [540, 560], 100, C.chalk, 'center', pop(s.t / .3));
+  D.text(g, String(o.n), [540, 790], o.n > 99 ? 280 : 330, C.gold, 'center', hit * beat);
+  const rows = [[]]; let on = false, len = 0;
+  for (const w of o.line.toUpperCase().split(' ')) { if (len + w.length > 19 && len) { rows.push([]); len = 0; } on = w.startsWith('*') || on; rows[rows.length - 1].push([w.replace(/\*/g, ''), on]); if (w.endsWith('*')) on = false; len += w.length + 1; }
+  const top = 1130 - (rows.length - 1) * 47;
+  rows.forEach((r, i) => { const k = pop((s.t - .55 - i * .14) / .3); if (k <= 0) return;
+    // real word widths: every pattern has its own font
+    g.save(); g.font = `${D.font === 'Kalam' ? 700 : 800} 74px ${D.font || 'Baloo'}`; const gap = g.measureText(' ').width * 1.25, W = r.map(x => g.measureText(x[0]).width); g.restore();
+    let x = 540 - (W.reduce((a, b) => a + b, 0) + gap * (r.length - 1)) / 2;
+    r.forEach(([w, gold], j) => { D.text(g, w, [x + W[j] / 2, top + i * 94], 74, gold ? C.coral : C.chalk, 'center', k); x += W[j] + gap; }); });
+};

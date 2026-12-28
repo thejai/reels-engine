@@ -385,6 +385,10 @@ export const jeeSeries = pgTable("jee_series", {
   /** local IST time this series makes its reel */
   dailyAt: text("daily_at").notNull().default("06:00"),
   active: boolean("active").notNull().default(true),
+  /** made by the daily autopilot with Generator 2.0 (approve, then posted); otherwise the 3D reel at dailyAt */
+  autopilot: boolean("autopilot").notNull().default(false),
+  /** how the day's question is chosen */
+  pick: text("pick").$type<"hardest" | "expected" | "scoring">().notNull().default("hardest"),
   /** overrides the module CTA when set */
   cta: text("cta"),
   color: text("color").notNull().default("#8b5cf6"),

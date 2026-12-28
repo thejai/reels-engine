@@ -10,7 +10,7 @@ MAX = 4500   # characters in one take
 
 def spoken(text, lang):
     """What the voice gets; captions keep the real text. JEE is read as a word unless it is spelled out."""
-    text = re.sub(r"\bJEE\b", "J E E", text) if lang == "en" else re.sub("जे\\s*ई\\s*ई", "जे ई ई", text)
+    text = re.sub("जे\\s*ई\\s*ई", "जे ई ई", re.sub(r"\bJEE\b", "J E E", text))
     text = " ".join(text.split())
     return text if text[-1] in "।.!?…" else text + ("." if lang == "en" else "।")
 
