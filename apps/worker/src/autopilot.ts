@@ -1,5 +1,5 @@
 /**
- * Autopilot: makes the day's reels (Generator 2.0 and the 3D generator in turns), waits for the user's approval, posts at the fixed times.
+ * Autopilot: makes the day's reels (Generator 2.0 drawings with the 3D generator's script and voice, unless set otherwise), waits for the user's approval, posts at the fixed times.
  * Nothing is posted without an approval. Runs on the leading worker only.
  *   post_queue.status: review -> approved -> publishing -> posted (or failed / rejected / skipped)
  */
@@ -118,11 +118,12 @@ async function pickFor(kind: Series["pick"], minDifficulty: number, subject: str
 }
 
 /**
- * Which generator makes the next reel. In a mix they take turns: with three series a day, each series changes from day to day.
+ * How the next reel is made. classic: the 3D generator's script and voice, drawn by Generator 2.0. In a mix the generators take turns: with three series a day, each series changes from day to day.
  * The 3D one takes the answer as given, so it only gets questions whose key an independent solve confirmed; and it speaks Hinglish.
  */
-async function nextStyle(verified: boolean, english: boolean): Promise<"gen2" | "3d"> {
-  const style = (await settings())?.style ?? "mix";
+async function nextStyle(verified: boolean, english: boolean): Promise<"gen2" | "3d" | "classic"> {
+  const style = (await settings())?.style ?? "classic";
+  if (style === "classic") return english ? "gen2" : "classic"; // the old script is Hinglish only
   if (!verified || english || style === "gen2") return "gen2";
   if (style === "3d") return "3d";
   const [last] = (await pool.query(`select v.brief->>'kind' as kind from videos v where v.brief->>'auto' = 'true' order by v.created_at desc limit 1`)).rows;
@@ -139,6 +140,7 @@ export async function queueAuto(sr: Series | null, day: number | null, english =
   const brief: Gen2Brief | Record<string, unknown> = style === "3d" ? { kind: "jee", auto: true, jeeQuestionId: q.id, seriesId: sr?.id ?? null, day } : {
     kind: "gen2",
     auto: true,
+    classic: style === "classic",
     pattern: null,
     lang: english ? "en" : null,
     jeeQuestionId: q.id,

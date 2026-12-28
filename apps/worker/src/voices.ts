@@ -1,6 +1,9 @@
 /** ElevenLabs voices for Generator 2.0: the ones in generator.json plus the suitable ones in the connected account. */
 export type Voice = { id: string; name: string; gender: string; lang: string };
 
+/** The voice of the 3D reels, unless another one is set in the JEE settings. */
+export const BUNTY = "FZkK3TvQ0pjyDmT8fzIW";
+
 const API = process.env.ELEVENLABS_BASE_URL ?? "https://api.elevenlabs.io";
 const USES = ["narrative_story", "social_media", "conversational", "informative_educational", "advertisement"];
 

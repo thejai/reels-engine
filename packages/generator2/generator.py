@@ -67,6 +67,7 @@ def day_scene(s):
     if len(full) > 54:   # two captions, broken near the middle
         k = min(range(1, len(w)), key=lambda i: abs(len(" ".join(w[:i])) - len(full) / 2)); parts = [" ".join(w[:k]), " ".join(w[k:])]
     lines = [{"say": p.replace(f"Day {n} ", f"Day {words(n)} ", 1) if i == 0 else p, "cap": p, "pause": .05} for i, p in enumerate(parts)]
+    for l in lines[:-1]: l["say"] += "\u200b"; l["pause"] = 0
     lines[0]["sfx"] = "boom"; lines[-1].update(pause=.45, say=lines[-1]["say"] + "!", cap=lines[-1]["cap"] + " 🔥")
     return {"type": "hook", "title": f"*Day {n}*" + (" of cracking" if crack else ""), "mood": "wow", "crop": [440, 1330], "lines": lines, "visual": {"name": "day", "n": n, "line": line[9:] if crack else line}}
 
@@ -113,6 +114,11 @@ def build(d, base, pid, out):
     if asked and asked["years"]: r["scenes"].insert(0, asked_scene(asked))
     series = r.pop("series", None)
     if series: r["scenes"].insert(0, day_scene(series))
+    old = r.pop("classic", None)   # script of the 3D generator: its speed and short breaths, and a countdown after the question
+    if old:
+        r.update(speed=old["speed"], tight=True)
+        [s for s in r["scenes"] if s["type"] == "question"][-1]["timer"] = old["timer"]
+        for l in (l for s in r["scenes"] for l in s["lines"]): l.pop("pause", None) if not l["say"].endswith("\u200b") else None; l["say"] = re.sub(r"\bJEE\b", "जे ई ई", l["say"])
     student = (named("--student") or voices("male")[0])["id"]
     for l in (l for s in r["scenes"] for l in s["lines"]):
         l.pop("voice", None)

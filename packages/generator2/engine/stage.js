@@ -103,8 +103,9 @@ window.seek = async f => { end(f / T.fps);
 
 // Does the animation of scene i cover any text at second lt? (used while checking a new concept)
 window.audit = (i, lt) => {
-  const S = R.scenes[i], L = T.scenes[i], bad = []; if (!S.visual || (F !== 'teacher' && FRAMED.includes(S.type))) return bad;
-  g.clearRect(0, 0, 1080, 1920); g.save(); VISUALS[S.visual.name](g, { t: lt, dur: L.dur, since: k => lt - (L.lines[k] ? L.lines[k].start : Infinity), lines: L.lines }, S.visual); g.restore();
+  const S = R.scenes[i], L = T.scenes[i], bad = []; if (!S.visual) return bad;
+  g.clearRect(0, 0, 1080, 1920); g.save(); VISUALS[S.visual.name](g, { t: lt, dur: L.dur, since: k => lt - (L.lines[k] ? L.lines[k].start : Infinity), lines: L.lines }, S.visual); g.restore();   // a crash is found here, before the voice is paid for
+  if (F !== 'teacher' && FRAMED.includes(S.type)) return bad;
   els.forEach((e, k) => { e.style.display = k === i ? 'block' : 'none'; e.style.transform = ''; });
   const px = g.getImageData(0, 0, 1080, 1920).data, ink = (x0, y0, x1, y1) => { let n = 0, m = 0; for (let y = Math.max(0, y0 | 0); y < Math.min(1920, y1); y += 5) for (let x = Math.max(0, x0 | 0); x < Math.min(1080, x1); x += 5) { m++; if (px[(y * 1080 + x) * 4 + 3] > 90) n++; } return m ? n / m : 0; };
   const at = `scene ${i + 1} (${S.type}) at ${lt.toFixed(1)} s: `;
@@ -143,4 +144,15 @@ VISUALS.day = (g, s, o) => {
     g.save(); g.font = `${D.font === 'Kalam' ? 700 : 800} 74px ${D.font || 'Baloo'}`; const gap = g.measureText(' ').width * 1.25, W = r.map(x => g.measureText(x[0]).width); g.restore();
     let x = 540 - (W.reduce((a, b) => a + b, 0) + gap * (r.length - 1)) / 2;
     r.forEach(([w, gold], j) => { D.text(g, w, [x + W[j] / 2, top + i * 94], 74, gold ? C.coral : C.chalk, 'center', k); x += W[j] + gap; }); });
+};
+
+// Countdown after the last line of a scene with "timer": takes the place of the captions, in every pattern
+const plainSeek = window.seek;
+window.seek = async f => {
+  await plainSeek(f); const t = f / T.fps, i = Math.max(0, T.scenes.findLastIndex(s => t >= s.start - 1e-6)), n = (R.scenes[i] || {}).timer, c = $('#count');
+  const L = T.scenes[i], q = n ? t - L.start - L.lines.at(-1).end - .16 : -1, on = q >= 0;
+  c.style.display = on ? 'block' : 'none'; for (const x of document.querySelectorAll('#cap,#bubble')) x.style.visibility = on ? 'hidden' : '';
+  if (!on) return; const left = Math.max(1, Math.ceil(n - q)), end = left <= 2 ? C.coral : C.gold;
+  c.innerHTML = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="#101418" stroke="#ffffff33" stroke-width="14"/><circle cx="100" cy="100" r="86" fill="none" stroke="${end}" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="${clamp(1 - q / n)} 1" transform="rotate(-90 100 100)"/><text x="100" y="104" fill="${left <= 2 ? end : '#fff'}" text-anchor="middle" dominant-baseline="middle">${left}</text></svg>`;
+  c.style.transform = `translate(-50%,-50%) scale(${1 + .1 * Math.max(0, 1 - (q % 1) / .2)})`;
 };

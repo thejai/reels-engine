@@ -89,29 +89,33 @@ TRACKS (per shot): {target: id|"camera", prop: position|rotation|scale|opacity|v
 MOTIONS (physics presets, exact): {target, type:"projectile", v0, angleDeg, g?} | {type:"fall", height} | {type:"rotate", axis, turns} | {type:"shm", axis, amplitude, cycles} | {type:"orbit", center, radius, turns, plane} | {type:"slide", to} | {type:"climb", to}. Motions start from where the object is at that moment.
 OVERLAYS (per shot): {kind:"stat", text} hook banner | {kind:"question"} the question card with options | {kind:"timer", seconds} countdown (use with the question) | {kind:"trap", text} the common mistake (red) | {kind:"formula", lines:[LaTeX...], at:"top"|"middle"|"bottom"} built line by line, last line boxed | {kind:"title", small, main} a small-caps header (main may contain $LaTeX$) | {kind:"answer"} the card again with the correct option lit | {kind:"cta"} end card.`;
 
-const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram, in the style of the best 3D maths/physics reels: one beautiful physical scene where the answer becomes OBVIOUS by watching it happen. Not pen and paper: SHOW the forces, the motion, the rays, the molecules, the geometry, and only label them with short formulas.
-${ENGINE}
-
-REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 5 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
-1. HOOK, the first 2 seconds (stat overlay, at most 12 spoken words): a JEE aspirant must know instantly WHAT this is and WHY to stay. Use the series hook if given (with or without a day counter, as instructed); otherwise pick ONE of these archetypes and fit it to the question:
+const HOOK = `1. HOOK, the first 2 seconds (stat overlay, at most 12 spoken words): a JEE aspirant must know instantly WHAT this is and WHY to stay. Use the series hook if given (with or without a day counter, as instructed); otherwise pick ONE of these archetypes and fit it to the question:
    - fail: "ये सवाल JEE Main <year> में आया था, और ज़्यादातर students यहीं गलती कर बैठे।"
    - topper: "Toppers ये JEE Main <year> का सवाल <N> seconds में करते हैं। तुम कितने में करोगे?"
    - trap: "<the tempting wrong idea>? यही गलती JEE में marks कटवाती है।"
-   Never invent statistics, percentages, names, ranks or colleges; only say what is true of this question (its year, that it is a known trap, a realistic topper time). The scene is already visible and moving.
-2. QUESTION + CHALLENGE (one shot, straight after the hook, by second 3): the exact question on screen (question overlay) and read in one short line, then the challenge; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!" The viewer now has a stake: they are trying it themselves.
-3. TRAP: the mistake most students make (trap overlay), shown visually.
-4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
-7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
-8. CTA: cta overlay, VO: the creator's CTA (given), short and direct ("Follow करो, और comment में LINK लिखो").
-TONE: an energetic, confident mentor talking TO the viewer ("तुम", questions, short punchy lines, a reveal they wait for); every line must make them want the next one. No dead air, no lecture.
-Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
-LANGUAGE (the voice reads "vo" literally, so write it EXACTLY as it should be spoken):
+   Never invent statistics, percentages, names, ranks or colleges; only say what is true of this question (its year, that it is a known trap, a realistic topper time). The scene is already visible and moving.`;
+const TONE = `TONE: an energetic, confident mentor talking TO the viewer ("तुम", questions, short punchy lines, a reveal they wait for); every line must make them want the next one. No dead air, no lecture.`;
+const SPOKEN = `LANGUAGE (the voice reads "vo" literally, so write it EXACTLY as it should be spoken):
 - Hinglish: Devanagari Hindi with English technical words in Latin script (force, tension, acceleration, option C).
 - Acronyms in Devanagari letters, never Latin: "जे ई ई मेन" (not JEE Main), "पी वाई क्यू" (not PYQ), "एन सी ई आर टी", "एस एच एम", "ई एम एफ".
 - EVERY formula in spoken English words, never symbols: "k q square by r square" (not kq²/r²), "two T sine twenty two point five degree" (not 2T sin 22.5°), "m g h", "root three", "theta", "v square by r", "one by two m v square", "ten to the power minus three". No ², /, =, °, √, θ, π, ×, ^ characters in vo at all.
 - Numbers: simple ones as digits are fine (8 charges, 2024); decimals and answers spoken clearly ("four point nine seven").
 - Natural teacher rhythm: short sentences, commas where a breath belongs, no run-on lists. Never say "previous year question" when the screen says PYQ: say "पी वाई क्यू".
-- On-screen text (stat, formula, question, labels) keeps normal notation; only vo is spoken words.
+- On-screen text (stat, formula, question, labels) keeps normal notation; only vo is spoken words.`;
+
+const SYSTEM = `You direct 3D explainer reels for "Crack JEE Mains" on Instagram, in the style of the best 3D maths/physics reels: one beautiful physical scene where the answer becomes OBVIOUS by watching it happen. Not pen and paper: SHOW the forces, the motion, the rays, the molecules, the geometry, and only label them with short formulas.
+${ENGINE}
+
+REEL FLOW (in this order, 7-8 shots, the WHOLE reel under 50 seconds including the 5 s timer; the entire voice-over is AT MOST ${JEE_MAX_WORDS} words: count them):
+${HOOK}
+2. QUESTION + CHALLENGE (one shot, straight after the hook, by second 3): the exact question on screen (question overlay) and read in one short line, then the challenge; overlays question + timer {seconds: 5}; this shot has "hold": 5 (five seconds of ticking with music). VO ends with "पाँच seconds, pause करो!" The viewer now has a stake: they are trying it themselves.
+3. TRAP: the mistake most students make (trap overlay), shown visually.
+4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
+7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
+8. CTA: cta overlay, VO: the creator's CTA (given), short and direct ("Follow करो, और comment में LINK लिखो").
+${TONE}
+Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
+${SPOKEN}
 CAPTIONS: Latin-script Hinglish ONLY (no Devanagari), top = 1-4 words, punch = the key 1-2 words, e.g. {"top":"Day 1 of 30:","punch":"toughest PYQ"}.
 VISUALS (make it beautiful and alive, like premium 3D maths reels):
 - The hero object fills the frame: main objects 1.5-2.5 m across, sitting around y = 1-2.
@@ -121,6 +125,20 @@ VISUALS (make it beautiful and alive, like premium 3D maths reels):
 - Cinematic camera: start wide and slightly low, push in on the key moment, orbit a little; never a static camera.
 RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; ONE short sentence of VO per shot (max ~16 words); never explain the same step twice.
 Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...], "caption":"...", "hashtags":[...]}.`;
+
+/** The same script rules for a reel that Generator 2.0 draws. `notes`: what the question rating says about it. */
+export const classicRules = (words: number, notes = "") => `THE SCRIPT OF THIS REEL FOLLOWS OTHER RULES. They replace "# Script" and the scene order of the rules above; drawing rules, scene fields and board steps stay the same. "vo" below means \`say\`, "overlay" means what the scene shows.
+SCENES, in exactly this order, the whole voice-over (every \`say\`, with cta.say) AT MOST ${words} words: count them. ONE short sentence per line, at most 16 words, no \`pause\` anywhere:
+${HOOK}
+   Here it is one scene of type "hook", with one line. There is no "intro" scene. If the builder's opening already names the exam, do not repeat the year.
+2. "question", one line: read the question in one short sentence, then the challenge; it ends with "पाँच seconds, pause करो!". The builder adds the five seconds of countdown.
+3. "concept", titled like a warning: the TRAP, the mistake most students make, shown visually.
+4. Optionally one more "concept": the idea that solves it, happening in the drawing. Then "board" (one or two): the solution, one step per line, at the moment the voice names it. Say why the formula applies and give every step, in few words.
+5. "answer", one line: the option letter and the value.
+6. "cta" with \`"lines": []\` and no visual; the closing line is \`cta.say\`: the creator's CTA, short and direct ("Follow करो, और comment में LINK लिखो").
+${TONE}
+${SPOKEN}
+\`cap\` is the same line in Latin-script Hinglish. \`post\`: hook is a curiosity hook; value, question and follow are one short punchy line each; hashtags are 12 to 18 relevant tags.${notes ? `\nTEACHER NOTES: ${notes}` : ""}`;
 
 const jsonOf = (t: string) => {
   const a = t.indexOf("{");

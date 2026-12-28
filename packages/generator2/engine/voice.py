@@ -76,8 +76,9 @@ def lofi(n):
             for f in c: p = tone(f, 2, .9) * .12; out[i:i + len(p)] += p
     return out[:n]
 
-def pause(s, k):
+def pause(s, k, tight=False):
     """Silence after a line: time to take it in. Longer after an equation, longest where viewers should think."""
+    if tight: return s["lines"][k].get("pause", .16)
     return s["lines"][k].get("pause", {"board": .4, "concept": .32, "answer": .35}.get(s["type"], .22))
 
 def main(reel_dir, out_dir, estimate=False):
@@ -92,17 +93,20 @@ def main(reel_dir, out_dir, estimate=False):
     else:
         from eleven import record
         clips = iter(record(jobs, reel.get("lang", "hi"), CACHE, SR))
+    tight = reel.get("tight", False)
     t, placed, fx, scenes = 0.0, [], [], []
     for i, s in enumerate(reel["scenes"]):
-        start = t; t += s.get("lead", .12 if i == 0 else .36); lines = []
+        start = t; t += s.get("lead", .12 if i == 0 or tight else .36); lines = []
         if cut: fx.append((start, cut))
         for k, l in enumerate(s["lines"]):
             x = next(clips); d = len(x) / SR
             placed.append((t, x)); lines.append({"start": t - start, "end": t - start + d})
             if l.get("sfx"): fx.append((max(0, t - .12), l["sfx"]))
             elif fmt == "chat": fx.append((max(0, t - .16), "msg"))
-            t += d + pause(s, k)
-        t += s.get("tail", .15)
+            t += d + pause(s, k, tight)
+        if s.get("timer"):   # "pause and solve": silence with a ticking clock
+            fx += [(t + j, "tick") for j in range(s["timer"])]; t += s["timer"]
+        t += s.get("tail", 0 if tight else .15)
         scenes.append({"start": start, "dur": t - start, "lines": lines})
     if estimate:
         frames = int(t * FPS)

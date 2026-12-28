@@ -4,7 +4,7 @@
  *   2. the user picks a pattern -> status "approved" -> ElevenLabs voice + render -> mp4 + Instagram caption
  * Drawing and voice live in packages/generator2 (Python + headless Chrome).
  */
-import { addVoiceChars, RATES, checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question, type Keys } from "@reels/ai";
+import { addVoiceChars, JEE_MAX_WORDS, RATES, checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question, type Keys } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { ensureBrowser } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -17,14 +17,18 @@ import { askedLine, countAsked, type Asked } from "./asked";
 import { autoPattern, restedPatterns, skipReel } from "./autopilot";
 import { budget, RENDER, voiceUsd } from "./budget";
 import { jeeSettings, type JeeCtx } from "./jee";
-import { accountVoices, nextVoice, type Voice } from "./voices";
+import { accountVoices, BUNTY, nextVoice, type Voice } from "./voices";
+// @ts-expect-error plain JavaScript, shared with the 3D generator
+import { speakable as speakableJs } from "../../../packages/video/scripts/speak.mjs";
+
+const speakable = speakableJs as (text: string) => string;
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
 const PYTHON = join(HOME, ".venv", "bin", "python");
 export const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: Voice[] };
 
-export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null; /** made by the autopilot: it chooses the pattern itself */ auto?: boolean };
-export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; /** written in English from the start */ onlyEnglish?: boolean; voice?: { id: string; name?: string; at: string } };
+export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null; /** made by the autopilot: it chooses the pattern itself */ auto?: boolean; /** script and voice as in the 3D reels, drawn by Generator 2.0 */ classic?: boolean };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; /** written in English from the start */ onlyEnglish?: boolean; /** script and voice as in the 3D reels */ classic?: boolean; voice?: { id: string; name?: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
 /** Up to ₹90 a reel Sonnet writes it: with Opus, writing alone costs more than that allows. Above, the model chosen in Settings. */
@@ -39,6 +43,16 @@ export function spokenChars(reel: Gen2Concept["reel"], pattern: string): number 
   const lines = [...reel.scenes.flatMap((s, i) => over[i]?.lines ?? s.lines), ...(pattern === "mistake" ? (reel.mistake?.lines ?? []) : pattern === "formula" ? (reel.lab?.lines ?? []) : []), reel.cta];
   return 170 + lines.reduce((n, l) => n + l.say.length + 1, 0);
 }
+
+/** Every spoken line of a reel changed by `f`; captions stay. */
+export function sayAll<T>(reel: T, f: (text: string) => string): T {
+  const walk = (x: unknown): unknown =>
+    Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "say" && typeof v === "string" ? f(v) : walk(v)])) : x;
+  return walk(reel) as T;
+}
+
+/** Patterns that suit the old script: Chat and Story tell it in their own words, Formula Lab needs extra lines for its slider. */
+const LOOKS = CONFIG.patterns.map((p) => p.id).filter((p) => !["chat", "story", "formula"].includes(p));
 
 const guide = (): Gen2Guide => {
   const ex = join(HOME, "examples", "bernoulli-valve");
@@ -128,8 +142,11 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[]; dayLine?: string; angle?: string };
     const card = sr && idea.dayLine && idea.dayCounter !== false ? { day: brief.day!, line: idea.dayLine } : undefined;
     const firstLine = card ? `Day ${card.day} of ${card.line.replace(/\*/g, "")} 🔥\n\n` : "";
+    const classic = !!brief.classic && brief.lang !== "en";
     const put = (c: Gen2Concept & { asked?: Asked | null }) => {
-      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...c.reel, asked: c.asked, series: card, cta: { ...c.reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
+      // the 3D generator's pronunciation, speed, short breaths and five-second countdown
+      const reel = classic ? { ...sayAll(c.reel, speakable), classic: { speed: 1.12, timer: 5 } } : c.reel;
+      writeFileSync(join(dir, "reel.json"), JSON.stringify({ ...reel, asked: c.asked, series: card, cta: { ...reel.cta, handle: s.handle, keyword: s.ctaKeyword } }));
       writeFileSync(join(dir, "visuals.js"), c.visuals);
     };
     let script = (video.script as unknown as Gen2Script | null)?.reel ? (video.script as unknown as Gen2Script) : null;
@@ -138,12 +155,16 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       const keys = reelKeys(await ctx.loadKeys(), money.inr);
       const onlyEnglish = !!brief.auto && brief.lang === "en";
       // a bank question whose key was confirmed by an independent solve does not need another one
-      const [bank] = brief.auto && brief.jeeQuestionId ? await db.select({ verified: t.jeeQuestions.verified }).from(t.jeeQuestions).where(eq(t.jeeQuestions.id, brief.jeeQuestionId)) : [];
+      const [bank] = brief.auto && brief.jeeQuestionId ? await db.select({ verified: t.jeeQuestions.verified, concept: t.jeeQuestions.concept, rating: t.jeeQuestions.rating }).from(t.jeeQuestions).where(eq(t.jeeQuestions.id, brief.jeeQuestionId)) : [];
       const known = bank?.verified && brief.question.answer ? brief.question.answer : undefined;
       // kept for what is still to come: voice, drawing, and the count and second solve that run beside the writing
       let later = voiceUsd(money.inr < 60 ? 1050 : 1500) + RENDER.gen2 + 0.018 + (known ? 0 : 0.04);
       const forClaude = () => money.left() - later;
-      const g: Gen2Guide = { ...guide(), money: forClaude, known, english: onlyEnglish, maxSay: money.inr < 60 ? 850 : undefined, patterns: brief.auto ? await restedPatterns(CONFIG.patterns.map((p) => p.id)) : undefined };
+      const g: Gen2Guide = { ...guide(), money: forClaude, known, english: onlyEnglish, maxSay: money.inr < 60 ? 850 : undefined, patterns: brief.auto ? await restedPatterns(classic ? LOOKS : CONFIG.patterns.map((p) => p.id)) : undefined };
+      if (classic) {
+        const n = (bank?.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
+        g.classic = { words: card ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS, notes: bank ? `concept: ${bank.concept ?? n.concept ?? ""}; trap: ${n.why ?? ""}; visual idea: ${n.visualIdea ?? ""}; topper time: ${n.topperSeconds ?? 10} s` : undefined };
+      }
       const q: Gen2Question = {
         ...brief.question,
         cta: { text: sr?.cta || s.cta, keyword: s.ctaKeyword },
@@ -184,7 +205,9 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       if (!r.ok) throw new Error(`the animation could not be drawn: ${r.err.slice(-700)}`);
       await stage("Looking at the result", 0.84);
       // looking at it is the one step that can be left out: only when it fits, and never for a doubtful answer
-      const review = check.ok && forClaude() > (brief.auto ? 0.045 : 0.085);
+      // the voice of the 3D reels is the better ElevenLabs model: it comes before the second look
+      const better3d = classic ? voiceUsd(spokenChars(concept.reel, concept.reel.recommend.pattern), false) - voiceUsd(spokenChars(concept.reel, concept.reel.recommend.pattern)) : 0;
+      const review = check.ok && forClaude() - better3d > (brief.auto ? 0.045 : 0.085);
       if (!review) ctx.log(`${videoId.slice(0, 8)} not reviewed: ${check.ok ? `₹${money.inr} limit` : "answer in doubt"}`);
       const better = !review ? null : await reviewConcept(q, concept, ["patterns.jpg", "patterns-2.jpg"].map((f) => join(dir, "out", f)).filter(existsSync).map((f) => readFileSync(f)), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
       if (better) {
@@ -206,7 +229,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
         await db.insert(t.jeePreviews).values({ videoId, pattern: p.id, data }).onConflictDoUpdate({ target: [t.jeePreviews.videoId, t.jeePreviews.pattern], set: { data, updatedAt: new Date() } });
       }
       await stage("Counting how often it was asked", 0.97);
-      script = { generator: CONFIG.id, ...concept, check, asked: await counting, ...(onlyEnglish ? { onlyEnglish, english: { texts: {}, labels: {} } } : {}) };
+      script = { generator: CONFIG.id, ...concept, check, asked: await counting, ...(classic ? { classic } : {}), ...(onlyEnglish ? { onlyEnglish, english: { texts: {}, labels: {} } } : {}) };
       const igCaption = firstLine + igText(concept.reel.post, s, askedLine(script.asked, onlyEnglish));
       await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: `${card ? `${sr!.name} · Day ${card.day}: ` : ""}${concept.reel.analysis.topic}`, igCaption, commentKeyword: s.ctaKeyword });
     }
@@ -268,7 +291,9 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     const gone: string[] = [];
     let r: { ok: boolean; err: string };
     for (;;) {
-      const voice = nextVoice(all, pattern.voices, english, used, gone);
+      // one fixed voice for the old script: the JEE settings' own, else Bunty
+      const fixed = script.classic && !english ? [s.voiceId, BUNTY].find((id) => id && !gone.includes(id)) : undefined;
+      const voice = fixed ? (all.find((v) => v.id === fixed) ?? { id: fixed, name: "JEE voice" }) : nextVoice(all, pattern.voices, english, used, gone);
       if (!voice) throw new Error("No ElevenLabs voice could be used. Add a Hindi or English voice to the ElevenLabs account.");
       const student = pattern.id === "chat" ? nextVoice(all, "male", english, used, [...gone, voice.id]) : undefined;
       // written down before the work starts, so a second reel started meanwhile takes another voice

@@ -12,6 +12,7 @@ def spoken(text, lang):
     """What the voice gets; captions keep the real text. JEE is read as a word unless it is spelled out."""
     text = re.sub("जे\\s*ई\\s*ई", "जे ई ई", re.sub(r"\bJEE\b", "J E E", text))
     text = " ".join(text.split())
+    if text[-1] == "\u200b": return text[:-1]   # the sentence goes on in the next line: no stop, no breath
     return text if text[-1] in "।.!?…" else text + ("." if lang == "en" else "।")
 
 def ask(voice, body):

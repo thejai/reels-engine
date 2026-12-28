@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { makeLoop, postLoop, queueAuto } from "./autopilot";
 import { budget, RENDER, voiceUsd } from "./budget";
 import { CONFIG, reelKeys, voicesUsed } from "./gen2";
-import { accountVoices, nextVoice } from "./voices";
+import { accountVoices, BUNTY, nextVoice } from "./voices";
 
 export type JeeCtx = {
   log: (...a: unknown[]) => void;
@@ -25,7 +25,6 @@ export type JeeCtx = {
   renderJee: (videoId: string, reelId: string, stage: (s: string, p: number) => Promise<unknown>) => Promise<void>;
 };
 
-const BUNTY = "FZkK3TvQ0pjyDmT8fzIW";
 
 export async function jeeSettings() {
   const [s] = await db.select().from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));

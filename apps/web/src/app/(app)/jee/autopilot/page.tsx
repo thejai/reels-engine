@@ -15,7 +15,7 @@ const MAX_TIMES = 8;
 
 export default async function Autopilot() {
   const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
-  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, style: "mix" as const, maxCostInr: 30, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, style: "classic" as const, maxCostInr: 30, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
   const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
   const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
   const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
@@ -237,8 +237,9 @@ export default async function Autopilot() {
             <label>
               <span className="label">Reel style</span>
               <select key={s.style} name="style" defaultValue={s.style} className="input">
-                <option value="mix">Mix: Generator 2.0 and 3D take turns</option>
+                <option value="classic">2.0 animation, old model's script and voice</option>
                 <option value="gen2">Only Generator 2.0</option>
+                <option value="mix">Mix: Generator 2.0 and 3D take turns</option>
                 <option value="3d">Mostly 3D (2.0 for English or unconfirmed answers)</option>
               </select>
             </label>
