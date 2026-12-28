@@ -24,7 +24,7 @@ export async function saveAutopilot(fd: FormData) {
     makeAt: cleanTimes([String(fd.get("makeAt") ?? "")])[0] ?? "06:00",
     perDay,
     englishPerDay: Math.min(perDay, n("englishPerDay", 1, 12)),
-    ...(times.length ? { postTimes: times } : {}),
+    postTimes: times,
     accountId: UUID.test(account) ? account : null,
     updatedAt: new Date(),
   };

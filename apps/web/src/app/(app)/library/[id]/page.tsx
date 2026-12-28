@@ -8,6 +8,7 @@ import { LiveRefresh } from "../LiveRefresh";
 import { reopenStoryboard, retryAny, type StoryShot } from "./actions";
 import { listVoices } from "@/lib/voices";
 import { cancelVideo } from "../../jee/actions";
+import { DeleteReels } from "@/components/jee/DeleteReels";
 import { CopyButton } from "@/components/jee/CopyButton";
 import { Gen2View } from "./Gen2View";
 import { Storyboard } from "./Storyboard";
@@ -34,7 +35,10 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
   if (v.renderStatus === "storyboard") {
     return (
       <div className="mx-auto max-w-7xl">
-        <Link href="/library" className="muted mb-4 inline-block hover:text-white">← Library</Link>
+        <div className="mb-4 flex items-center justify-between">
+        <Link href="/library" className="muted hover:text-white">← Library</Link>
+        <DeleteReels ids={[v.id]} label="Delete reel" back="/library" />
+      </div>
         <div className="mb-4">
           <div className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">{fmt ? `${fmt.name} · ` : ""}{style?.name} · {plat?.name} · {brief.lengthSec}s</div>
           <h1 className="mt-1 text-2xl font-bold">{v.caption || brief.hook}</h1>
@@ -48,7 +52,10 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="mx-auto max-w-7xl">
       <LiveRefresh active={busy} />
-      <Link href="/library" className="muted mb-4 inline-block hover:text-white">← Library</Link>
+      <div className="mb-4 flex items-center justify-between">
+        <Link href="/library" className="muted hover:text-white">← Library</Link>
+        <DeleteReels ids={[v.id]} label="Delete reel" back="/library" />
+      </div>
       <div className={`grid gap-8 ${landscape ? "grid-cols-1" : "grid-cols-[420px_1fr]"}`}>
         <div className="panel p-3">
           <div className={`relative overflow-hidden rounded-2xl bg-black ${landscape ? "aspect-video" : plat?.aspect === "1:1" ? "aspect-square" : "aspect-[9/16]"}`}>

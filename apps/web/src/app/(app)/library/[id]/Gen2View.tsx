@@ -2,6 +2,7 @@ import { db, schema } from "@reels/db";
 import { eq } from "drizzle-orm";
 import generator from "@reels/generator2/generator.json";
 import Link from "next/link";
+import { DeleteReels } from "@/components/jee/DeleteReels";
 import { CopyButton } from "@/components/jee/CopyButton";
 import { SeriesProgress } from "@/components/jee/SeriesProgress";
 import { seriesBoards } from "@/lib/jee";
@@ -40,7 +41,10 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
     <div className="mx-auto max-w-7xl space-y-6">
       <LiveRefresh active={busy} />
       <div>
-        <Link href="/jee/reels" className="muted hover:text-white">← Reels gallery</Link>
+        <div className="flex items-center justify-between">
+          <Link href="/jee/reels" className="muted hover:text-white">← Reels gallery</Link>
+          <DeleteReels ids={[v.id]} label="Delete reel" back="/jee/reels" />
+        </div>
         <h1 className="mt-3 text-2xl font-bold">{v.caption}</h1>
         <div className="mt-1 text-xs text-zinc-500">
           {generator.name}

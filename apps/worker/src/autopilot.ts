@@ -39,6 +39,10 @@ export async function makeLoop(ctx: JeeCtx) {
     [batch],
   );
   const n = rows[0] as { started: number; good: number; english: number; stock: number };
+  if (s.deletedOn === batch) {
+    n.good += s.deletedCount;
+    n.started += s.deletedCount;
+  }
   if (n.good >= s.perDay) return void (await note(null));
   // reels nobody has approved or posted yet: do not pay for more on top of two full days
   if (!n.started && n.stock >= s.perDay * 2) return void (await note(`${n.stock} earlier reels are still waiting, so no new ones were made today. Approve or reject some.`));

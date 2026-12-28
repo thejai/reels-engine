@@ -94,6 +94,38 @@ export async function retryVideo(id: string) {
   revalidatePath(`/library/${id}`);
 }
 
+/** Delete reels with their videos. A question that was never posted can be used again. */
+export async function deleteReels(ids: string[], back?: string) {
+  await requireUser();
+  const wanted = ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 500);
+  if (wanted.length)
+    await db.transaction(async (tx) => {
+      const rows = await tx.select({ id: t.videos.id, brief: t.videos.brief }).from(t.videos).where(inArray(t.videos.id, wanted)).for("update");
+      const queued = rows.length ? await tx.select().from(t.postQueue).where(inArray(t.postQueue.videoId, rows.map((r) => r.id))).for("update") : [];
+      // one that is on its way to Instagram right now stays until that is over
+      const sending = new Set(queued.filter((q) => q.status === "publishing").map((q) => q.videoId));
+      const gone = rows.filter((r) => !sending.has(r.id));
+      if (!gone.length) return;
+      const goneIds = gone.map((r) => r.id);
+      const today = todayIst();
+
+      const posted = new Set([...gone.filter((r) => (r.brief as { postedAt?: string } | null)?.postedAt).map((r) => r.id), ...queued.filter((q) => q.status === "posted").map((q) => q.videoId)]);
+      const fresh = goneIds.filter((id) => !posted.has(id));
+      if (fresh.length) await tx.update(t.jeeQuestions).set({ usedAt: null }).where(inArray(t.jeeQuestions.videoId, fresh));
+
+      // the day in a series is free again; today's row stays, or the worker would make today's reel once more
+      await tx.delete(t.jeeEpisodes).where(and(inArray(t.jeeEpisodes.videoId, goneIds), sql`(${t.jeeEpisodes.date} <> ${today} or ${t.jeeEpisodes.questionId} is null)`));
+      // same for today's autopilot batch (failed and skipped ones were already replaced)
+      const batch = queued.filter((q) => q.batch === today && goneIds.includes(q.videoId) && q.status !== "skipped").length;
+      if (batch) await tx.update(t.autopilot).set({ deletedOn: today, deletedCount: sql`case when ${t.autopilot.deletedOn} = ${today} then ${t.autopilot.deletedCount} else 0 end + ${batch}` });
+
+      await tx.delete(t.videos).where(inArray(t.videos.id, goneIds));
+    });
+  refresh();
+  revalidatePath("/library");
+  if (back) redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/library");
+}
+
 /** Posted on Instagram (manual): tick mark on the day and in the gallery. */
 export async function setPosted(videoId: string, posted: boolean) {
   await requireUser();

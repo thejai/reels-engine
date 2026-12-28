@@ -2,6 +2,7 @@ import { db, schema as t } from "@reels/db";
 import { nextSlots } from "@reels/db/slots";
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import Link from "next/link";
+import { DeleteReels } from "@/components/jee/DeleteReels";
 import { rupees } from "@/lib/cost";
 import { istDateTime } from "@/lib/jee";
 import { LiveRefresh } from "../../library/LiveRefresh";
@@ -14,7 +15,7 @@ const MAX_TIMES = 8;
 
 export default async function Autopilot() {
   const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
-  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 6, englishPerDay: 1, postTimes: ["08:00", "11:00", "14:00", "17:00", "19:30", "21:30"], accountId: null, note: null };
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 6, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
   const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
   const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
   const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
@@ -83,6 +84,9 @@ export default async function Autopilot() {
             The Instagram login of @{account.username} {daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}. <Link href="/accounts" className="underline">Connect it again</Link>.
           </div>
         ) : null}
+        {s.postTimes.length === 0 && (
+          <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">No posting times are set, so nothing is posted. Add your times in the settings below.</div>
+        )}
         {s.enabled && s.note && <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">{s.note}</div>}
       </div>
 
@@ -126,6 +130,7 @@ export default async function Autopilot() {
                 <div className="flex gap-2">
                   <button className="btn flex-1 justify-center">Approve</button>
                   <button formAction={rejectReel.bind(null, v.id)} className="btn-ghost">Reject</button>
+                  <DeleteReels ids={[v.id]} className="btn-ghost text-red-200" />
                 </div>
               </form>
             ))}
@@ -146,7 +151,7 @@ export default async function Autopilot() {
           {approved.map(({ q, v }, i) => (
             <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
               <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
-              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : when(slots[i])}</span>
+              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : when(slots[i])}</span>
               <form action={unapproveReel.bind(null, v.id)}>
                 <button className="text-xs text-zinc-400 hover:underline">Take back</button>
               </form>

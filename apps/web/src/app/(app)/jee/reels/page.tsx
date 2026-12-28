@@ -1,5 +1,6 @@
 import { db, schema as t } from "@reels/db";
 import Link from "next/link";
+import { DeleteReels } from "@/components/jee/DeleteReels";
 import { ReelCard } from "@/components/jee/ReelCard";
 import { istDate, jeeReels } from "@/lib/jee";
 import { LiveRefresh } from "../../library/LiveRefresh";
@@ -25,9 +26,12 @@ export default async function JeeReels({ searchParams }: { searchParams: Promise
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <LiveRefresh active={busy} />
-      <div>
-        <h1 className="text-3xl font-bold">Reels gallery</h1>
-        <p className="text-sm text-zinc-500">{reels.length} reels · by date made · duration top-right · ✓ = posted</p>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Reels gallery</h1>
+          <p className="text-sm text-zinc-500">{reels.length} reels · by date made · duration top-right · ✓ = posted</p>
+        </div>
+        {reels.length > 0 && <DeleteReels ids={reels.map((r) => r.v.id)} label={`Delete all ${reels.length} shown`} />}
       </div>
       <div className="flex flex-wrap gap-2">
         {chip(q({ series: undefined }), "All series", !sp.series)}

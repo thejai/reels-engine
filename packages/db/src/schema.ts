@@ -418,11 +418,14 @@ export const autopilot = pgTable("autopilot", {
   /** how many of them are all in English */
   englishPerDay: integer("english_per_day").notNull().default(1),
   /** IST posting times; each one posts the approved reel that has waited longest */
-  postTimes: jsonb("post_times").$type<string[]>().notNull().default(["08:00", "11:00", "14:00", "17:00", "19:30", "21:30"]),
+  postTimes: jsonb("post_times").$type<string[]>().notNull().default([]),
   /** null = the connected account with the handle from the JEE settings */
   accountId: uuid("account_id").references(() => igAccounts.id, { onDelete: "set null" }),
   /** what is stopping the worker right now, for the page */
   note: text("note"),
+  /** reels of this day's batch that the user deleted: they are not made again */
+  deletedOn: date("deleted_on"),
+  deletedCount: integer("deleted_count").notNull().default(0),
   ...ts,
 });
 

@@ -292,7 +292,8 @@ async function episodeLoop(ctx: JeeCtx) {
   const open = await db
     .select()
     .from(t.jeeEpisodes)
-    .where(sql`${t.jeeEpisodes.videoId} is null and ((${t.jeeEpisodes.updatedAt} = ${t.jeeEpisodes.createdAt} and ${t.jeeEpisodes.createdAt} < now() - interval '15 seconds') or ${t.jeeEpisodes.updatedAt} < now() - interval '1 hour')`)
+    // a day with a question but no reel is one whose reel was deleted: leave it alone
+    .where(sql`${t.jeeEpisodes.videoId} is null and ${t.jeeEpisodes.questionId} is null and ((${t.jeeEpisodes.updatedAt} = ${t.jeeEpisodes.createdAt} and ${t.jeeEpisodes.createdAt} < now() - interval '15 seconds') or ${t.jeeEpisodes.updatedAt} < now() - interval '1 hour')`)
     .limit(5);
   for (const ep of open) {
     const id = await queueJeeReel({ seriesId: ep.seriesId, day: ep.day });

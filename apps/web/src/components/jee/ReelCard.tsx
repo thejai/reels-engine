@@ -3,6 +3,7 @@ import { rupees } from "@/lib/cost";
 import { setPosted } from "@/app/(app)/jee/actions";
 import { istDateTime, type ReelRow } from "@/lib/jee";
 import { CopyButton } from "./CopyButton";
+import { DeleteReels } from "./DeleteReels";
 
 const SUBJ: Record<string, string> = { physics: "Physics", chemistry: "Chemistry", maths: "Maths" };
 
@@ -62,6 +63,7 @@ export function ReelCard({ r }: { r: ReelRow }) {
             </form>
           </div>
         )}
+        <DeleteReels ids={[v.id]} className="pt-1 text-[11px] text-zinc-500 hover:text-red-300" />
       </div>
     </div>
   );

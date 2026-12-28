@@ -22,7 +22,7 @@ export async function seriesNav(): Promise<SeriesNav[]> {
     const mine = eps.filter((x) => x.e.seriesId === s.id);
     const day = Math.min(s.totalDays, Math.max(1, dayOf(s.startDate, today)));
     const tod = mine.find((x) => x.e.date === today) ?? mine.find((x) => x.e.day === day);
-    const todayState: SeriesNav["todayState"] = !tod ? "none" : tod.e.postedAt ? "posted" : tod.status === "done" ? "ready" : tod.status === "failed" ? "failed" : tod.status === "storyboard" ? "choose" : "making";
+    const todayState: SeriesNav["todayState"] = !tod || (!tod.e.videoId && tod.e.questionId) ? "none" : tod.e.postedAt ? "posted" : tod.status === "done" ? "ready" : tod.status === "failed" ? "failed" : tod.status === "storyboard" ? "choose" : "making";
     return { id: s.id, name: s.name, color: s.color, active: s.active, day, totalDays: s.totalDays, made: mine.filter((x) => x.status === "done").length, posted: mine.filter((x) => x.e.postedAt).length, todayState };
   });
 }
@@ -89,7 +89,7 @@ export async function seriesBoards(ids?: string[]): Promise<SeriesBoard[]> {
     const days = Array.from({ length: s.totalDays }, (_, i): BoardDay => {
       const day = i + 1;
       const x = mine.get(day);
-      const state: DayState = !x ? (day < today ? "missed" : "planned") : x.status === "done" ? (x.e.postedAt ? "posted" : "ready") : x.status === "failed" ? "failed" : x.status === "storyboard" ? "choose" : "making";
+      const state: DayState = !x ? (day < today ? "missed" : "planned") : !x.e.videoId && x.e.questionId ? "missed" : x.status === "done" ? (x.e.postedAt ? "posted" : "ready") : x.status === "failed" ? "failed" : x.status === "storyboard" ? "choose" : "making";
       return { day, date: x?.e.date ?? dateOfDay(s.startDate, day), state, videoId: x?.e.videoId ?? null, title: x?.caption ?? themes[i] ?? "" };
     });
     const n = (...st: DayState[]) => days.filter((d) => st.includes(d.state)).length;
