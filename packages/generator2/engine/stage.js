@@ -76,7 +76,7 @@ window.seek = async f => { end(f / T.fps);
   if (S.type === 'answer') {
     const p = pop((since(S.revealAt || 0) - .1) / .4), ok = okI();
     el.querySelectorAll('.opt').forEach((o, k) => { const good = k === ok; o.style.opacity = good ? 1 : 1 - .65 * clamp(p); o.style.background = good && p > 0 ? C.green : ''; o.style.color = good && p > 0 ? C.ink : ''; o.querySelector('b').style.color = good && p > 0 ? C.ink : ''; o.style.transform = good ? `scale(${1 + .06 * p})` : ''; });
-    const tip = el.querySelector('.tip'); if (tip) { const q = pop(since(S.tipAt ?? 1) / .4); tip.style.opacity = clamp(q); tip.style.transform = `scale(${q})`; }
+    const tip = el.querySelector('.tip'); if (tip) { const q = pop((S.lines.length > 1 ? since(S.tipAt ?? 1) : since(0) - .9) / .4); tip.style.opacity = clamp(q); tip.style.transform = `scale(${q})`; }
   }
   // handwriting: reveal left to right with a pen on the edge
   const pen = $('#pen'); pen.style.display = 'none';
