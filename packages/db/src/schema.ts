@@ -421,6 +421,10 @@ export const autopilot = pgTable("autopilot", {
   perDay: integer("per_day").notNull().default(6),
   /** how many of them are all in English */
   englishPerDay: integer("english_per_day").notNull().default(1),
+  /** mix: Generator 2.0 and the 3D generator take turns */
+  style: text("style").$type<"mix" | "gen2" | "3d">().notNull().default("mix"),
+  /** the most one reel may cost, rupees */
+  maxCostInr: integer("max_cost_inr").notNull().default(30),
   /** IST posting times; each one posts the approved reel that has waited longest */
   postTimes: jsonb("post_times").$type<string[]>().notNull().default([]),
   /** null = the connected account with the handle from the JEE settings */

@@ -38,7 +38,7 @@ def take(lines, voice, speed, before, after, cache, sr):
     f = cache / ("el-" + hashlib.sha1(json.dumps([voice, body]).encode()).hexdigest() + ".json")
     if f.exists(): got = json.loads(f.read_text())
     else:
-        got = ask(voice, body); print(f"ELEVENLABS_CHARS {len(text)}", flush=True)   # read by the worker's cost meter
+        got = ask(voice, body); print(f"ELEVENLABS_CHARS {-(-len(text) // 2) if re.search('flash|turbo', MODEL) else len(text)}", flush=True)   # read by the worker's cost meter; flash and turbo cost half
         tmp = f.with_suffix(f".{os.getpid()}"); tmp.write_text(json.dumps(got)); tmp.replace(f)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], input=base64.b64decode(got["audio_base64"]), capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).astype(np.float64); al = got["alignment"]

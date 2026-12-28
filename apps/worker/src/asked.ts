@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 export type Asked = { years: number[]; papers: number; from: number; to: number; hits: { year: number; paper: string; text: string }[] };
 
 const SUBJECTS = ["physics", "chemistry", "maths"] as const;
-const COMPARE = 120;
+const COMPARE = 60;
 const terms = (s: string) => new Set(s.toLowerCase().replace(/\\[a-z]+/g, " ").match(/[a-z]{3,}/g) ?? []);
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 

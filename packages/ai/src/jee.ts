@@ -172,7 +172,7 @@ For each question:
 5. why: the trap or the insight. visualIdea: the 3D demonstration. topperSeconds: realistic time for a topper.
 Save one rating per question id with the save_ratings tool. Think through each solution before saving.`;
 
-export async function rateQuestions(qs: { id: string; subject: string; text: string; options: string[] | null; figure: string | null }[], keys: Keys): Promise<QuestionRating[]> {
+export async function rateQuestions(qs: { id: string; subject: string; text: string; options: string[] | null; figure: string | null }[], keys: Keys, small?: { maxTokens: number }): Promise<QuestionRating[]> {
   const key = keys.anthropic?.key;
   if (!key) throw new Error("Connect Claude (Anthropic) in Settings to rate questions.");
   const client = claudeClient(key);
@@ -182,7 +182,8 @@ export async function rateQuestions(qs: { id: string; subject: string; text: str
   const msg = await client.messages
     .stream({
       model: process.env.JEE_RATE_MODEL ?? "claude-sonnet-5-5",
-      max_tokens: 24000,
+      max_tokens: small?.maxTokens ?? 24000,
+      ...(small ? { output_config: { effort: "medium" as const } } : {}),
       system: RATE_SYSTEM,
       tools: [
         {

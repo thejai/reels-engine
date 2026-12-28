@@ -6,6 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { Keys } from "./providers";
 import { claude as claudeClient } from "./meter";
+import { OverBudget, tokensFor } from "./jee-gen2";
 
 /** [x,y,z]; also accepts {x,y,z} and numeric strings, which the model sometimes writes */
 const V3 = z.preprocess(
@@ -132,9 +133,28 @@ export type JeeDirectInput = {
   rating?: { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number } | null;
   cta: string;
   /** a series this reel belongs to: "Day n of N" framing */
-  series?: { title: string; day: number; total: number; hook?: string; angle?: string; dayCounter?: boolean } | null;
+  series?: { title: string; day: number; total: number; hook?: string; angle?: string; dayCounter?: boolean; /** "cracking the *hardest* question…": the reel opens with "Day n of" and this, word for word */ line?: string } | null;
   keys: Keys;
+  /** US dollars that Claude may still spend on this reel now */
+  money?: () => number;
 };
+
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const numberWords = (n: number): string =>
+  n < 20 ? ONES[n]! : n < 100 ? "twenty thirty forty fifty sixty seventy eighty ninety".split(" ")[Math.floor(n / 10) - 2]! + (n % 10 ? ` ${ONES[n % 10]}` : "") : `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` ${numberWords(n % 100)}` : ""}`;
+
+/** The first shot of a daily series, never written by AI, so the day and the words are always right. */
+export function dayShot(day: number, line: string, next: JeePlan["shots"][number]): JeePlan["shots"][number] {
+  const plain = line.replace(/\*/g, "");
+  const from = next.camera?.from ?? [0, 1.8, 6];
+  return {
+    vo: `Day ${numberWords(day)} of ${plain.replace(/\bJEE\b/g, "जे ई ई")}!`,
+    caption: { top: `Day ${day}:`, punch: line.match(/\*([^*]+)\*/)?.[1] ?? plain.split(" ").slice(0, 3).join(" ") },
+    // glides into the first shot of the scene
+    camera: { ...next.camera, from: [from[0], from[1] + 0.3, from[2] + 1], to: from },
+    overlays: [{ kind: "stat", text: `Day ${day} of ${plain}` }],
+  };
+}
 
 export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { by: string }> {
   const key = input.keys.anthropic?.key;
@@ -149,7 +169,9 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     input.rating ? `TEACHER NOTES: concept: ${input.rating.concept ?? ""}; trap: ${input.rating.why ?? ""}; 3D idea: ${input.rating.visualIdea ?? ""}; topper time: ${input.rating.topperSeconds ?? 10} s` : "",
     `CTA to say at the end (Hinglish): ${input.cta}`,
     `Year for the hook: ${q.year}.`,
-    input.series
+    input.series?.line
+      ? `SERIES: day ${input.series.day} of a daily series. The builder itself puts a shot before yours that says and shows "Day ${input.series.day} of ${input.series.line.replace(/\*/g, "")}". So never say or show the day or that sentence; your first shot goes straight to the hook of this question. ${input.series.angle ?? ""}\nIn the solution say why the formula applies and give every step, in few words. The entire voice-over is at most ${JEE_MAX_WORDS - 12} words this time.`
+      : input.series
       ? input.series.dayCounter === false
         ? `SERIES: "${input.series.title}". Series angle: ${input.series.angle ?? ""}. Open with THIS hook idea (adapt it to the question, Hinglish, spoken rules apply): "${input.series.hook ?? ""}". Do NOT say "Day N" anywhere.`
         : `SERIES: "${input.series.title}", this is Day ${input.series.day} of ${input.series.total}. Hook: ${input.series.hook || `Day ${input.series.day} of ${input.series.total}`}. Series angle: ${input.series.angle ?? ""}. Open the reel with the day ("Day ${input.series.day} of ${input.series.total}") in the VO and in the stat overlay.`
@@ -159,12 +181,14 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     .join("\n\n");
   const errors: string[] = [];
   const model = input.keys.anthropic?.model || "claude-opus-5-5";
+  const most = input.series?.line ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
+      const max_tokens = await tokensFor(model, 0.022, 32000, 5000, input.money);
       const msg = await client.messages
         .stream({
           model,
-          max_tokens: 32000,
+          max_tokens,
           output_config: { effort: "medium" },
           system: SYSTEM,
           messages: [{ role: "user", content: attempt ? `${prompt}\n\nYour previous answer was rejected (${errors.at(-1)}). Fix that and return valid JSON only.` : prompt }],
@@ -173,7 +197,7 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
       const text = (msg as Anthropic.Message).content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
       const plan = JeePlanSchema.parse(jsonOf(text));
       const words = voWords(plan);
-      if (words > JEE_MAX_WORDS + 12) throw new Error(`the voice-over is ${words} words; it must be at most ${JEE_MAX_WORDS} so the reel stays under 50 seconds. Cut sentences, merge shots`);
+      if (words > most + 12) throw new Error(`the voice-over is ${words} words; it must be at most ${most} so the reel stays under 50 seconds. Cut sentences, merge shots`);
       const ids = new Set(plan.world.map((o) => o.id));
       for (const s of plan.shots) {
         // subtitles are Latin-script Hinglish: drop any Devanagari the model slipped in
@@ -189,8 +213,10 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
         s.tracks = (s.tracks ?? []).filter((t) => t.target === "camera" || ids.has(t.target));
         s.motions = (s.motions ?? []).filter((m) => ids.has(String(m.target)));
       }
+      if (input.series?.line) plan.shots.unshift(dayShot(input.series.day, input.series.line, plan.shots[0]!));
       return { ...plan, by: `anthropic/${model}` };
     } catch (e) {
+      if (e instanceof OverBudget) throw errors.length ? new OverBudget(`${e.message} (${errors.at(-1)})`) : e;
       errors.push(e instanceof Error ? e.message.slice(0, 300) : String(e));
     }
   }

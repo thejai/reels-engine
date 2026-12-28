@@ -22,7 +22,7 @@ const voiceOff = process.env.VOICE === "off";
 const model = process.env.ELEVENLABS_MODEL ?? "eleven_multilingual_v2";
 
 async function tts(text, prev, next, attempt = 1) {
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${script.voiceId}/with-timestamps?output_format=mp3_44100_128`, {
+  const res = await fetch(`${process.env.ELEVENLABS_BASE_URL ?? "https://api.elevenlabs.io"}/v1/text-to-speech/${script.voiceId}/with-timestamps?output_format=mp3_44100_128`, {
     method: "POST",
     headers: { "xi-api-key": apiKey, "content-type": "application/json" },
     body: JSON.stringify({
@@ -41,7 +41,7 @@ async function tts(text, prev, next, attempt = 1) {
     }
     throw new Error(`ElevenLabs ${res.status}: ${body}`);
   }
-  console.log(`ELEVENLABS_CHARS ${text.length}`); // read by the worker's cost meter
+  console.log(`ELEVENLABS_CHARS ${/flash|turbo/.test(model) ? Math.ceil(text.length / 2) : text.length}`); // read by the worker's cost meter; flash and turbo cost half
   return res.json();
 }
 

@@ -1,5 +1,5 @@
 /**
- * Autopilot: makes the day's reels with Generator 2.0, waits for the user's approval, posts at the fixed times.
+ * Autopilot: makes the day's reels (Generator 2.0 and the 3D generator in turns), waits for the user's approval, posts at the fixed times.
  * Nothing is posted without an approval. Runs on the leading worker only.
  *   post_queue.status: review -> approved -> publishing -> posted (or failed / rejected / skipped)
  */
@@ -117,13 +117,26 @@ async function pickFor(kind: Series["pick"], minDifficulty: number, subject: str
   return (await pickQuestion(minDifficulty, subject, recent)) ?? (await pickQuestion(minDifficulty, subject)) ?? (await pickQuestion(minDifficulty));
 }
 
-/** Queue one Generator 2.0 reel that waits for approval: a day of a series, or a single question. */
+/**
+ * Which generator makes the next reel. In a mix they take turns: with three series a day, each series changes from day to day.
+ * The 3D one takes the answer as given, so it only gets questions whose key an independent solve confirmed; and it speaks Hinglish.
+ */
+async function nextStyle(verified: boolean, english: boolean): Promise<"gen2" | "3d"> {
+  const style = (await settings())?.style ?? "mix";
+  if (!verified || english || style === "gen2") return "gen2";
+  if (style === "3d") return "3d";
+  const [last] = (await pool.query(`select v.brief->>'kind' as kind from videos v where v.brief->>'auto' = 'true' order by v.created_at desc limit 1`)).rows;
+  return last?.kind === "gen2" ? "3d" : "gen2";
+}
+
+/** Queue one reel, 3D or Generator 2.0, that waits for approval: a day of a series, or a single question. */
 export async function queueAuto(sr: Series | null, day: number | null, english = false, subject?: string): Promise<string | null> {
   const q = (await pickFor(sr?.pick ?? "hardest", sr?.minDifficulty ?? (await jeeSettings()).minDifficulty, sr?.subject ?? subject ?? "all"));
   if (!q) return null;
   const [p] = await db.select().from(t.jeePapers).where(eq(t.jeePapers.id, q.paperId));
   const batch = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-  const brief: Gen2Brief = {
+  const style = await nextStyle(!!q.verified && !!q.answer, english);
+  const brief: Gen2Brief | Record<string, unknown> = style === "3d" ? { kind: "jee", auto: true, jeeQuestionId: q.id, seriesId: sr?.id ?? null, day } : {
     kind: "gen2",
     auto: true,
     pattern: null,
@@ -143,7 +156,7 @@ export async function queueAuto(sr: Series | null, day: number | null, english =
   return db.transaction(async (tx) => {
     const [v] = await tx
       .insert(t.videos)
-      .values({ format: "jee", brief: brief as unknown as Record<string, unknown>, renderStatus: "pending", stage: "Queued by the autopilot", progress: 0.01, caption: `${sr ? `${sr.name} · Day ${day}: ` : ""}${q.concept ?? q.text.replace(/\$/g, "").slice(0, 90)}` })
+      .values({ format: "jee", brief: brief as unknown as Record<string, unknown>, ...(style === "3d" ? { script: { provider: "anthropic" } } : {}), renderStatus: "pending", stage: "Queued by the autopilot", progress: 0.01, caption: `${sr ? `${sr.name} · Day ${day}: ` : ""}${q.concept ?? q.text.replace(/\$/g, "").slice(0, 90)}` })
       .returning({ id: t.videos.id });
     const videoId = v!.id;
     await tx.insert(t.postQueue).values({ videoId, batch });
@@ -163,6 +176,14 @@ export async function autoPattern(drawn: string[], best: string): Promise<string
   if (drawn.includes(best) && !used.slice(0, 4).includes(best)) return best;
   const rest = (p: string) => (used.includes(p) ? used.indexOf(p) : 1000);
   return [...drawn].sort((a, b) => rest(b) - rest(a))[0] ?? null;
+}
+
+/** Patterns to choose from for a new autopilot reel: the three that rested longest. */
+export async function restedPatterns(all: string[]): Promise<string[]> {
+  const { rows } = await pool.query(`select brief->>'pattern' as p from videos where brief->>'kind' = 'gen2' and brief->>'pattern' is not null order by created_at desc limit 40`);
+  const used = rows.map((r) => r.p as string);
+  const rest = (p: string) => (used.includes(p) ? used.indexOf(p) : 1000 + Math.random());
+  return [...all].sort((a, b) => rest(b) - rest(a)).slice(0, 3);
 }
 
 /** Two solves gave different answers: this reel must not reach Instagram by itself. */

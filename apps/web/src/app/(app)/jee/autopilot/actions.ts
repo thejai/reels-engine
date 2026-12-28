@@ -25,6 +25,8 @@ export async function saveAutopilot(fd: FormData) {
     perDay,
     englishPerDay: Math.min(perDay, n("englishPerDay", 1, 12)),
     postTimes: times,
+    style: (["mix", "gen2", "3d"] as const).find((x) => x === fd.get("style")) ?? "mix",
+    maxCostInr: Math.max(20, n("maxCostInr", 30, 500)),
     accountId: UUID.test(account) ? account : null,
     updatedAt: new Date(),
   };

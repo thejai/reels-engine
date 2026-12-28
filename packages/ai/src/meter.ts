@@ -9,6 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Meter = {
   claude: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; searches: number }>;
+  /** characters at the full price: the cheaper ElevenLabs models count half */
   voiceChars: number;
   renderCpuMinutes: number;
 };
@@ -23,7 +24,7 @@ export const addVoiceChars = (n: number) => {
 };
 
 /** US dollars per million tokens (Anthropic list prices) */
-function price(model: string): { in: number; out: number } {
+export function price(model: string): { in: number; out: number } {
   if (model.includes("fable") || model.includes("mythos")) return model.includes("5-1") || model.endsWith("fable-5") ? { in: 10, out: 50 } : { in: 8, out: 40 };
   if (model.includes("opus-5-5") || model.includes("opus-5-6")) return { in: 4, out: 20 };
   if (model.includes("opus")) return { in: 5, out: 25 };
@@ -33,6 +34,9 @@ function price(model: string): { in: number; out: number } {
   if (model.includes("haiku")) return { in: 1, out: 5 };
   return { in: 4, out: 20 };
 }
+
+/** share of the input price that a cache read costs */
+const cacheRead = (model: string) => (/(opus|sonnet)-5-[56]/.test(model) ? 0.05 : model.includes("fable-5-2") ? 0.025 : 0.1);
 
 type U = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; server_tool_use?: { web_search_requests?: number } };
 function add(m: Meter, model: string | undefined, u: U | undefined, outputOnly = false) {
@@ -104,12 +108,12 @@ const meteredFetch: typeof fetch = async (input, init) => {
 export const claude = (apiKey: string) => new Anthropic({ apiKey, fetch: meteredFetch });
 
 export const RATES = {
-  /** ElevenLabs, US dollars per 1,000 characters (Creator/Pro overage is about this) */
-  voicePer1k: Number(process.env.ELEVENLABS_USD_PER_1K ?? 0.3),
+  /** ElevenLabs multilingual, US dollars per 1,000 characters (Creator plan: $22 for 100,000); flash and turbo cost half */
+  voicePer1k: Number(process.env.ELEVENLABS_USD_PER_1K ?? 0.22),
   /** Railway, US dollars per vCPU-minute ($20 per vCPU-month) */
   cpuMinute: Number(process.env.RAILWAY_USD_PER_VCPU_MIN ?? 20 / 43200),
   webSearch: 0.01,
-  usdInr: Number(process.env.USD_INR ?? 85),
+  usdInr: Number(process.env.USD_INR ?? 93),
 };
 
 export type CostBreakdown = { claudeUsd: number; voiceUsd: number; computeUsd: number; totalUsd: number; paise: number; usdInr: number; meter: Meter };
@@ -117,7 +121,7 @@ export function costOf(m: Meter): CostBreakdown {
   let claudeUsd = 0;
   for (const [model, r] of Object.entries(m.claude)) {
     const p = price(model);
-    claudeUsd += (r.input * p.in + r.cacheWrite * p.in * 1.25 + r.cacheRead * p.in * 0.1 + r.output * p.out) / 1e6 + r.searches * RATES.webSearch;
+    claudeUsd += (r.input * p.in + r.cacheWrite * p.in * 1.25 + r.cacheRead * p.in * cacheRead(model) + r.output * p.out) / 1e6 + r.searches * RATES.webSearch;
   }
   const voiceUsd = (m.voiceChars / 1000) * RATES.voicePer1k;
   const computeUsd = m.renderCpuMinutes * RATES.cpuMinute;

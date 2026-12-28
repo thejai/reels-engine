@@ -15,7 +15,7 @@ const MAX_TIMES = 8;
 
 export default async function Autopilot() {
   const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
-  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, style: "mix" as const, maxCostInr: 30, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
   const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
   const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
   const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
@@ -53,7 +53,7 @@ export default async function Autopilot() {
     .where(and(eq(t.postQueue.status, "skipped"), gte(t.postQueue.createdAt, sql`now() - interval '3 days'`)))
     .orderBy(desc(t.postQueue.createdAt));
   const usedSlots = await db.select({ slot: t.postQueue.slot }).from(t.postQueue).where(gte(t.postQueue.slot, sql`now() - interval '2 days'`));
-  const [cost] = await db.select({ avg: sql<number | null>`avg(${t.videos.costPaise})::int` }).from(t.videos).where(sql`${t.videos.brief}->>'kind' = 'gen2' and ${t.videos.renderStatus} = 'done' and ${t.videos.costPaise} > 0`);
+  const [cost] = await db.select({ avg: sql<number | null>`avg(${t.videos.costPaise})::int` }).from(t.videos).where(sql`${t.videos.brief}->>'auto' = 'true' and ${t.videos.createdAt} > now() - interval '14 days' and ${t.videos.renderStatus} = 'done' and ${t.videos.costPaise} > 0`);
 
   const live = series.filter((x) => x.active).length;
   const perDay = Math.max(live, s.perDay);
@@ -93,7 +93,7 @@ export default async function Autopilot() {
       <div className="space-y-2 text-sm">
         <div className={`rounded-2xl border p-3 ${s.enabled ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-100" : "border-white/10 bg-white/[0.03] text-zinc-300"}`}>
           {s.enabled ? "Autopilot is on." : "Autopilot is off: no reels are made and nothing is posted."}
-          {cost?.avg ? ` ${perDay} reel${perDay === 1 ? " costs" : "s cost"} about ${rupees(cost.avg * perDay)} a day (average of your Generator 2.0 reels so far).` : ""}
+          {cost?.avg ? ` ${perDay} reel${perDay === 1 ? " costs" : "s cost"} about ${rupees(cost.avg * perDay)} a day (average of the last two weeks).` : ""} One reel never costs more than ₹{s.maxCostInr}.
         </div>
         {!account ? (
           <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">
@@ -231,6 +231,21 @@ export default async function Autopilot() {
                   <option key={a.id} value={a.id}>@{a.username}</option>
                 ))}
               </select>
+            </label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className="label">Reel style</span>
+              <select key={s.style} name="style" defaultValue={s.style} className="input">
+                <option value="mix">Mix: Generator 2.0 and 3D take turns</option>
+                <option value="gen2">Only Generator 2.0</option>
+                <option value="3d">Mostly 3D (2.0 for English or unconfirmed answers)</option>
+              </select>
+            </label>
+            <label>
+              <span className="label">Most a reel may cost (₹)</span>
+              <input name="maxCostInr" type="number" min={20} max={500} defaultValue={s.maxCostInr} className="input" />
+              <span className="mt-1 block text-xs text-zinc-500">For every JEE reel: Claude, voice and rendering together. From ₹90 on, the Claude model chosen in Settings writes it.</span>
             </label>
           </div>
           <fieldset>

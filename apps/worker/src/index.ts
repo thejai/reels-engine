@@ -38,6 +38,7 @@ import { renderFrames } from "@remotion/renderer";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
+import { budget, cpuMinutes, RENDER, voiceUsd } from "./budget";
 import { isGen2, runGen2 } from "./gen2";
 import { runJee, startJee, type JeeCtx } from "./jee";
 import { spawnSync } from "node:child_process";
@@ -108,7 +109,7 @@ function voiceRun(reelId: string, opts: { cwd: string; encoding: "utf8"; env: No
 
 /** add this run's cost to the video (a retry costs money too) */
 async function saveCost(videoId: string, m: Meter, ms: number) {
-  m.renderCpuMinutes += (ms / 60000) * Math.min(8, cpus().length) * 0.85;
+  m.renderCpuMinutes += cpuMinutes(ms);
   const c = costOf(m);
   const prev = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId), columns: { costPaise: true, cost: true } });
   const old = (prev?.cost ?? null) as { claudeUsd?: number; voiceUsd?: number; computeUsd?: number; totalUsd?: number; runs?: number } | null;
@@ -492,17 +493,31 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
   await stage("Recording voiceover", 0.3);
   const keys = await loadKeys();
   const el = keys.elevenlabs?.key;
-  const v = voiceRun(reelId, {
-    cwd: VIDEO,
-    encoding: "utf8",
-    env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) },
-  });
+  const scriptFile = join(VIDEO, "public", "reels", reelId, "script.json");
+  const chars = (JSON.parse(readFileSync(scriptFile, "utf8")) as { shots: { vo: string; say?: string }[] }).shots.reduce((n, x) => n + (x.say || x.vo).length + 1, 0);
+  const money = await budget(videoId);
+  const env = { ...process.env, FORCE: "1", ELEVENLABS_MODEL: money.voice(chars, RENDER["3d"]), ...(el ? { ELEVENLABS_API_KEY: el } : process.env.ELEVENLABS_API_KEY || process.env.HTTPS_PROXY ? {} : { VOICE: "off" }) };
+  const record = () => voiceRun(reelId, { cwd: VIDEO, encoding: "utf8", env });
+  let v = record();
+  if (v.status !== 0 && /voice_not_found|voice_not_available|voice_not_fine_tuned|voice_access|paid_plan_required|free_users_not_allowed/.test(v.stderr)) {
+    // this voice left the account or needs a higher plan: Bunty reads it
+    const sc = JSON.parse(readFileSync(scriptFile, "utf8")) as Record<string, unknown>;
+    if (sc.voiceId !== "FZkK3TvQ0pjyDmT8fzIW") {
+      log(`${videoId.slice(0, 8)} voice ${String(sc.voiceId)} cannot be used, Bunty reads this one`);
+      const next = { ...sc, voiceId: "FZkK3TvQ0pjyDmT8fzIW", voice: { id: "FZkK3TvQ0pjyDmT8fzIW", name: "Bunty", at: new Date().toISOString() } };
+      writeFileSync(scriptFile, JSON.stringify(next, null, 2));
+      await set(videoId, { script: next });
+      v = record();
+    }
+  }
   if (v.status !== 0) throw new Error(`voiceover failed: ${(v.stderr || v.stdout).slice(-500)}`);
   const tlPath = join(VIDEO, "public", "reels", reelId, "timeline.json");
   let timeline = JSON.parse(readFileSync(tlPath, "utf8")) as { totalFrames: number };
   // hard cap: reels stay at or under 50 s. Too long -> shorter timer + faster voice, voiced again once.
   const MAX_S = 50;
-  if (timeline.totalFrames / 30 > MAX_S) {
+  const again = voiceUsd(chars, /flash|turbo/.test(env.ELEVENLABS_MODEL)) <= money.left() - RENDER["3d"];
+  if (timeline.totalFrames / 30 > MAX_S && !again) log(`${videoId.slice(0, 8)} ${(timeline.totalFrames / 30).toFixed(1)} s: recording it again would go over ₹${money.inr}, so it stays`);
+  if (timeline.totalFrames / 30 > MAX_S && again) {
     const scriptPath = join(VIDEO, "public", "reels", reelId, "script.json");
     const sc = JSON.parse(readFileSync(scriptPath, "utf8")) as { voiceSettings?: { speed?: number }; shots: { hold?: number }[] };
     const holds = sc.shots.reduce((a, x) => a + (x.hold ?? 0), 0);
@@ -516,7 +531,7 @@ async function renderJee(videoId: string, reelId: string, stage: (s: string, p: 
     writeFileSync(scriptPath, JSON.stringify(sc, null, 2));
     log(`${videoId.slice(0, 8)} ${dur.toFixed(1)} s is over ${MAX_S} s: timer -> 5 s, voice speed ${sc.voiceSettings.speed?.toFixed(2)}`);
     await set(videoId, { stage: "Tightening to 50 s", progress: 0.34 });
-    const v2 = voiceRun(reelId, { cwd: VIDEO, encoding: "utf8", env: { ...process.env, FORCE: "1", ...(el ? { ELEVENLABS_API_KEY: el } : {}) } });
+    const v2 = record();
     if (v2.status !== 0) throw new Error(`voiceover failed: ${(v2.stderr || v2.stdout).slice(-500)}`);
     timeline = JSON.parse(readFileSync(tlPath, "utf8")) as { totalFrames: number };
     // keep the script stored on the video in step with what was rendered

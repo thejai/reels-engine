@@ -4,7 +4,7 @@
  *   2. the user picks a pattern -> status "approved" -> ElevenLabs voice + render -> mp4 + Instagram caption
  * Drawing and voice live in packages/generator2 (Python + headless Chrome).
  */
-import { addVoiceChars, checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question } from "@reels/ai";
+import { addVoiceChars, RATES, checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question, type Keys } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { ensureBrowser } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -14,17 +14,31 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askedLine, countAsked, type Asked } from "./asked";
-import { autoPattern, skipReel } from "./autopilot";
+import { autoPattern, restedPatterns, skipReel } from "./autopilot";
+import { budget, RENDER, voiceUsd } from "./budget";
 import { jeeSettings, type JeeCtx } from "./jee";
 import { accountVoices, nextVoice, type Voice } from "./voices";
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
 const PYTHON = join(HOME, ".venv", "bin", "python");
-const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: Voice[] };
+export const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: Voice[] };
 
 export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null; /** made by the autopilot: it chooses the pattern itself */ auto?: boolean };
-export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; voice?: { id: string; name?: string; at: string } };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; /** written in English from the start */ onlyEnglish?: boolean; voice?: { id: string; name?: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
+
+/** Up to ₹90 a reel Sonnet writes it: with Opus, writing alone costs more than that allows. Above, the model chosen in Settings. */
+export const reelKeys = (keys: Keys, inr: number): Keys => {
+  const model = process.env.JEE_REEL_MODEL ?? (inr < 90 ? "claude-sonnet-5-6" : null);
+  return model && keys.anthropic ? { ...keys, anthropic: { ...keys.anthropic, model } } : keys;
+};
+
+/** Characters the voice will read in this pattern: day and count openings, extra scenes and the closing line included. */
+export function spokenChars(reel: Gen2Concept["reel"], pattern: string): number {
+  const over = ((reel.patterns?.[pattern] as { scenes?: Record<string, { lines?: { say: string }[] }> } | undefined)?.scenes ?? {}) as Record<string, { lines?: { say: string }[] }>;
+  const lines = [...reel.scenes.flatMap((s, i) => over[i]?.lines ?? s.lines), ...(pattern === "mistake" ? (reel.mistake?.lines ?? []) : pattern === "formula" ? (reel.lab?.lines ?? []) : []), reel.cta];
+  return 170 + lines.reduce((n, l) => n + l.say.length + 1, 0);
+}
 
 const guide = (): Gen2Guide => {
   const ex = join(HOME, "examples", "bernoulli-valve");
@@ -46,12 +60,13 @@ async function browserPath() {
 }
 
 /** Run generator.py without blocking the worker; it prints "PROGRESS 0.42" while rendering. */
-async function generator(args: string[], timeoutS: number, onProgress?: (p: number) => void, elevenKey?: string): Promise<{ ok: boolean; err: string }> {
+async function generator(args: string[], timeoutS: number, onProgress?: (p: number) => void, elevenKey?: string, voiceModel?: string): Promise<{ ok: boolean; err: string }> {
   if (!existsSync(PYTHON)) throw new Error("Generator 2.0 is not set up on this worker: run packages/generator2/setup.sh");
   // the child draws AI-written animation code: it gets a clean environment, without database or API keys
   const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "/tmp", LANG: "C.UTF-8", PYTHONUNBUFFERED: "1", GEN2_BROWSER: await browserPath() };
   // generator.py hands the key to the voice step only, never to the browser
   if (elevenKey) env.ELEVENLABS_API_KEY = elevenKey;
+  if (voiceModel) env.ELEVENLABS_MODEL = voiceModel;
   if (elevenKey && process.env.ELEVENLABS_BASE_URL) env.ELEVENLABS_BASE_URL = process.env.ELEVENLABS_BASE_URL;
   if (process.env.GEN2_TABS) env.GEN2_TABS = process.env.GEN2_TABS;
   let out = "";
@@ -81,7 +96,7 @@ async function generator(args: string[], timeoutS: number, onProgress?: (p: numb
   return done;
 }
 
-async function voicesUsed() {
+export async function voicesUsed() {
   const rows = await db.select({ id: sql<string>`script->'voice'->>'id'`, at: sql<string>`max(script->'voice'->>'at')` }).from(t.videos).where(sql`script->'voice'->>'id' is not null`).groupBy(sql`script->'voice'->>'id'`);
   return new Map(rows.map((r) => [r.id, r.at]));
 }
@@ -108,6 +123,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
   try {
     await ctx.set(videoId, { reelId });
     const s = await jeeSettings();
+    const money = await budget(videoId);
     const [sr] = brief.seriesId && brief.day ? await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)) : [];
     const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[]; dayLine?: string; angle?: string };
     const card = sr && idea.dayLine && idea.dayCounter !== false ? { day: brief.day!, line: idea.dayLine } : undefined;
@@ -119,8 +135,15 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     let script = (video.script as unknown as Gen2Script | null)?.reel ? (video.script as unknown as Gen2Script) : null;
 
     if (!script) {
-      const keys = await ctx.loadKeys();
-      const g = guide();
+      const keys = reelKeys(await ctx.loadKeys(), money.inr);
+      const onlyEnglish = !!brief.auto && brief.lang === "en";
+      // a bank question whose key was confirmed by an independent solve does not need another one
+      const [bank] = brief.auto && brief.jeeQuestionId ? await db.select({ verified: t.jeeQuestions.verified }).from(t.jeeQuestions).where(eq(t.jeeQuestions.id, brief.jeeQuestionId)) : [];
+      const known = bank?.verified && brief.question.answer ? brief.question.answer : undefined;
+      // kept for what is still to come: voice, drawing, and the count and second solve that run beside the writing
+      let later = voiceUsd(money.inr < 60 ? 1050 : 1500) + RENDER.gen2 + 0.018 + (known ? 0 : 0.04);
+      const forClaude = () => money.left() - later;
+      const g: Gen2Guide = { ...guide(), money: forClaude, known, english: onlyEnglish, maxSay: money.inr < 60 ? 850 : undefined, patterns: brief.auto ? await restedPatterns(CONFIG.patterns.map((p) => p.id)) : undefined };
       const q: Gen2Question = {
         ...brief.question,
         cta: { text: sr?.cta || s.cta, keyword: s.ctaKeyword },
@@ -129,22 +152,26 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       await stage("Solving the question and writing the concept", 0.08);
       const [first, blind] = await Promise.all([
         writeConcept(q, g, keys),
-        solveBlind(q, keys).catch((e) => (ctx.log("gen2 blind solve", e instanceof Error ? e.message : e), null)),
+        known ? null : solveBlind(q, keys).catch((e) => (ctx.log("gen2 blind solve", e instanceof Error ? e.message : e), null)),
       ]);
       let concept = first;
       // runs beside the checks and the drawing; without it the reel simply starts as usual
       const counting = countAsked(q, `${first.reel.analysis.topic}: ${first.reel.analysis.key_idea}`, brief.jeeQuestionId, keys).catch((e) => (ctx.log("gen2 asked count", e instanceof Error ? e.message : e), null));
       await stage("Checking the answer", 0.45);
-      let check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
-      if (!check.ok && check.other) {
+      later = voiceUsd(money.inr < 60 ? 1050 : 1500) + RENDER.gen2 + 0.018;
+      let check = await checkAnswer(q, concept.reel.question.answer, blind, keys, forClaude);
+      if (known && check.ok) check = { ...check, note: "The official key, an independent solve and this reel agree." };
+      if (!check.ok && check.other && forClaude() > 0.12) {
         // two answers: solve once more knowing about the doubt, then check again
         await stage("Answers differ, solving again", 0.5);
         concept = await writeConcept(q, g, keys, `Two earlier attempts at this question gave different answers (${check.answer} and ${check.other}). Solve it very carefully from first principles before you write.`);
-        check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
+        check = await checkAnswer(q, concept.reel.question.answer, blind, keys, forClaude);
       }
+      // the exact length is known now
+      later = voiceUsd(Math.max(...(g.patterns ? [concept.reel.recommend.pattern] : CONFIG.patterns.map((p) => p.id)).map((p) => spokenChars(concept.reel, p)))) + RENDER.gen2 + 0.018;
       const draw = async () => {
         put(concept);
-        return generator(["patterns", dir], 480);
+        return generator(["patterns", dir, ...(g.patterns ? ["--only", concept.reel.recommend.pattern] : [])], 480);
       };
       await stage("Drawing the patterns", 0.62);
       let r = await draw();
@@ -156,7 +183,10 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       if (!r.ok) throw new Error(`the animation could not be drawn: ${r.err.slice(-700)}`);
       await stage("Looking at the result", 0.84);
-      const better = await reviewConcept(q, concept, ["patterns.jpg", "patterns-2.jpg"].map((f) => join(dir, "out", f)).filter(existsSync).map((f) => readFileSync(f)), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
+      // looking at it is the one step that can be left out: only when it fits, and never for a doubtful answer
+      const review = check.ok && forClaude() > (brief.auto ? 0.045 : 0.085);
+      if (!review) ctx.log(`${videoId.slice(0, 8)} not reviewed: ${check.ok ? `₹${money.inr} limit` : "answer in doubt"}`);
+      const better = !review ? null : await reviewConcept(q, concept, ["patterns.jpg", "patterns-2.jpg"].map((f) => join(dir, "out", f)).filter(existsSync).map((f) => readFileSync(f)), g, keys).catch((e) => (ctx.log("gen2 review", e instanceof Error ? e.message : e), null));
       if (better) {
         const before = concept;
         concept = better;
@@ -168,7 +198,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
         }
       }
       // a repair or review may have touched the answer
-      if (concept.reel.question.answer !== check.answer) check = await checkAnswer(q, concept.reel.question.answer, blind, keys);
+      if (concept.reel.question.answer !== check.answer) check = await checkAnswer(q, concept.reel.question.answer, blind, keys, forClaude);
       for (const p of CONFIG.patterns) {
         const file = join(dir, "out", `preview-${p.id}.jpg`);
         if (!existsSync(file)) continue; // this pattern does not suit the question
@@ -176,8 +206,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
         await db.insert(t.jeePreviews).values({ videoId, pattern: p.id, data }).onConflictDoUpdate({ target: [t.jeePreviews.videoId, t.jeePreviews.pattern], set: { data, updatedAt: new Date() } });
       }
       await stage("Counting how often it was asked", 0.97);
-      script = { generator: CONFIG.id, ...concept, check, asked: await counting };
-      const igCaption = firstLine + igText(concept.reel.post, s, askedLine(script.asked, false));
+      script = { generator: CONFIG.id, ...concept, check, asked: await counting, ...(onlyEnglish ? { onlyEnglish, english: { texts: {}, labels: {} } } : {}) };
+      const igCaption = firstLine + igText(concept.reel.post, s, askedLine(script.asked, onlyEnglish));
       await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: `${card ? `${sr!.name} · Day ${card.day}: ` : ""}${concept.reel.analysis.topic}`, igCaption, commentKeyword: s.ctaKeyword });
     }
 
@@ -200,12 +230,13 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
 
     put(script);
-    const english = (now.brief as unknown as Gen2Brief).lang === "en";
+    const english = (now.brief as unknown as Gen2Brief).lang === "en" || !!script.onlyEnglish;
     const flags = english ? ["--english"] : [];
     if (english) {
-      const keys = await ctx.loadKeys();
+      const keys = reelKeys(await ctx.loadKeys(), money.inr);
+      const forClaude = () => money.left() - RENDER.gen2 - voiceUsd(1100);
       await stage("Writing the English version", 0.02);
-      let en = script.english ?? (await writeEnglish(script, keys));
+      let en = script.english ?? (await writeEnglish(script, keys, undefined, forClaude));
       // English words are longer or shorter: draw this pattern once to be sure that everything still fits
       const draw = () => {
         const reel = toEnglish(script!.reel, en);
@@ -216,20 +247,23 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       for (let i = 0; !r.ok && i < 2; i++) {
         ctx.log(`${videoId.slice(0, 8)} English version: ${r.err.slice(0, 300)}`);
         await stage(`Fitting the English text (${i + 1})`, 0.04);
-        en = await writeEnglish(script, keys, { en, drawing: r.err });
+        en = await writeEnglish(script, keys, { en, drawing: r.err }, forClaude);
         r = await draw();
       }
       if (!r.ok) throw new Error(`the English version could not be drawn: ${r.err.slice(-700)}`);
       script.english = en;
     }
     // the Instagram caption follows the language, unless someone has edited it
-    if (script.english) {
+    if (script.english && !script.onlyEnglish) {
       const hi = firstLine + igText(script.reel.post, s, askedLine(script.asked, false));
       const enText = firstLine + igText(toEnglish(script.reel, script.english).post, s, askedLine(script.asked, true));
       if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
     }
     const eleven = (await ctx.loadKeys()).elevenlabs?.key;
     if (!eleven) throw new Error("Connect ElevenLabs in Settings to record the voice, then press Try again.");
+    const speech = english && script.english ? toEnglish(script.reel, script.english) : script.reel;
+    const voiceModel = money.voice(spokenChars(speech, pattern.id), RENDER.gen2);
+    ctx.log(`${videoId.slice(0, 8)} ₹${(money.left() * RATES.usdInr).toFixed(1)} of ₹${money.inr} left, voice ${voiceModel}`);
     const [all, used] = await Promise.all([accountVoices(eleven, CONFIG.voices), voicesUsed()]);
     const gone: string[] = [];
     let r: { ok: boolean; err: string };
@@ -246,7 +280,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
         if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
         rendering = true;
         void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);
-      }, eleven);
+      }, eleven, voiceModel);
       // a voice can be removed from the account or need a higher plan: take the next one
       const missing = !r.ok && r.err.match(/VOICE (\w+) cannot be used/)?.[1];
       if (!missing) break;

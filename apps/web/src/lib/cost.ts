@@ -10,7 +10,7 @@ export const dollars = (usd: number | undefined) => (usd === undefined ? "" : `$
 export function costLine(paise: number | null | undefined, c: VideoCost | null | undefined) {
   const total = rupees(paise);
   if (!total) return null;
-  const r = c?.usdInr ?? 85;
+  const r = c?.usdInr ?? 93;
   const part = (usd: number | undefined) => `₹${((usd ?? 0) * r).toFixed(2)}`;
   return { total, usd: dollars(c?.totalUsd), parts: [`Claude ${part(c?.claudeUsd)}`, `voice ${part(c?.voiceUsd)}`, `render ${part(c?.computeUsd)}`], runs: c?.runs ?? 1 };
 }

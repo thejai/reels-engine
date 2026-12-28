@@ -13,6 +13,9 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeLoop, postLoop, queueAuto } from "./autopilot";
+import { budget, RENDER, voiceUsd } from "./budget";
+import { CONFIG, reelKeys, voicesUsed } from "./gen2";
+import { accountVoices, nextVoice } from "./voices";
 
 export type JeeCtx = {
   log: (...a: unknown[]) => void;
@@ -318,7 +321,7 @@ export function startJee(ctx: JeeCtx) {
 // ------------------------------------------------------------------ the reel
 export async function runJee(ctx: JeeCtx, videoId: string) {
   const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
-  const brief = (video.brief ?? {}) as { jeeQuestionId?: string; approved?: boolean; seriesId?: string | null; day?: number | null };
+  const brief = (video.brief ?? {}) as { jeeQuestionId?: string; approved?: boolean; seriesId?: string | null; day?: number | null; /** queued by the autopilot */ auto?: boolean };
   const reelId = video.reelId ?? `jee-${videoId.slice(0, 8)}`;
   const dir = join(ctx.VIDEO, "public", "reels", reelId);
   mkdirSync(dir, { recursive: true });
@@ -341,10 +344,12 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
   let script = (video.script as { shots?: unknown[] } | null)?.shots?.length ? (video.script as Record<string, unknown>) : null;
   if (!script) {
     await stage("Directing the 3D scene", 0.1);
-    const keys = await ctx.loadKeys();
+    const money = await budget(videoId);
+    const keys = reelKeys(await ctx.loadKeys(), money.inr);
     const rating = (q.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
     const sr = brief.seriesId ? (await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)))[0] : undefined;
-    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; angle?: string; dayThemes?: string[]; dayCounter?: boolean };
+    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; angle?: string; dayThemes?: string[]; dayCounter?: boolean; dayLine?: string };
+    const line = sr && brief.day && idea.dayCounter !== false ? idea.dayLine : undefined;
     const fill = (x: string) => x.replace(/\{day\}/g, String(brief.day ?? 1)).replace(/\{total\}/g, String(sr?.totalDays ?? ""));
     const cta = sr?.cta || s.cta;
     const plan = await directJeeReel({
@@ -358,14 +363,18 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
               hook: ((h) => (h ? fill(h) : undefined))(idea.hooks?.length ? idea.hooks[(brief.day - 1) % idea.hooks.length] : idea.hook),
               angle: idea.angle,
               dayCounter: idea.dayCounter !== false,
+              line,
             }
           : null,
       question: { source, year: p.year, subject: q.subject, text: q.text, options: q.options ?? [], answer: q.answer ?? "", figure: q.figure, kind: q.kind },
       rating: { ...rating, concept: q.concept ?? rating.concept },
       cta,
       keys,
+      money: () => money.left() - RENDER["3d"] - voiceUsd(800),
     });
-    const igCaption = [plan.caption.trim(), "", `${s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : ""}`, `${s.handle}`, "", plan.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
+    // autopilot reels in a row do not sound the same
+    const voice = brief.auto && keys.elevenlabs ? nextVoice(await accountVoices(keys.elevenlabs.key, CONFIG.voices), "any", false, await voicesUsed()) : undefined;
+    const igCaption = [...(line ? [`Day ${brief.day} of ${line.replace(/\*/g, "")} 🔥`, ""] : []), plan.caption.trim(), "", `${s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : ""}`, `${s.handle}`, "", plan.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
       .filter((x, i, a) => x !== "" || a[i - 1] !== "")
       .join("\n")
       .trim();
@@ -374,7 +383,8 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
       format: "jee",
       aspect: "9:16",
       title: plan.title,
-      voiceId: s.voiceId || BUNTY,
+      voiceId: voice?.id ?? (s.voiceId || BUNTY),
+      ...(voice ? { voice: { id: voice.id, name: voice.name, at: new Date().toISOString() } } : {}),
       language: s.language,
       voiceSettings: { stability: 0.45, style: 0.3, speed: 1.12 },
       theme: plan.theme,
