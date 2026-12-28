@@ -127,6 +127,13 @@
       "when": 1798510000000,
       "tag": "0017_day_one_reels",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798520000000,
+      "tag": "0018_best_times",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,6 @@
 import { db, schema as t } from "@reels/db";
+import { compare, istDate } from "@reels/db/besttime";
+import { reelResults } from "@reels/db/results";
 import { nextSlots } from "@reels/db/slots";
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import Link from "next/link";
@@ -12,10 +14,13 @@ import { approveReel, rejectReel, saveAutopilot, setAutopilot, unapproveReel } f
 export const dynamic = "force-dynamic";
 
 const MAX_TIMES = 8;
+type Week = { n: number; views: number | null; reach: number | null; likes: number | null };
+const num = (x: number | null | undefined) => (x == null ? "–" : x.toLocaleString("en-IN"));
 
 export default async function Autopilot() {
   const [saved] = await db.select().from(t.autopilot).where(eq(t.autopilot.id, 1));
-  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, style: "classic" as const, maxCostInr: 30, englishPerDay: 1, postTimes: [] as string[], accountId: null, note: null };
+  const s = saved ?? { enabled: false, makeAt: "06:00", perDay: 3, style: "classic" as const, maxCostInr: 30, englishPerDay: 1, postTimes: [] as string[], postMode: "auto" as const, daysAhead: 3, insightsNote: null, accountId: null, note: null };
+  const auto = s.postMode !== "fixed";
   const [jee] = await db.select({ handle: t.jeeSettings.handle }).from(t.jeeSettings).where(eq(t.jeeSettings.id, 1));
   const handle = (jee?.handle ?? "@crackjeemains.in").replace(/^@/, "");
   const accounts = await db.select({ id: t.igAccounts.id, username: t.igAccounts.username, linked: isNotNull(t.igAccounts.accessTokenEnc), status: t.igAccounts.status, expires: t.igAccounts.tokenExpiresAt }).from(t.igAccounts).orderBy(asc(t.igAccounts.username));
@@ -63,6 +68,20 @@ export default async function Autopilot() {
   const approved = rows.filter((r) => r.q.status === "approved");
   const sending = rows.filter((r) => r.q.status === "publishing");
   const failed = rows.filter((r) => r.q.status === "failed");
+  // the best times chosen so far, today and tomorrow
+  const times = auto ? await db.select().from(t.postPlan).where(gte(t.postPlan.date, istDate(Date.now()))).orderBy(asc(t.postPlan.at)) : [];
+  const results = auto && account ? compare(await reelResults(account.id)) : [];
+  const [reach] = auto && account ? (await db.execute(sql`
+    with r as (select p.published_at as at, (select s.metrics from metric_snapshots s where s.post_id = p.id order by s.captured_at desc limit 1) as m from posts p where p.account_id = ${account.id} and p.ig_media_id not like 'seed%' and p.published_at > now() - interval '14 days')
+    select at > now() - interval '7 days' as fresh, count(*)::int as n, avg((m->>'views')::float)::int as views, avg((m->>'reach')::float)::int as reach, avg((m->>'likes')::float)::int as likes from r where m is not null group by 1 order by 1 desc`)).rows.reduce<[{ now?: Week; before?: Week }]>((a, x) => ((a[0][x.fresh ? "now" : "before"] = x as Week), a), [{}]) : [null];
+  const planOf = new Map<string, number>();
+  const bestTime = (id: string) => {
+    const sid = series.find((x) => x.active && x.id === episodeOf(id)?.seriesId)?.id;
+    const mine = times.filter((x) => !x.done && x.at && (sid ? x.key === sid : x.key.startsWith("single-")));
+    const i = planOf.get(sid ?? "single") ?? 0;
+    planOf.set(sid ?? "single", i + 1);
+    return mine[i]?.at ?? undefined;
+  };
   const slots = nextSlots(s.postTimes, approved.length, usedSlots.map((x) => x.slot!));
   const going = new Set(sending.map((r) => r.v.id));
   let n = 0;
@@ -71,7 +90,7 @@ export default async function Autopilot() {
     const before = e && episodes.filter((b) => b.seriesId === e.seriesId && b.day < e.day && !b.postedAt && !going.has(b.videoId ?? "")).sort((a, b) => a.day - b.day)[0];
     if (before) return { slot: undefined, waitsFor: before.day };
     going.add(r.v.id);
-    return { slot: slots[n++], waitsFor: null };
+    return { slot: auto ? bestTime(r.v.id) : slots[n++], waitsFor: null };
   });
   const when = (d: Date | undefined) => (!d ? "" : d.getTime() <= Date.now() ? "Posting in a moment" : istDateTime(d));
 
@@ -82,7 +101,7 @@ export default async function Autopilot() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Daily autopilot</h1>
           <p className="mt-2 max-w-2xl text-zinc-400">
-            {perDay} new reel{perDay === 1 ? "" : "s"} every day from {s.makeAt}{live ? `: one for each of your ${live} series${perDay > live ? `, and ${perDay - live} single` : ""}` : ""}. You approve, and they go to Instagram at your fixed times. Nothing is posted without your approval.
+            {perDay} new reel{perDay === 1 ? "" : "s"} every day from {s.makeAt}{live ? `: one for each of your ${live} series${perDay > live ? `, and ${perDay - live} single` : ""}` : ""}. You approve, and they go to Instagram at {auto ? "the best time for each reel" : "your fixed times"}. {s.daysAhead > 1 ? `Reels for ${s.daysAhead} days are kept ready. ` : ""} Nothing is posted without your approval.
           </p>
         </div>
         <form action={setAutopilot.bind(null, !s.enabled)}>
@@ -105,7 +124,7 @@ export default async function Autopilot() {
             The Instagram login of @{account.username} {daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}. <Link href="/accounts" className="underline">Connect it again</Link>.
           </div>
         ) : null}
-        {s.postTimes.length === 0 && (
+        {!auto && s.postTimes.length === 0 && (
           <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">No posting times are set, so nothing is posted. Add your times in the settings below.</div>
         )}
         {s.enabled && s.note && <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">{s.note}</div>}
@@ -172,7 +191,7 @@ export default async function Autopilot() {
           {approved.map(({ q, v }, i) => (
             <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
               <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
-              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : plan[i]!.waitsFor ? `Waits for Day ${plan[i]!.waitsFor}` : when(plan[i]!.slot)}</span>
+              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !auto && !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : plan[i]!.waitsFor ? `Waits for Day ${plan[i]!.waitsFor}` : plan[i]!.slot || !auto ? when(plan[i]!.slot) : "Best time is chosen a day before"}</span>
               <form action={unapproveReel.bind(null, v.id)}>
                 <button className="text-xs text-zinc-400 hover:underline">Take back</button>
               </form>
@@ -206,6 +225,37 @@ export default async function Autopilot() {
           ))}
         </section>
       </div>
+
+      {auto && (
+        <section className="panel space-y-3 text-sm">
+          <h2 className="font-semibold">Best posting times</h2>
+          <p className="text-zinc-400">
+            {results.length < 6 ? `Learning: ${results.length} of your reels have numbers so far. Until there are more, general evening-first times are used.` : `Learned from ${results.length} of your reels: views, reach and likes, compared with the reels around them.`}
+          </p>
+          {s.insightsNote && <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">{s.insightsNote}</div>}
+          {times.filter((x) => x.at).length === 0 && <div className="text-zinc-500">{!s.enabled ? "Turn the autopilot on to get today's times." : !account ? "Connect Instagram to get today's times." : "Today's times appear in a moment."}</div>}
+          {times.filter((x) => x.at).map((x) => (
+            <div key={`${x.date} ${x.key}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span>
+                {series.find((y) => y.id === x.key)?.name ?? "Single reel"} <span className="text-xs text-zinc-500">{x.why}</span>
+              </span>
+              <span className="text-xs text-zinc-300">{x.done ? "Posted · " : ""}{istDateTime(x.at!)}</span>
+            </div>
+          ))}
+          {(reach?.now || reach?.before) && (
+            <table className="w-full text-left text-xs">
+              <thead className="text-zinc-500">
+                <tr><th className="py-1 font-normal">Average per reel</th><th className="font-normal">Reels</th><th className="font-normal">Views</th><th className="font-normal">Reach</th><th className="font-normal">Likes</th></tr>
+              </thead>
+              <tbody>
+                {([["Last 7 days", reach.now], ["7 days before", reach.before]] as const).map(([name, w]) => (
+                  <tr key={name}><td className="py-1">{name}</td><td>{w?.n ?? 0}</td><td>{num(w?.views)}</td><td>{num(w?.reach)}</td><td>{num(w?.likes)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       <section className="panel">
         <h2 className="mb-4 font-semibold">Settings</h2>
@@ -249,8 +299,22 @@ export default async function Autopilot() {
               <span className="mt-1 block text-xs text-zinc-500">For every JEE reel: Claude, voice and rendering together. From ₹90 on, the Claude model chosen in Settings writes it.</span>
             </label>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className="label">When to post</span>
+              <select key={s.postMode} name="postMode" defaultValue={s.postMode} className="input">
+                <option value="auto">Best time for each reel, chosen by the bot</option>
+                <option value="fixed">My fixed times below</option>
+              </select>
+            </label>
+            <label>
+              <span className="label">Days of reels kept ready</span>
+              <input name="daysAhead" type="number" min={1} max={7} defaultValue={s.daysAhead} className="input" />
+              <span className="mt-1 block text-xs text-zinc-500">3 days with 3 series: 9 reels wait for you, topped up every day.</span>
+            </label>
+          </div>
           <fieldset>
-            <legend className="label">Posting times, every day (IST). One reel goes out at each; leave a box empty to skip it.</legend>
+            <legend className="label">Fixed posting times, every day (IST), used only with &quot;My fixed times&quot;. One reel goes out at each; leave a box empty to skip it.</legend>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {Array.from({ length: MAX_TIMES }, (_, i) => (
                 <input key={`${i}-${s.postTimes[i] ?? ""}`} name="time" type="time" aria-label={`Posting time ${i + 1}`} defaultValue={s.postTimes[i] ?? ""} className="input" />

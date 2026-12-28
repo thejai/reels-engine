@@ -9,7 +9,7 @@ const UPLOAD = `${process.env.META_UPLOAD_URL ?? "https://rupload.facebook.com"}
 
 export class IgError extends Error {
   /** trying again cannot help: the user has to do something */
-  constructor(message: string, readonly final = false) {
+  constructor(message: string, readonly final = false, readonly code?: number) {
     super(message);
   }
 }
@@ -22,9 +22,9 @@ async function call(step: string, url: string, token: string, init: RequestInit 
   if (r.ok && !j.error) return j;
   const e = j.error ?? {};
   const text = `${step}: ${(e.error_user_msg || e.message || `HTTP ${r.status}`).slice(0, 300)}`;
-  if (e.code === 190) throw new IgError(`Instagram login has expired. Connect the account again on the Accounts page. (${text})`, true);
-  if (e.code === 10 || (e.code !== undefined && e.code >= 200 && e.code < 300)) throw new IgError(`Instagram has not given permission to post. Connect the account again and allow publishing. (${text})`, true);
-  throw new IgError(text);
+  if (e.code === 190) throw new IgError(`Instagram login has expired. Connect the account again on the Accounts page. (${text})`, true, 190);
+  if (e.code === 10 || (e.code !== undefined && e.code >= 200 && e.code < 300)) throw new IgError(`Instagram has not given permission to post. Connect the account again and allow publishing. (${text})`, true, e.code);
+  throw new IgError(text, false, e.code);
 }
 
 const form = (o: Record<string, string>): RequestInit => ({ method: "POST", body: new URLSearchParams(o) });
@@ -59,4 +59,52 @@ export async function findPost(igUser: string, token: string, caption: string, s
   const same = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
   const list = (j?.data ?? []) as { id: string; caption?: string; timestamp: string; permalink?: string }[];
   return list.find((m) => Date.parse(m.timestamp) > since.getTime() - 60_000 && same(m.caption ?? "") === same(caption)) ?? null;
+}
+
+export type IgMedia = { id: string; caption?: string; timestamp: string; permalink?: string; thumbnail_url?: string; media_product_type?: string; like_count?: number; comments_count?: number };
+/** The account's newest posts, up to `max`. */
+export async function listMedia(igUser: string, token: string, max: number): Promise<IgMedia[]> {
+  const out: IgMedia[] = [];
+  let after = "";
+  while (out.length < max) {
+    const j = await call("Reading the posts", `${GRAPH}/${igUser}/media?fields=id,caption,timestamp,permalink,thumbnail_url,media_product_type,like_count,comments_count&limit=50${after ? `&after=${encodeURIComponent(after)}` : ""}`, token);
+    out.push(...((j.data ?? []) as IgMedia[]));
+    const p = j.paging as { next?: string; cursors?: { after?: string } } | undefined;
+    if (!p?.next || !p.cursors?.after) break;
+    after = p.cursors.after;
+  }
+  return out.slice(0, max);
+}
+
+/** Instagram's name -> ours */
+const METRICS: Record<string, string> = { views: "views", reach: "reach", likes: "likes", comments: "comments", saved: "saves", shares: "shares", ig_reels_avg_watch_time: "avg_watch_s" };
+let usable = Object.keys(METRICS);
+/** Views, reach, likes… of one reel. Metrics this API version does not know are left out from then on. */
+export async function reelInsights(media: string, token: string): Promise<Record<string, number>> {
+  const ask = async (names: string[]) => {
+    const j = await call("Reading the numbers", `${GRAPH}/${media}/insights?metric=${names.join(",")}`, token);
+    const out: Record<string, number> = {};
+    for (const x of (j.data ?? []) as { name: string; values?: { value?: unknown }[]; total_value?: { value?: unknown } }[]) {
+      const v = x.values?.[0]?.value ?? x.total_value?.value;
+      if (typeof v === "number" && METRICS[x.name]) out[METRICS[x.name]!] = x.name === "ig_reels_avg_watch_time" ? Math.round(v / 100) / 10 : v;
+    }
+    return out;
+  };
+  try {
+    return await ask(usable);
+  } catch (e) {
+    if (!(e instanceof IgError) || e.code !== 100) throw e;
+    const all: Record<string, number> = {}, good: string[] = [];
+    for (const n of usable) {
+      try {
+        Object.assign(all, await ask([n]));
+        good.push(n);
+      } catch (x) {
+        if (!(x instanceof IgError) || x.code !== 100) throw x;
+      }
+    }
+    // nothing worked: this post is the problem, not the metrics
+    if (good.length) usable = good;
+    return all;
+  }
 }

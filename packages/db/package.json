@@ -7,7 +7,9 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./crypto": "./src/crypto.ts",
-    "./slots": "./src/slots.ts"
+    "./slots": "./src/slots.ts",
+    "./besttime": "./src/besttime.ts",
+    "./results": "./src/results.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

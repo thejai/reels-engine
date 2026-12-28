@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { askedLine, countAsked, type Asked } from "./asked";
 import { autoPattern, restedPatterns, skipReel } from "./autopilot";
 import { budget, RENDER, voiceUsd } from "./budget";
+import { whatWorked } from "./insights";
 import { jeeSettings, type JeeCtx } from "./jee";
 import { accountVoices, BUNTY, nextVoice, type Voice } from "./voices";
 // @ts-expect-error plain JavaScript, shared with the 3D generator
@@ -162,8 +163,9 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       const forClaude = () => money.left() - later;
       const g: Gen2Guide = { ...guide(), money: forClaude, known, english: onlyEnglish, maxSay: money.inr < 60 ? 850 : undefined, patterns: brief.auto ? await restedPatterns(classic ? LOOKS : CONFIG.patterns.map((p) => p.id)) : undefined };
       if (classic) {
+        const worked = await whatWorked().catch(() => "");
         const n = (bank?.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
-        g.classic = { words: card ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS, notes: bank ? `concept: ${bank.concept ?? n.concept ?? ""}; trap: ${n.why ?? ""}; visual idea: ${n.visualIdea ?? ""}; topper time: ${n.topperSeconds ?? 10} s` : undefined };
+        g.classic = { words: card ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS, notes: [bank ? `concept: ${bank.concept ?? n.concept ?? ""}; trap: ${n.why ?? ""}; visual idea: ${n.visualIdea ?? ""}; topper time: ${n.topperSeconds ?? 10} s` : "", worked].filter(Boolean).join("\n") || undefined };
       }
       const q: Gen2Question = {
         ...brief.question,

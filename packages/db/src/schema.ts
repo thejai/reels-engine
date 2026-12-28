@@ -427,6 +427,12 @@ export const autopilot = pgTable("autopilot", {
   maxCostInr: integer("max_cost_inr").notNull().default(30),
   /** IST posting times; each one posts the approved reel that has waited longest */
   postTimes: jsonb("post_times").$type<string[]>().notNull().default([]),
+  /** auto: the best time for each reel, see besttime.ts; fixed: postTimes */
+  postMode: text("post_mode").$type<"auto" | "fixed">().notNull().default("auto"),
+  /** how many days of reels are kept ready */
+  daysAhead: integer("days_ahead").notNull().default(3),
+  /** why Instagram's numbers cannot be read, for the page */
+  insightsNote: text("insights_note"),
   /** null = the connected account with the handle from the JEE settings */
   accountId: uuid("account_id").references(() => igAccounts.id, { onDelete: "set null" }),
   /** what is stopping the worker right now, for the page */
@@ -436,6 +442,21 @@ export const autopilot = pgTable("autopilot", {
   deletedCount: integer("deleted_count").notNull().default(0),
   ...ts,
 });
+
+/** The chosen posting time of each series (key: its id) or single reel ("single-1") on an IST day. at null: no time left that day. */
+export const postPlan = pgTable(
+  "post_plan",
+  {
+    date: date("date").notNull(),
+    key: text("key").notNull(),
+    at: timestamp("at", { withTimezone: true }),
+    why: text("why").notNull().default(""),
+    videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+    /** a reel took it */
+    done: boolean("done").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.key] })],
+);
 
 export type PostStatus = "review" | "approved" | "publishing" | "posted" | "failed" | "rejected" | "skipped";
 

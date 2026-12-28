@@ -1,10 +1,12 @@
 /**
- * Autopilot: makes the day's reels (Generator 2.0 drawings with the 3D generator's script and voice, unless set otherwise), waits for the user's approval, posts at the fixed times.
+ * Autopilot: makes the day's reels (Generator 2.0 drawings with the 3D generator's script and voice, unless set otherwise), waits for the user's approval, posts each one at its best time (or at fixed times).
  * Nothing is posted without an approval. Runs on the leading worker only.
  *   post_queue.status: review -> approved -> publishing -> posted (or failed / rejected / skipped)
  */
 import { db, pool, schema as t } from "@reels/db";
 import { decryptToken } from "@reels/db/crypto";
+import { compare, istDate, planDay, type Seen } from "@reels/db/besttime";
+import { reelResults } from "@reels/db/results";
 import { dueSlots } from "@reels/db/slots";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Gen2Brief } from "./gen2";
@@ -19,7 +21,7 @@ const settings = async () => (await db.select().from(t.autopilot).where(eq(t.aut
 const note = (text: string | null) => pool.query(`update autopilot set note = $1 where id = 1 and note is distinct from $1`, [text]);
 
 // ------------------------------------------------------------------ making
-/** Tops up today's batch. Reels that failed or whose answer is in doubt are replaced; rejected ones are not. */
+/** Keeps some days of reels ready (3 at first), topped up every day. Reels that failed or whose answer is in doubt are replaced; rejected ones only the next day. */
 export async function makeLoop(ctx: JeeCtx) {
   const s = await settings();
   if (!s?.enabled) return;
@@ -30,44 +32,52 @@ export async function makeLoop(ctx: JeeCtx) {
 
   const batch = ist.slice(0, 10);
   const series = await db.select().from(t.jeeSeries).where(and(eq(t.jeeSeries.active, true), eq(t.jeeSeries.autopilot, true))).orderBy(asc(t.jeeSeries.createdAt));
+  const extras = Math.max(0, s.perDay - series.length);
+  // reels that wait for approval or posting; one rejected today counts until tomorrow, so it is not made again at once.
   // waiting for voice credits is not a failure: those reels restart by themselves
   const { rows } = await pool.query(
-    `select v.brief->>'seriesId' as series, coalesce(v.brief->>'lang', '') = 'en' as english,
-            q.status <> 'skipped' and not (q.status = 'review' and v.render_status = 'failed' and coalesce(v.stage, '') <> 'Cancelled' and coalesce(v.error, '') !~ '^QUOTA:|quota_exceeded') as good
-     from post_queue q join videos v on v.id = q.video_id where q.batch = $1`,
+    `select v.brief->>'seriesId' as series, coalesce(v.brief->>'lang', '') = 'en' as english, q.batch = $1 as today,
+            q.status = 'skipped' or (q.status = 'review' and v.render_status = 'failed' and coalesce(v.stage, '') <> 'Cancelled' and coalesce(v.error, '') !~ '^QUOTA:|quota_exceeded') as bad,
+            q.status in ('review', 'approved', 'publishing', 'failed') and v.brief->>'postedAt' is null and (q.batch = $1 or coalesce(v.stage, '') <> 'Cancelled') as waiting, q.status = 'rejected' as rejected
+     from post_queue q join videos v on v.id = q.video_id where q.batch is not null and (q.batch = $1 or q.status in ('review', 'approved', 'publishing', 'failed'))`,
     [batch],
   );
-  const today = rows as { series: string | null; english: boolean; good: boolean }[];
+  const reels = rows as { series: string | null; english: boolean; today: boolean; bad: boolean; waiting: boolean; rejected: boolean }[];
+  const have = reels.filter((r) => !r.bad && (r.waiting || (r.rejected && r.today)));
   // a day whose reel was deleted today keeps its row without a video: it is not made again today
   const deleted = (await pool.query(`select series_id from jee_episodes where date = $1 and video_id is null`, [batch])).rows.map((r) => r.series_id as string);
-  const open = series.filter((x) => !deleted.includes(x.id) && !today.some((r) => r.series === x.id && r.good));
-  // reels a day beyond the series: single questions
-  const extras = Math.max(0, s.perDay - series.length);
-  const single = today.filter((r) => !r.series && r.good);
+  // broken reels are replaced, but not for ever
+  const failed = reels.filter((r) => r.bad && r.today).length;
+  const many = () => note(`Some of today's reels could not be made (see "Being made"). They are tried again tomorrow.`);
+  const ahead = Math.max(1, s.daysAhead);
+
+  // one reel for each series in turn: Day 1 of all of them comes before Day 2 of the first
+  const count = new Map(series.map((x) => [x.id, have.filter((r) => r.series === x.id).length + deleted.filter((id) => id === x.id).length]));
+  const over = new Set<string>();
+  for (let level = 0; level < ahead; level++)
+    for (const sr of series) {
+      if (over.has(sr.id) || count.get(sr.id)! > level) continue;
+      if (failed >= 3) return void (await many());
+      const day = await nextDay(sr);
+      if (!day) {
+        over.add(sr.id); // every day of this series has its reel
+        continue;
+      }
+      const id = await queueAuto(sr, day);
+      if (!id) return void (await note(NO_QUESTION));
+      count.set(sr.id, count.get(sr.id)! + 1);
+      ctx.log(`autopilot: ${sr.name} day ${day} queued ${id}`);
+    }
+  const live = new Set(series.map((x) => x.id));
+  const single = have.filter((r) => !r.series || !live.has(r.series));
   const singles = single.length + (s.deletedOn === batch ? s.deletedCount : 0);
-  const target = series.length + extras;
-  let started = today.length;
-
-  // reels nobody has approved or posted yet: do not pay for more on top of two full days
-  const stock = (await pool.query(`select count(*)::int as n from post_queue q join videos v on v.id = q.video_id where q.status in ('review', 'approved') and v.render_status <> 'failed' and q.batch < $1`, [batch])).rows[0].n as number;
-  if (!started && target && stock >= target * 2) return void (await note(`${stock} earlier reels are still waiting, so no new ones were made today. Approve or reject some.`));
-
-  for (const sr of open) {
-    if (started >= target + 3) return void (await note(`Some of today's reels could not be made (see "Being made"). They are tried again tomorrow.`));
-    const day = await nextDay(sr);
-    if (!day) continue; // every day of this series has its reel
-    const id = await queueAuto(sr, day);
+  if (singles < extras * ahead) {
+    if (failed >= 3) return void (await many());
+    // the last ones, so a small batch stays mostly Hinglish
+    const english = s.englishPerDay * ahead - single.filter((r) => r.english).length >= extras * ahead - singles;
+    const id = await queueAuto(null, null, english, ["physics", "chemistry", "maths"][singles % 3]);
     if (!id) return void (await note(NO_QUESTION));
-    started++;
-    ctx.log(`autopilot: ${sr.name} day ${day} queued ${id}`);
-  }
-  if (singles < extras) {
-    if (started >= target + 3) return void (await note(`Some of today's reels could not be made (see "Being made"). They are tried again tomorrow.`));
-    // the last ones of the day, so a small batch stays mostly Hinglish
-    const english = s.englishPerDay - single.filter((r) => r.english).length >= extras - singles;
-    const id = await queueAuto(null, null, english, ["physics", "chemistry", "maths"][started % 3]);
-    if (!id) return void (await note(NO_QUESTION));
-    ctx.log(`autopilot: single reel ${singles + 1}/${extras} queued ${id}`);
+    ctx.log(`autopilot: single reel ${singles + 1}/${extras * ahead} queued ${id}`);
   }
   await note(null);
 }
@@ -195,11 +205,77 @@ export const skipReel = (videoId: string, why: string) =>
 // ------------------------------------------------------------------ posting
 type Account = typeof t.igAccounts.$inferSelect;
 
-async function postingAccount(accountId: string | null): Promise<Account | null> {
+export async function postingAccount(accountId: string | null): Promise<Account | null> {
   const all = (await db.select().from(t.igAccounts)).filter((a) => a.accessTokenEnc && a.status === "active");
   if (accountId) return all.find((a) => a.id === accountId) ?? null;
   const handle = (await jeeSettings()).handle.replace(/^@/, "").toLowerCase();
   return all.find((a) => a.username.toLowerCase() === handle) ?? null;
+}
+
+/** The next approved reel takes this posting time. only: a series id, or "single" for reels outside the daily series. */
+async function claim(slot: Date, accountId: string, only: string | null = null): Promise<string | null> {
+  // the unique slot makes this safe to repeat; oldest day first, and within a day series 1, 2, 3
+  const { rows } = await pool.query(
+    `update post_queue set status = 'publishing', slot = $1, account_id = $2, attempts = 0, locked_until = null, error = null, updated_at = now()
+     where id = (select q.id from post_queue q join videos v on v.id = q.video_id
+                 left join jee_episodes e on e.video_id = q.video_id left join jee_series s on s.id = e.series_id
+                 where q.status = 'approved' and v.render_status = 'done' and v.brief->>'postedAt' is null
+                   and ($3::text is null or case when $3 = 'single' then not coalesce(s.autopilot and s.active, false) else s.id::text = $3 end)
+                   -- Day 2 never goes out before Day 1
+                   and not (coalesce(s.autopilot, false) and exists (select 1 from jee_episodes b where b.series_id = e.series_id and b.day < e.day and b.posted_at is null))
+                 order by coalesce(q.batch, (q.approved_at at time zone 'Asia/Kolkata')::date), s.created_at nulls last, e.day, q.approved_at limit 1 for update of q skip locked)
+       and not exists (select 1 from post_queue where slot = $1)
+     returning video_id`,
+    [slot, accountId, only],
+  );
+  return (rows[0]?.video_id as string) ?? null;
+}
+
+const MISSED_MS = 20 * 60_000;
+/** Every series (and every extra single reel) gets the best time of the day for it. A reel approved too late takes the best time that is left. */
+export async function bestTimes(ctx: JeeCtx, accountId: string, perDay: number, now = Date.now()) {
+  const series = await db.select().from(t.jeeSeries).where(and(eq(t.jeeSeries.active, true), eq(t.jeeSeries.autopilot, true))).orderBy(asc(t.jeeSeries.createdAt));
+  const [other] = (await pool.query(
+    `select count(*)::int as n from post_queue q join videos v on v.id = q.video_id left join jee_episodes e on e.video_id = q.video_id left join jee_series s on s.id = e.series_id
+     where q.status = 'approved' and v.render_status = 'done' and not coalesce(s.autopilot and s.active, false)`,
+  )).rows;
+  const singles = Math.max(perDay - series.length, other.n ? 1 : 0);
+  const keys = [...series.map((x) => ({ key: x.id, series: x.id as string | null })), ...Array.from({ length: Math.max(0, singles) }, (_, i) => ({ key: `single-${i + 1}`, series: null as string | null }))];
+  const today = istDate(now), tomorrow = istDate(now + 86_400_000);
+  let seen: Seen[] | null = null;
+  const learned = async () => (seen ??= compare(await reelResults(accountId)));
+  const soon = now + 10 * 60_000;
+
+  for (const date of [today, tomorrow]) {
+    const rows = await db.select().from(t.postPlan).where(eq(t.postPlan.date, date));
+    // a paused or deleted series leaves its time free
+    const gone = rows.filter((r) => !r.done && !r.key.startsWith("single-") && !keys.some((k) => k.key === r.key));
+    for (const r of gone) await db.delete(t.postPlan).where(and(eq(t.postPlan.date, date), eq(t.postPlan.key, r.key)));
+    const missing = keys.filter((k) => !rows.some((r) => r.key === k.key));
+    if (!missing.length) continue;
+    const taken = rows.filter((r) => r.at && !gone.includes(r)).map((r) => r.at!);
+    const picks = planDay(date, missing, await learned(), { taken, notBefore: soon, now });
+    for (const k of missing) {
+      const p = picks.find((x) => x.key === k.key);
+      await db.insert(t.postPlan).values({ date, key: k.key, at: p?.at ?? null, why: p?.why ?? "No time was left on this day" }).onConflictDoNothing();
+    }
+    ctx.log(`autopilot: posting times ${date}: ${picks.map((p) => new Date(+p.at + 5.5 * 3600_000).toISOString().slice(11, 16)).join(", ") || "none left"}`);
+  }
+
+  const rows = await db.select().from(t.postPlan).where(eq(t.postPlan.date, today));
+  for (const r of rows.filter((x) => !x.done && x.at && +x.at <= now).sort((a, b) => +a.at! - +b.at!)) {
+    const k = keys.find((x) => x.key === r.key);
+    if (!k) continue;
+    const videoId = await claim(r.at!, accountId, k.series ?? "single");
+    const mine = and(eq(t.postPlan.date, today), eq(t.postPlan.key, r.key));
+    if (videoId) await db.update(t.postPlan).set({ done: true, videoId }).where(mine);
+    else if (now - +r.at! > MISSED_MS) {
+      // nothing was approved in time: the best time that is left today
+      const taken = (await db.select().from(t.postPlan).where(eq(t.postPlan.date, today))).filter((x) => x.key !== r.key && x.at).map((x) => x.at!);
+      const [p] = planDay(today, [k], await learned(), { taken, notBefore: soon, now, explore: false });
+      await db.update(t.postPlan).set({ at: p?.at ?? null, why: p ? "Best time left today; no approved reel was ready at the first one" : "No approved reel was ready today" }).where(mine);
+    }
+  }
 }
 
 let posting = false;
@@ -210,20 +286,8 @@ export async function postLoop(ctx: JeeCtx) {
     const s = await settings();
     if (s?.enabled) {
       const account = await postingAccount(s.accountId);
-      for (const slot of account ? dueSlots(s.postTimes) : []) {
-        // the unique slot makes this safe to repeat; oldest day first, and within a day series 1, 2, 3
-        await pool.query(
-          `update post_queue set status = 'publishing', slot = $1, account_id = $2, attempts = 0, locked_until = null, error = null, updated_at = now()
-           where id = (select q.id from post_queue q join videos v on v.id = q.video_id
-                       left join jee_episodes e on e.video_id = q.video_id left join jee_series s on s.id = e.series_id
-                       where q.status = 'approved' and v.render_status = 'done' and v.brief->>'postedAt' is null
-                         -- Day 2 never goes out before Day 1
-                         and not (coalesce(s.autopilot, false) and exists (select 1 from jee_episodes b where b.series_id = e.series_id and b.day < e.day and b.posted_at is null))
-                       order by coalesce(q.batch, (q.approved_at at time zone 'Asia/Kolkata')::date), s.created_at nulls last, q.approved_at limit 1 for update of q skip locked)
-             and not exists (select 1 from post_queue where slot = $1)`,
-          [slot, account!.id],
-        );
-      }
+      if (account && s.postMode === "fixed") for (const slot of dueSlots(s.postTimes)) await claim(slot, account.id);
+      if (account && s.postMode !== "fixed") await bestTimes(ctx, account.id, s.perDay);
     }
     // also posts that a restart interrupted; a post already on its way is finished even when the autopilot is turned off
     for (;;) {
@@ -294,7 +358,7 @@ async function postOne(ctx: JeeCtx, id: string) {
       await tx.update(t.postQueue).set({ status: "posted", igMediaId: mediaId, permalink: link, postedAt, error: null, lockedUntil: null, updatedAt: postedAt }).where(eq(t.postQueue.id, id));
       await tx.update(t.videos).set({ brief: sql`${t.videos.brief} || ${JSON.stringify({ postedAt: postedAt.toISOString() })}::jsonb` }).where(eq(t.videos.id, row.videoId));
       await tx.update(t.jeeEpisodes).set({ postedAt, updatedAt: postedAt }).where(eq(t.jeeEpisodes.videoId, row.videoId));
-      if (mediaId) await tx.insert(t.posts).values({ videoId: row.videoId, accountId: acc.id, igMediaId: mediaId, permalink: link, caption, publishedAt: postedAt }).onConflictDoNothing();
+      if (mediaId) await tx.insert(t.posts).values({ videoId: row.videoId, accountId: acc.id, igMediaId: mediaId, permalink: link, caption, publishedAt: postedAt }).onConflictDoUpdate({ target: t.posts.igMediaId, set: { videoId: row.videoId } });
     });
     ctx.log(`autopilot: ${tag} posted to @${acc.username} ${link ?? ""}`);
   } catch (e) {
