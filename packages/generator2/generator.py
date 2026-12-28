@@ -2,14 +2,17 @@
   generator.py patterns <concept>          check the answer, then draw every pattern that fits it, to choose from
   generator.py make <concept> <number | name> [--voice name] [--english]  render the chosen pattern + its Instagram caption
 --english uses <concept>/reel.en.json, the same reel with every word in English, and an English voice.
-Without --voice, the voice is picked from the question, so different reels sound different."""
-import copy, hashlib, json, os, pathlib, shutil, subprocess, sys
+"make" records with ElevenLabs and needs ELEVENLABS_API_KEY. --voice (and --student, for the Chat pattern) takes a name from
+generator.json or any ElevenLabs voice id. Without it the voice is picked from the question, so different reels sound different."""
+import copy, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent
 CFG = json.loads((ROOT / "generator.json").read_text())
 PATTERNS = {p["id"]: p for p in CFG["patterns"]}
 
 ENGLISH = "--english" in sys.argv
 if ENGLISH: CFG["cta"].update(CFG["english"]["cta"])
+
+KEY = os.environ.pop("ELEVENLABS_API_KEY", None)   # only the voice step gets the key, never the browser that runs AI-written drawings
 
 def stop(msg): sys.exit("STOP: " + msg)
 
@@ -32,12 +35,21 @@ def load(slug):
     if reel.get("recommend", {}).get("pattern") not in PATTERNS: stop("recommend.pattern must be one of " + ", ".join(PATTERNS))
     return d, reel, (d / "out" if "/" in slug else ROOT / "out" / slug)
 
+def named(flag):
+    if flag not in sys.argv: return None
+    v = (sys.argv[sys.argv.index(flag) + 1:] or [""])[0]
+    known = next((x for x in CFG["voices"] if v.lower() in (x["name"].lower(), x["id"].lower())), None)
+    if known: return known
+    return {"id": v, "name": v} if re.fullmatch("[A-Za-z0-9]{15,40}", v) else stop(f"no voice '{v}': use an ElevenLabs voice id or " + ", ".join(x["name"] for x in CFG["voices"]))
+
+def voices(want):
+    """Voices of this language, and of this gender if there are any."""
+    pool = [v for v in CFG["voices"] if (v["lang"] == "en") == ENGLISH]
+    return [v for v in pool if want == "any" or v["gender"] == want] or pool
+
 def pick_voice(base, pid):
-    want = PATTERNS[pid]["voices"]; pool = [v["id"] for v in CFG["voices"] if want in ("any", v["gender"]) and (v.get("lang") == "en") == ENGLISH]
-    if "--voice" in sys.argv:
-        v = (sys.argv[sys.argv.index("--voice") + 1:] or [""])[0].lower()
-        return v if v in pool else stop(f"{pid} needs one of these voices: " + ", ".join(pool))
-    return pool[seed(base["question"]["text"] + pid) % len(pool)]
+    pool = voices(PATTERNS[pid]["voices"])
+    return named("--voice") or pool[seed(base["question"]["text"] + pid) % len(pool)]
 
 HINDI = ("शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस "
          "तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चौवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास").split()
@@ -66,12 +78,12 @@ def fits(base, pid): return not PATTERNS[pid].get("needs") or bool(base.get(PATT
 def build(d, base, pid, out):
     """One concept file -> the version for this pattern, in <out>/<pattern>/"""
     p, r = PATTERNS[pid], copy.deepcopy(base)
-    r.update(format=pid, voice=pick_voice(base, pid), speed=p["speed"]); r["theme"] = p.get("theme", r["theme"])
+    r.update(format=pid, voice=pick_voice(base, pid)["id"], speed=p["speed"]); r["theme"] = p.get("theme", r["theme"])
     if pid == "chat":
         r["chat"] = {"name": CFG["english"]["labels"]["JEE wali Didi"] if ENGLISH else "JEE wali Didi", "sub": "online"}
         for s in r["scenes"]:
             s.setdefault("crop", [440, 1330])
-            if s["type"] == "hook": s["lines"][-1].update(by="student", voice="boy")   # the viewer's doubt
+            if s["type"] == "hook": s["lines"][-1].update(by="student")   # the viewer's doubt
     over = r.pop("patterns", {}).get(pid, {})
     for i, change in over.pop("scenes", {}).items(): r["scenes"][int(i)].update(change)
     r.update(over)
@@ -83,12 +95,10 @@ def build(d, base, pid, out):
         r["scenes"].insert(last("question"), {"type": "board", "title": wrong["title"], "lines": wrong["lines"], "steps": wrong["steps"], "wrongAt": wrong["wrongStep"], "special": True})
     asked = r.pop("asked", None)
     if asked and asked["years"]: r["scenes"].insert(0, asked_scene(asked))
-    student = CFG["students"][seed(r["question"]["text"]) % len(CFG["students"])]["id"]
-    for s in r["scenes"]:
-        for l in s["lines"]:
-            if l.get("by") == "student" and not ENGLISH: l["voice"] = student
-            elif l.get("by") == "student": l["voice"] = next(v["id"] for v in CFG["voices"] if v.get("lang") == "en" and v["gender"] == "male")
-            else: l.pop("voice", None)
+    student = (named("--student") or voices("male")[0])["id"]
+    for l in (l for s in r["scenes"] for l in s["lines"]):
+        l.pop("voice", None)
+        if l.get("by") == "student": l["voice"] = student
     c = r["cta"] = {**CFG["cta"], **r.get("cta", {})}   # the closing call to action, spoken and full screen
     r["scenes"][-1]["lines"].append({"say": c["say"], "cap": c["cap"], "sfx": "whoosh", "pause": 1.1, "end": True})
     o = out / pid; shutil.rmtree(o, ignore_errors=True); o.mkdir(parents=True)
@@ -98,8 +108,8 @@ def build(d, base, pid, out):
     (o / "reel.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
     return o
 
-def run(*cmd):
-    if subprocess.run([str(c) for c in cmd]).returncode: sys.exit(1)
+def run(*cmd, env=None):
+    if subprocess.run([str(c) for c in cmd], env=env).returncode: sys.exit(1)
 
 def caption(reel):
     q, c = reel["post"], {**CFG["cta"], **reel.get("cta", {})}
@@ -123,7 +133,7 @@ def main():
     if pid not in PATTERNS: stop(f"no pattern '{c}'")
     if not fits(reel, pid): stop(f"{pid} needs \"{PATTERNS[pid]['needs']}\" in reel.json")
     o = build(d, reel, pid, out)
-    run(sys.executable, ROOT / "engine/voice.py", o, o); run("node", ROOT / "engine/render.js", o, o, *sys.argv[4:])
+    run(sys.executable, ROOT / "engine/voice.py", o, o, env={**os.environ, **({"ELEVENLABS_API_KEY": KEY} if KEY else {})}); run("node", ROOT / "engine/render.js", o, o, *sys.argv[4:])
     if "--stills" in sys.argv: return
     mp4 = o.parent / f"{d.name}-{pid}.mp4"; (o / f"{pid}.mp4").replace(mp4)
     (o.parent / "caption.txt").write_text(caption(reel)); print("voice:  ", json.loads((o / "reel.json").read_text())["voice"]); print("reel:   ", mp4); print("caption:", o.parent / "caption.txt")

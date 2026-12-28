@@ -149,13 +149,14 @@ async function claim() {
 async function run(videoId: string) {
   const video = await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) });
   if (!video) throw new Error("video not found");
-  // Generator 2.0 has its own free voice: no ElevenLabs credits needed
-  if (isGen2(video.brief)) return runGen2(jeeCtx, videoId);
-  if (video.format === "toon" || video.format === "jee") {
+  // Generator 2.0 writes and draws first; it needs the voice only once a pattern is chosen
+  const drawing = isGen2(video.brief) && !video.brief.pattern;
+  if (!drawing && (video.format === "toon" || video.format === "jee")) {
     // fail fast (before paying for a script) when the voice account is empty; these jobs restart by themselves later
     const left = await voiceCreditsLeft((await loadKeys()).elevenlabs?.key);
     if (left !== null && left < 900) throw new Error(`${QUOTA} ElevenLabs is out of credits (${Math.max(0, left)} characters left). Top up at elevenlabs.io; this reel will restart automatically.`);
   }
+  if (isGen2(video.brief)) return runGen2(jeeCtx, videoId);
   if (video.format === "toon") return runToon(videoId);
   if (video.format === "jee") return runJee(jeeCtx, videoId);
   if (!video.planId) throw new Error("video has no plan");

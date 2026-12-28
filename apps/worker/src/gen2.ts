@@ -1,10 +1,10 @@
 /**
  * Generator 2.0, worker side. Two short jobs around one human choice:
  *   1. question -> Claude solves and writes the concept (a second solve runs beside it) -> a preview of every pattern -> status "storyboard"
- *   2. the user picks a pattern -> status "approved" -> free voice + render -> mp4 + Instagram caption
+ *   2. the user picks a pattern -> status "approved" -> ElevenLabs voice + render -> mp4 + Instagram caption
  * Drawing and voice live in packages/generator2 (Python + headless Chrome).
  */
-import { checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question } from "@reels/ai";
+import { addVoiceChars, checkAnswer, repairConcept, reviewConcept, solveBlind, toEnglish, writeConcept, writeEnglish, type Gen2Check, type Gen2Concept, type Gen2English, type Gen2Guide, type Gen2Question } from "@reels/ai";
 import { db, schema as t } from "@reels/db";
 import { ensureBrowser } from "@remotion/renderer";
 import { eq, sql } from "drizzle-orm";
@@ -15,13 +15,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askedLine, countAsked, type Asked } from "./asked";
 import { jeeSettings, type JeeCtx } from "./jee";
+import { accountVoices, nextVoice, type Voice } from "./voices";
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "generator2");
 const PYTHON = join(HOME, ".venv", "bin", "python");
-const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: { id: string; gender: string; lang?: string }[] };
+const CONFIG = JSON.parse(readFileSync(join(HOME, "generator.json"), "utf8")) as { id: string; name: string; patterns: { id: string; name: string; voices: string }[]; voices: Voice[] };
 
 export type Gen2Brief = { kind: "gen2"; question: Gen2Question; pattern?: string | null; /** "en": the whole reel in English */ lang?: string | null; jeeQuestionId?: string | null; seriesId?: string | null; day?: number | null };
-export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; voice?: { id: string; at: string } };
+export type Gen2Script = { generator: string; reel: Gen2Concept["reel"]; visuals: string; check: Gen2Check; /** how often this type came in JEE Main; the reel opens with it */ asked?: Asked | null; english?: Gen2English; voice?: { id: string; name?: string; at: string } };
 export const isGen2 = (brief: unknown): brief is Gen2Brief => (brief as { kind?: string } | null)?.kind === "gen2";
 
 const guide = (): Gen2Guide => {
@@ -44,12 +45,16 @@ async function browserPath() {
 }
 
 /** Run generator.py without blocking the worker; it prints "PROGRESS 0.42" while rendering. */
-async function generator(args: string[], timeoutS: number, onProgress?: (p: number) => void): Promise<{ ok: boolean; err: string }> {
+async function generator(args: string[], timeoutS: number, onProgress?: (p: number) => void, elevenKey?: string): Promise<{ ok: boolean; err: string }> {
   if (!existsSync(PYTHON)) throw new Error("Generator 2.0 is not set up on this worker: run packages/generator2/setup.sh");
   // the child draws AI-written animation code: it gets a clean environment, without database or API keys
   const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "/tmp", LANG: "C.UTF-8", PYTHONUNBUFFERED: "1", GEN2_BROWSER: await browserPath() };
+  // generator.py hands the key to the voice step only, never to the browser
+  if (elevenKey) env.ELEVENLABS_API_KEY = elevenKey;
+  if (elevenKey && process.env.ELEVENLABS_BASE_URL) env.ELEVENLABS_BASE_URL = process.env.ELEVENLABS_BASE_URL;
   if (process.env.GEN2_TABS) env.GEN2_TABS = process.env.GEN2_TABS;
-  return new Promise((resolve, reject) => {
+  let out = "";
+  const done = await new Promise<{ ok: boolean; err: string }>((resolve, reject) => {
     const c = spawn(PYTHON, [join(HOME, "generator.py"), ...args], { cwd: HOME, env: env as NodeJS.ProcessEnv, detached: true });
     let err = "";
     // a drawing with an endless loop must not hang the worker: stop the whole process group
@@ -62,6 +67,7 @@ async function generator(args: string[], timeoutS: number, onProgress?: (p: numb
       }
     }, timeoutS * 1000);
     c.stdout.on("data", (d: Buffer) => {
+      out += d.toString();
       const p = [...d.toString().matchAll(/PROGRESS ([\d.]+)/g)].at(-1);
       if (p) onProgress?.(Number(p[1]));
     });
@@ -69,17 +75,14 @@ async function generator(args: string[], timeoutS: number, onProgress?: (p: numb
     c.on("error", (e) => (clearTimeout(timer), reject(e)));
     c.on("close", (code) => (clearTimeout(timer), resolve({ ok: code === 0, err: err.trim() })));
   });
+  // paid for even when the render fails afterwards
+  for (const m of out.matchAll(/ELEVENLABS_CHARS (\d+)/g)) addVoiceChars(Number(m[1]));
+  return done;
 }
 
-/** The voice that fits the pattern and was used longest ago, so reels in a row never sound the same. */
-export function nextVoice(want: string, used: Map<string, string>, english = false) {
-  const pool = CONFIG.voices.filter((v) => (want === "any" || v.gender === want) && (v.lang === "en") === english);
-  return pool.reduce((a, b) => ((used.get(b.id) ?? "") < (used.get(a.id) ?? "") ? b : a)).id;
-}
-
-async function chooseVoice(want: string, english: boolean) {
+async function voicesUsed() {
   const rows = await db.select({ id: sql<string>`script->'voice'->>'id'`, at: sql<string>`max(script->'voice'->>'at')` }).from(t.videos).where(sql`script->'voice'->>'id' is not null`).groupBy(sql`script->'voice'->>'id'`);
-  return nextVoice(want, new Map(rows.map((r) => [r.id, r.at])), english);
+  return new Map(rows.map((r) => [r.id, r.at]));
 }
 
 const igText = (post: Gen2Concept["reel"]["post"], s: { ctaKeyword: string; handle: string }, asked: string) =>
@@ -214,16 +217,31 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       const enText = igText(toEnglish(script.reel, script.english).post, s, askedLine(script.asked, true));
       if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
     }
-    // written down before the work starts, so a second reel started meanwhile takes another voice
-    script.voice = { id: await chooseVoice(pattern.voices, english), at: new Date().toISOString() };
-    await ctx.set(videoId, { renderStatus: "voicing", script: script as unknown as Record<string, unknown> });
-    await stage(`Recording the voice (${pattern.name})`, 0.05);
-    let rendering = false;
-    const r = await generator(["make", dir, pattern.id, "--voice", script.voice.id, ...flags], 1800, (p) => {
-      if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
-      rendering = true;
-      void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);
-    });
+    const eleven = (await ctx.loadKeys()).elevenlabs?.key;
+    if (!eleven) throw new Error("Connect ElevenLabs in Settings to record the voice, then press Try again.");
+    const [all, used] = await Promise.all([accountVoices(eleven, CONFIG.voices), voicesUsed()]);
+    const gone: string[] = [];
+    let r: { ok: boolean; err: string };
+    for (;;) {
+      const voice = nextVoice(all, pattern.voices, english, used, gone);
+      if (!voice) throw new Error("No ElevenLabs voice could be used. Add a Hindi or English voice to the ElevenLabs account.");
+      const student = pattern.id === "chat" ? nextVoice(all, "male", english, used, [...gone, voice.id]) : undefined;
+      // written down before the work starts, so a second reel started meanwhile takes another voice
+      script.voice = { id: voice.id, name: voice.name, at: new Date().toISOString() };
+      await ctx.set(videoId, { renderStatus: "voicing", script: script as unknown as Record<string, unknown> });
+      await stage(`Recording the voice (${pattern.name}, ${voice.name})`, 0.05);
+      let rendering = false;
+      r = await generator(["make", dir, pattern.id, "--voice", voice.id, ...(student ? ["--student", student.id] : []), ...flags], 1800, (p) => {
+        if (!rendering) void ctx.set(videoId, { renderStatus: "rendering" }).then(undefined, () => undefined);
+        rendering = true;
+        void stage(`Rendering ${pattern.name} ${Math.round(p * 100)}%`, 0.15 + p * 0.8);
+      }, eleven);
+      // a voice can be removed from the account or need a higher plan: take the next one
+      const missing = !r.ok && r.err.match(/VOICE (\w+) cannot be used/)?.[1];
+      if (!missing) break;
+      ctx.log(`${videoId.slice(0, 8)} ${r.err.slice(-300)}`);
+      gone.push(missing);
+    }
     if (!r.ok) throw new Error(`render failed: ${r.err.slice(-900)}`);
     const mp4 = join(dir, "out", `${reelId}-${pattern.id}.mp4`);
     const jpg = join(dir, "thumb.jpg");

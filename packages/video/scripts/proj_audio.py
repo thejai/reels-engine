@@ -1,6 +1,6 @@
 """Voice + timing for the projectile reels. Usage: proj_audio.py <reel dir with script.json>
 Writes audio.wav and timeline.json (line times and 3D event times) next to the script.
-Uses the Generator 2.0 voice engine (free, local)."""
+Sounds and music come from Generator 2.0; scripts without a voiceId use its earlier free voice."""
 import json, math, pathlib, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -29,12 +29,13 @@ def main(d: pathlib.Path):
             x = x / np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) * 0.17
             clips.append(x)
     else:
-        tuned = V.VOICES[voice].get("tuned")
-        V.CACHE.mkdir(parents=True, exist_ok=True)
-        V.make_bank()
+        import localvoice as L  # the earlier free voice: packages/generator2/setup.sh --local-voice
+        tuned = L.VOICES[voice].get("tuned")
+        L.CACHE.mkdir(parents=True, exist_ok=True)
+        L.make_bank()
         with ProcessPoolExecutor(4) as ex:
-            clips = list(ex.map(V.speak, [(l["say"], voice, speed) for l in sc["lines"]]))
-        clips = [V.polish(x) if tuned else x for x in clips]
+            clips = list(ex.map(L.speak, [(l["say"], voice, speed) for l in sc["lines"]]))
+        clips = [L.polish(x) if tuned else x for x in clips]
 
     t, ev, lines, placed, fx = 0.15, {}, [], [], []
 

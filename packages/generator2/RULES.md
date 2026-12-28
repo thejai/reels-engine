@@ -9,7 +9,7 @@
 - The concept decides the length, never a fixed number of seconds. Clarity comes first: explain until a student who did not know the topic understands why the answer is right, then stop. A one-step idea may need 30 seconds (8 to 10 spoken lines), a normal question about 60 (14 to 18), a hard multi-step one 90 (up to 26). Never pad an easy one, never rush or skip a step of a hard one.
 - One small step per line, each under about 14 words. Say why, not only what: where the formula comes from, what each symbol is in the picture, and why this formula applies here. Friendly "tum" tone.
 - The voice is calm and leaves a short silence after every line by itself. Add `"pause": 0.8` or more after a surprising or difficult line, so the picture can sink in.
-- `say` is what the Hindi voice reads: Devanagari only, English words transliterated, every symbol and number spelled out ("वी स्क्वेयर", "रूट टू"). No Latin letters, digits or symbols in `say`.
+- `say` is what the voice reads: Devanagari only, English words transliterated, every symbol and number spelled out ("वी स्क्वेयर", "रूट टू"). No Latin letters, digits or symbols in `say`.
 - The voice changes from reel to reel and can be a man or a woman: outside the Chat pattern never use first-person forms that show gender ("बताता हूँ", "रुकती हूँ"); say "देखो", "चलो", "हम" forms instead.
 - `cap` is the same line in Roman Hinglish, at most about 55 characters and one emoji. Keep symbols in the correct case (m is not M). No Devanagari.
 - Intro is about 3 seconds: title "Aaj ka concept: *Topic*" and one catchy line. Vary that line from reel to reel.
@@ -30,7 +30,7 @@
 - `$latex$` and `*highlight*` work in titles, question, options, step text and tip, but not in `cap`: use Unicode there (v², √, θ).
 - Board `steps` [{tex or text, at, write, hl?}], at most 4 per board, short enough for one line. `tex` is LaTeX without `$`; `text` may contain `$...$`; `write` is the writing time in seconds. `at` is the index of the spoken line that writes it. `hl` marks the result. `answer` has a `tip` (one memorable line).
 - Titles wrap by themselves, at most two lines: up to about 34 characters; question, board and answer titles one line.
-- `patterns.chat.scenes`: a real dialogue for the Chat pattern, keyed by scene index ("0", "1", ...), as `{"0": {"visual": null, "lines": [...]}, "1": {"lines": [...]}}`: override every scene, each with full replacement `lines`. The student's lines have `"by": "student", "voice": "boy"` and ask the viewer's real doubts; the senior ("Didi", female, "रुकती हूँ" forms) answers; her lines need no `by` or `voice`. Keep the same number of lines in every scene, because steps and drawings are timed by line index.
+- `patterns.chat.scenes`: a real dialogue for the Chat pattern, keyed by scene index ("0", "1", ...), as `{"0": {"visual": null, "lines": [...]}, "1": {"lines": [...]}}`: override every scene, each with full replacement `lines`. The student's lines have `"by": "student"` and ask the viewer's real doubts; the senior ("Didi", female, "रुकती हूँ" forms) answers; her lines need no `by`. Keep the same number of lines in every scene, because steps and drawings are timed by line index.
 
 # Animation (visuals.js)
 - Plain JavaScript for a 1080 x 1920 canvas: `VISUALS.name = (g, s, o) => { ... }`, called for every frame. `s.t` seconds into the scene, `s.dur` its length, `s.since(i)` seconds since spoken line i began (negative before, -Infinity if there is no such line), `s.lines[i].start` and `.end` in seconds, `o` the scene's `visual` object.

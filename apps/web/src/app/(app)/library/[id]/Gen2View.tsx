@@ -12,7 +12,8 @@ import { LiveRefresh } from "../LiveRefresh";
 type Script = {
   reel?: { analysis: { topic: string; key_idea: string; common_mistake: string; solution: string }; recommend: { pattern: string; why: string }; scenes: { type: string; lines: { cap: string }[] }[] };
   check?: { ok: boolean; note: string };
-  voice?: { id: string };
+  /** name is missing on reels made with the earlier voices */
+  voice?: { id: string; name?: string };
   /** missing on reels made before this existed */
   asked?: { years: number[]; papers: number; from: number; to: number; hits: { paper: string; text: string }[] } | null;
 };
@@ -29,6 +30,7 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
   const open = boards.filter((b) => b.nextFree);
   const drawn = new Set(v.renderStatus === "storyboard" ? (await db.select({ p: schema.jeePreviews.pattern }).from(schema.jeePreviews).where(eq(schema.jeePreviews.videoId, v.id))).map((x) => x.p) : []);
   const patterns = generator.patterns.filter((p) => drawn.has(p.id));
+  const noCredits = /^QUOTA:|quota_exceeded/.test(v.error ?? "");
   const pct = Math.round(v.progress * 100);
 
   return (
@@ -41,7 +43,7 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
           {generator.name}
           {chosen ? ` · ${chosen.name}` : ""}
           {chosen && brief.lang === "en" ? " · English" : ""}
-          {chosen && voice ? ` · Voice: ${voice.id[0]!.toUpperCase()}${voice.id.slice(1)}` : ""}
+          {chosen && voice ? ` · Voice: ${voice.name ?? voice.id[0]!.toUpperCase() + voice.id.slice(1)}` : ""}
           {brief.question.source ? ` · ${brief.question.source}` : ""}
         </div>
       </div>
@@ -93,8 +95,8 @@ export async function Gen2View({ v }: { v: typeof schema.videos.$inferSelect }) 
 
       {v.renderStatus === "failed" && (
         <section className="panel max-w-2xl space-y-3">
-          <div className="font-semibold text-red-300">{v.stage === "Cancelled" ? "Cancelled" : "This reel could not be made"}</div>
-          {v.stage !== "Cancelled" && <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-red-200/80">{v.error}</div>}
+          <div className="font-semibold text-red-300">{v.stage === "Cancelled" ? "Cancelled" : noCredits ? "Waiting for ElevenLabs credits" : "This reel could not be made"}</div>
+          {v.stage !== "Cancelled" && <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-red-200/80">{noCredits ? "The voice account is empty. Top up at elevenlabs.io: this reel restarts by itself within 10 minutes of that." : v.error}</div>}
           <div className="flex gap-2">
             <form action={retryGen2.bind(null, v.id)}>
               <button className="btn">Try again</button>

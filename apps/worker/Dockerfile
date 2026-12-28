@@ -9,7 +9,7 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
-# Generator 2.0: free Hindi voice (about 400 MB), baked into the image
+# Generator 2.0: Python for the sound (the voice itself comes from ElevenLabs)
 RUN packages/generator2/setup.sh
 # fetch Chrome and pre-bundle the video project at build time (no work at boot)
 RUN cd apps/worker && ./node_modules/.bin/tsx src/prebuild.ts
