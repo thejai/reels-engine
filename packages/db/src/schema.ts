@@ -358,7 +358,7 @@ export const jeeSettings = pgTable("jee_settings", {
   enabled: boolean("enabled").notNull().default(true),
   /** local time (Asia/Kolkata) the daily reel is generated, "06:00" */
   dailyAt: text("daily_at").notNull().default("06:00"),
-  cta: text("cta").notNull().default("Comment LINK करो, पूरा mock paper भेजेंगे, या bio में link से download करो।"),
+  cta: text("cta").notNull().default("Comment में LINK लिखो, full mock papers भेजेंगे!\nIIT Bombay के alumni का बनाया mock paper चाहिए, तो bio के link पर click करो!\nरोज़ ऐसे सवालों के लिए follow कर लो!"),
   ctaKeyword: text("cta_keyword").notNull().default("LINK"),
   handle: text("handle").notNull().default("@crackjeemains.in"),
   language: text("language").notNull().default("hinglish"),

@@ -19,8 +19,8 @@ export default async function JeeSettings() {
             <input name="handle" defaultValue={s?.handle ?? "@crackjeemains.in"} className="input" />
           </div>
           <div>
-            <label className="label">Ending CTA (spoken + on screen)</label>
-            <textarea name="cta" rows={3} defaultValue={s?.cta ?? ""} className="input resize-none" />
+            <label className="label">Ending CTA (spoken + on screen), one sentence on each line, up to 4</label>
+            <textarea name="cta" rows={5} defaultValue={s?.cta ?? ""} className="input resize-none" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

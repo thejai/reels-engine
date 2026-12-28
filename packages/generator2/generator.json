@@ -5,13 +5,21 @@
   "cta": {
     "handle": "@crackjeemains.in",
     "headline": "Roz ek concept, *bina ratte ke*",
-    "say": "फॉलो करो, और कमेंट में लिंक लिखो, मॉक पेपर भेजेंगे!",
-    "cap": "Follow karo, aur comment mein LINK likho!",
+    "say": "कमेंट में लिंक लिखो, full mock papers भेजेंगे!",
+    "cap": "Comment mein LINK likho, full mock papers bhejenge!",
     "keyword": "LINK",
-    "offer": "Poora mock paper bhejenge"
+    "offer": "Full mock papers bhejenge",
+    "more": [
+      { "show": "bio", "say": "और आई आई टी Bombay के alumni का बनाया mock paper चाहिए, तो bio के लिंक पे click करो!", "cap": "IIT Bombay alumni ka mock paper: bio ke link pe click karo!", "offer": "IIT Bombay alumni ka mock paper" },
+      { "show": "follow", "say": "और रोज़ ऐसे सवालों के लिए, फॉलो कर लो!", "cap": "Roz aise sawaalon ke liye follow kar lo!" }
+    ]
   },
   "english": {
-    "cta": { "headline": "One concept a day, *no rote learning*", "say": "Follow, and comment the word link. We will send you the mock paper!", "cap": "Follow, and comment LINK!", "offer": "We send you the full mock paper" },
+    "cta": { "headline": "One concept a day, *no rote learning*", "say": "Comment the word link, and we will send you the full mock papers!", "cap": "Comment LINK for the full mock papers!", "offer": "We send full mock papers",
+      "more": [
+        { "show": "bio", "say": "Want the mock paper made by I I T Bombay alumni? Click the link in our bio!", "cap": "Mock paper by IIT Bombay alumni: click the link in bio!", "offer": "Mock paper by IIT Bombay alumni" },
+        { "show": "follow", "say": "And follow us for a question like this every day!", "cap": "Follow for a question like this every day!" }
+      ] },
     "labels": { "GALTI PAKDO": "SPOT THE MISTAKE", "GALAT!": "WRONG!", "SABOOT": "EVIDENCE", "Save karo": "Save this", "Dost ko bhejo": "Send to a friend", "JEE wali Didi": "JEE Mentor" }
   },
   "voices": [

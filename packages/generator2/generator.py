@@ -123,8 +123,10 @@ def build(d, base, pid, out):
     for l in (l for s in r["scenes"] for l in s["lines"]):
         l.pop("voice", None)
         if l.get("by") == "student": l["voice"] = student
-    c = r["cta"] = {**CFG["cta"], **r.get("cta", {})}   # the closing call to action, spoken and full screen
-    r["scenes"][-1]["lines"].append({"say": c["say"], "cap": c["cap"], "sfx": "whoosh", "pause": 1.1, "end": True})
+    c = r["cta"] = closing(r.get("cta", {}))   # the closing call to action, spoken and full screen
+    more = c.get("more") or []   # further calls, one line each: the bio link, following the page
+    r["scenes"][-1]["lines"].append({"say": c["say"], "cap": c["cap"], "sfx": "whoosh", "pause": .25 if more else 1.1, "end": True})
+    for k, l in enumerate(more): r["scenes"][-1]["lines"].append({"say": l["say"], "cap": l["cap"], "pause": 1.1 if k == len(more) - 1 else .25, **({"sfx": "pop"} if l.get("show") == "bio" else {})})
     o = out / pid; shutil.rmtree(o, ignore_errors=True); o.mkdir(parents=True)
     for f in d.iterdir():
         if f.is_file() and f.name not in ("reel.json", "reel.en.json", "check.py"): shutil.copy(f, o)
@@ -135,9 +137,12 @@ def build(d, base, pid, out):
 def run(*cmd, env=None):
     if subprocess.run([str(c) for c in cmd], env=env).returncode: sys.exit(1)
 
+def closing(own):   # a reel's own call to action never gets the default further lines
+    return {**CFG["cta"], **({"more": []} if own else {}), **own}
+
 def caption(reel):
-    q, c = reel["post"], {**CFG["cta"], **reel.get("cta", {})}
-    ask = (f'💬 Comment "{c["keyword"]}": {c["offer"]}\n' if c["keyword"] and c["offer"] else "") + c["handle"]
+    q, c = reel["post"], closing(reel.get("cta", {}))
+    ask = (f'💬 Comment "{c["keyword"]}": {c["offer"]}\n' if c["keyword"] and c["offer"] else "") + "".join(f"🔗 {l['offer']}: link in bio\n" for l in c.get("more") or [] if l.get("show") == "bio" and l.get("offer")) + c["handle"]
     s = reel.get("series"); first = [f"Day {s['day']} of {s['line'].replace('*', '')} 🔥"] if s else []
     return "\n\n".join(first + [q["hook"], q["value"], q["question"], q["follow"], ask, q["hashtags"]]) + "\n"
 

@@ -236,7 +236,7 @@ const Cta: React.FC<{ script: JeeScript; W: number; H: number }> = ({ script, W,
       <div style={{ transform: `scale(${s * pulse})`, background: "linear-gradient(135deg,#ffcc33,#ff8a3a)", color: "#111", fontFamily: FONT, fontWeight: 900, fontSize: 72, padding: "26px 54px", borderRadius: 999, boxShadow: "0 20px 60px rgba(255,160,50,0.45)" }}>
         Comment “{script.cta.keyword}”
       </div>
-      <div style={{ opacity: s, color: "#fff", fontFamily: FONT, fontWeight: 700, fontSize: 40, textAlign: "center", maxWidth: W * 0.84, lineHeight: 1.35 }}>{script.cta.text}</div>
+      <div style={{ opacity: s, color: "#fff", fontFamily: FONT, fontWeight: 700, fontSize: 40, textAlign: "center", maxWidth: W * 0.84, lineHeight: 1.35, whiteSpace: "pre-line" }}>{script.cta.text}</div>
       <div style={{ opacity: s, display: "flex", gap: 16, alignItems: "center", color: "#ffcc33", fontFamily: FONT, fontWeight: 800, fontSize: 38 }}>
         <span style={{ border: "3px solid #ffcc33", borderRadius: 14, padding: "8px 20px" }}>🔗 Link in bio</span>
         <span>{script.cta.handle}</span>

@@ -41,7 +41,7 @@ export const reelKeys = (keys: Keys, inr: number): Keys => {
 /** Characters the voice will read in this pattern: day and count openings, extra scenes and the closing line included. */
 export function spokenChars(reel: Gen2Concept["reel"], pattern: string): number {
   const over = ((reel.patterns?.[pattern] as { scenes?: Record<string, { lines?: { say: string }[] }> } | undefined)?.scenes ?? {}) as Record<string, { lines?: { say: string }[] }>;
-  const lines = [...reel.scenes.flatMap((s, i) => over[i]?.lines ?? s.lines), ...(pattern === "mistake" ? (reel.mistake?.lines ?? []) : pattern === "formula" ? (reel.lab?.lines ?? []) : []), reel.cta];
+  const lines = [...reel.scenes.flatMap((s, i) => over[i]?.lines ?? s.lines), ...(pattern === "mistake" ? (reel.mistake?.lines ?? []) : pattern === "formula" ? (reel.lab?.lines ?? []) : []), reel.cta, ...(reel.cta.more ?? [])];
   return 170 + lines.reduce((n, l) => n + l.say.length + 1, 0);
 }
 
@@ -116,8 +116,9 @@ export async function voicesUsed() {
   return new Map(rows.map((r) => [r.id, r.at]));
 }
 
-const igText = (post: Gen2Concept["reel"]["post"], s: { ctaKeyword: string; handle: string }, asked: string) =>
-  [post.hook, asked, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
+const bioOf = (cta: Gen2Concept["reel"]["cta"]) => cta.more?.find((l) => l.show === "bio")?.offer;
+const igText = ({ post, cta }: Gen2Concept["reel"], s: { ctaKeyword: string; handle: string }, asked: string) =>
+  [post.hook, asked, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper${bioOf(cta) ? "s" : " · 🔗 link in bio"}` : "", bioOf(cta) ? `🔗 ${bioOf(cta)}: link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
 
 export async function runGen2(ctx: JeeCtx, videoId: string) {
   const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
@@ -159,7 +160,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       const [bank] = brief.auto && brief.jeeQuestionId ? await db.select({ verified: t.jeeQuestions.verified, concept: t.jeeQuestions.concept, rating: t.jeeQuestions.rating }).from(t.jeeQuestions).where(eq(t.jeeQuestions.id, brief.jeeQuestionId)) : [];
       const known = bank?.verified && brief.question.answer ? brief.question.answer : undefined;
       // kept for what is still to come: voice, drawing, and the count and second solve that run beside the writing
-      let later = voiceUsd(money.inr < 60 ? 1050 : 1500) + RENDER.gen2 + 0.018 + (known ? 0 : 0.04);
+      let later = voiceUsd(money.inr < 60 ? 1200 : 1650) + RENDER.gen2 + 0.018 + (known ? 0 : 0.04);
       const forClaude = () => money.left() - later;
       const g: Gen2Guide = { ...guide(), money: forClaude, known, english: onlyEnglish, maxSay: money.inr < 60 ? 850 : undefined, patterns: brief.auto ? await restedPatterns(classic ? LOOKS : CONFIG.patterns.map((p) => p.id)) : undefined };
       if (classic) {
@@ -181,7 +182,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       // runs beside the checks and the drawing; without it the reel simply starts as usual
       const counting = countAsked(q, `${first.reel.analysis.topic}: ${first.reel.analysis.key_idea}`, brief.jeeQuestionId, keys).catch((e) => (ctx.log("gen2 asked count", e instanceof Error ? e.message : e), null));
       await stage("Checking the answer", 0.45);
-      later = voiceUsd(money.inr < 60 ? 1050 : 1500) + RENDER.gen2 + 0.018;
+      later = voiceUsd(money.inr < 60 ? 1200 : 1650) + RENDER.gen2 + 0.018;
       let check = await checkAnswer(q, concept.reel.question.answer, blind, keys, forClaude);
       if (known && check.ok) check = { ...check, note: "The official key, an independent solve and this reel agree." };
       if (!check.ok && check.other && forClaude() > 0.12) {
@@ -232,7 +233,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       await stage("Counting how often it was asked", 0.97);
       script = { generator: CONFIG.id, ...concept, check, asked: await counting, ...(classic ? { classic } : {}), ...(onlyEnglish ? { onlyEnglish, english: { texts: {}, labels: {} } } : {}) };
-      const igCaption = firstLine + igText(concept.reel.post, s, askedLine(script.asked, onlyEnglish));
+      const igCaption = firstLine + igText(concept.reel, s, askedLine(script.asked, onlyEnglish));
       await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: `${card ? `${sr!.name} · Day ${card.day}: ` : ""}${concept.reel.analysis.topic}`, igCaption, commentKeyword: s.ctaKeyword });
     }
 
@@ -259,7 +260,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     const flags = english ? ["--english"] : [];
     if (english) {
       const keys = reelKeys(await ctx.loadKeys(), money.inr);
-      const forClaude = () => money.left() - RENDER.gen2 - voiceUsd(1100);
+      const forClaude = () => money.left() - RENDER.gen2 - voiceUsd(1250);
       await stage("Writing the English version", 0.02);
       let en = script.english ?? (await writeEnglish(script, keys, undefined, forClaude));
       // English words are longer or shorter: draw this pattern once to be sure that everything still fits
@@ -280,8 +281,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
     // the Instagram caption follows the language, unless someone has edited it
     if (script.english && !script.onlyEnglish) {
-      const hi = firstLine + igText(script.reel.post, s, askedLine(script.asked, false));
-      const enText = firstLine + igText(toEnglish(script.reel, script.english).post, s, askedLine(script.asked, true));
+      const hi = firstLine + igText(script.reel, s, askedLine(script.asked, false));
+      const enText = firstLine + igText(toEnglish(script.reel, script.english), s, askedLine(script.asked, true));
       if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
     }
     const eleven = (await ctx.loadKeys()).elevenlabs?.key;

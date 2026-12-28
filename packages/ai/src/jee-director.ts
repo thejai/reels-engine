@@ -112,7 +112,7 @@ ${HOOK}
 3. TRAP: the mistake most students make (trap overlay), shown visually.
 4-6. SOLUTION, visually: animate the real physics (motions/tracks), reveal arrows/rays/paths at the moment the VO names them, push the camera onto the key moment; formula overlays only as short labels of what we see (2-3 lines max each).
 7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
-8. CTA: cta overlay, VO: the creator's CTA (given), short and direct ("Follow करो, और comment में LINK लिखो").
+8. CTA: cta overlay, VO: the creator's CTA (given), every line of it as one short sentence, all in this one shot; keep its names and claims exactly. Only this shot may have more than one sentence.
 ${TONE}
 Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
 ${SPOKEN}
@@ -128,14 +128,14 @@ Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|
 
 /** The same script rules for a reel that Generator 2.0 draws. `notes`: what the question rating says about it. */
 export const classicRules = (words: number, notes = "") => `THE SCRIPT OF THIS REEL FOLLOWS OTHER RULES. They replace "# Script" and the scene order of the rules above; drawing rules, scene fields and board steps stay the same. "vo" below means \`say\`, "overlay" means what the scene shows.
-SCENES, in exactly this order, the whole voice-over (every \`say\`, with cta.say) AT MOST ${words} words: count them. ONE short sentence per line, at most 16 words, no \`pause\` anywhere:
+SCENES, in exactly this order, the whole voice-over (every \`say\`, with cta.say; only \`cta.more\` comes on top) AT MOST ${words} words: count them. ONE short sentence per line, at most 16 words, no \`pause\` anywhere:
 ${HOOK}
    Here it is one scene of type "hook", with one line. There is no "intro" scene. If the builder's opening already names the exam, do not repeat the year.
 2. "question", one line: read the question in one short sentence, then the challenge; it ends with "पाँच seconds, pause करो!". The builder adds the five seconds of countdown.
 3. "concept", titled like a warning: the TRAP, the mistake most students make, shown visually.
 4. Optionally one more "concept": the idea that solves it, happening in the drawing. Then "board" (one or two): the solution, one step per line, at the moment the voice names it. Say why the formula applies and give every step, in few words.
 5. "answer", one line: the option letter and the value.
-6. "cta" with \`"lines": []\` and no visual; the closing line is \`cta.say\`: the creator's CTA, short and direct ("Follow करो, और comment में LINK लिखो").
+6. "cta" with \`"lines": []\` and no visual; the closing lines are \`cta.say\` and \`cta.more\`: the creator's CTA, every given line of it, each short and direct.
 ${TONE}
 ${SPOKEN}
 \`cap\` is the same line in Latin-script Hinglish. \`post\`: hook is a curiosity hook; value, question and follow are one short punchy line each; hashtags are 12 to 18 relevant tags.${notes ? `\nTEACHER NOTES: ${notes}` : ""}`;
@@ -199,7 +199,8 @@ export async function directJeeReel(input: JeeDirectInput): Promise<JeePlan & { 
     .join("\n\n");
   const errors: string[] = [];
   const model = input.keys.anthropic?.model || "claude-opus-5-5";
-  const most = input.series?.line ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS;
+  // the further lines of the closing call come on top
+  const most = (input.series?.line ? JEE_MAX_WORDS - 12 : JEE_MAX_WORDS) + input.cta.split(/\n+/).slice(1).join(" ").split(/\s+/).filter(Boolean).length;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const max_tokens = await tokensFor(model, 0.022, 32000, 5000, input.money);

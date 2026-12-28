@@ -134,6 +134,13 @@
       "when": 1798520000000,
       "tag": "0018_best_times",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798530000000,
+      "tag": "0019_closing_calls",
+      "breakpoints": true
     }
   ]
 }
