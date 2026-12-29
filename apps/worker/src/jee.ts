@@ -13,7 +13,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeLoop, postLoop, queueAuto } from "./autopilot";
-import { insightsLoop } from "./insights";
+import { insightsAsked, insightsLoop } from "./insights";
 import { budget, RENDER, voiceUsd } from "./budget";
 import { CONFIG, reelKeys, voicesUsed } from "./gen2";
 import { accountVoices, BUNTY, nextVoice } from "./voices";
@@ -316,6 +316,7 @@ export function startJee(ctx: JeeCtx) {
   setInterval(safe(postLoop), 20_000);
   // views, reach and likes, to learn the best posting times
   setInterval(safe(insightsLoop), 15 * 60_000);
+  setInterval(safe(insightsAsked), 15_000);
   setTimeout(safe(insightsLoop), 30_000);
   setTimeout(safe(extractLoop), 3_000);
   setTimeout(safe(dailyLoop), 10_000);

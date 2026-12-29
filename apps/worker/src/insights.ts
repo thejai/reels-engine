@@ -8,7 +8,7 @@ import { decryptToken } from "@reels/db/crypto";
 import { reelResults } from "@reels/db/results";
 import { eq, sql } from "drizzle-orm";
 import { postingAccount } from "./autopilot";
-import { IgError, listMedia, reelInsights } from "./instagram";
+import { followersOf, IgError, listMedia, reelInsights } from "./instagram";
 import type { JeeCtx } from "./jee";
 
 const HOUR = 3600_000;
@@ -17,8 +17,36 @@ const due = (age: number, since: number | null) => since === null || since > (ag
 const PER_RUN = 60;
 const note = (text: string | null) => pool.query(`update autopilot set insights_note = $1 where id = 1 and insights_note is distinct from $1`, [text]);
 
+/** Followers four times a day, for the growth chart. */
+async function followers(ctx: JeeCtx, acc: { id: string; igUserId: string }, token: string, force: boolean) {
+  const { rows } = await pool.query(`select captured_at from metric_snapshots where account_id = $1 and post_id is null order by captured_at desc limit 1`, [acc.id]);
+  if (rows[0] && Date.now() - +new Date(rows[0].captured_at) < (force ? 10 * 60_000 : 6 * HOUR)) return;
+  try {
+    const n = await followersOf(acc.igUserId, token);
+    if (n === null) return;
+    await db.insert(t.metricSnapshots).values({ postId: null, accountId: acc.id, capturedAt: new Date(), metrics: { followers: n } });
+    await db.update(t.igAccounts).set({ followersCount: n }).where(eq(t.igAccounts.id, acc.id));
+  } catch (e) {
+    // the reels are still read; an expired login shows up there as well
+    ctx.log("insights followers", e instanceof Error ? e.message : e);
+  }
+}
+
+/** "Refresh now" on the Analytics page. */
+export async function insightsAsked(ctx: JeeCtx) {
+  if (busy) return;
+  const { rows } = await pool.query(`select 1 from autopilot where id = 1 and insights_asked_at is not null`);
+  if (!rows.length) return;
+  try {
+    await insightsLoop(ctx, true);
+  } finally {
+    // the page waits until this is gone
+    await pool.query(`update autopilot set insights_asked_at = null where id = 1`);
+  }
+}
+
 let busy = false;
-export async function insightsLoop(ctx: JeeCtx) {
+export async function insightsLoop(ctx: JeeCtx, force = false) {
   if (busy) return;
   busy = true;
   try {
@@ -27,6 +55,7 @@ export async function insightsLoop(ctx: JeeCtx) {
     if (!acc?.accessTokenEnc) return;
     const token = decryptToken(acc.accessTokenEnc);
     try {
+      await followers(ctx, acc, token, force);
       const reels = (await listMedia(acc.igUserId, token, 150)).filter((m) => m.media_product_type === "REELS");
       const { rows } = await pool.query(`select p.id, p.ig_media_id, max(s.captured_at) as last from posts p left join metric_snapshots s on s.post_id = p.id where p.account_id = $1 group by p.id`, [acc.id]);
       const known = new Map(rows.map((r) => [r.ig_media_id as string, { id: r.id as string, last: r.last ? +new Date(r.last) : null }]));
@@ -43,7 +72,8 @@ export async function insightsLoop(ctx: JeeCtx) {
             .returning({ id: t.posts.id });
           p = { id: row!.id, last: null };
         }
-        if (read >= PER_RUN || !due(Date.now() - +at, p.last === null ? null : Date.now() - p.last)) continue;
+        const since = p.last === null ? null : Date.now() - p.last;
+        if (read >= PER_RUN || !(force ? since === null || since > 10 * 60_000 : due(Date.now() - +at, since))) continue;
         read++;
         // likes and comments come with the list, even without the insights permission
         const metrics: Record<string, number> = {};
@@ -61,6 +91,7 @@ export async function insightsLoop(ctx: JeeCtx) {
         }
         if (Object.keys(metrics).length) await db.insert(t.metricSnapshots).values({ postId: p.id, accountId: acc.id, capturedAt: new Date(), metrics });
       }
+      await pool.query(`update autopilot set insights_read_at = now() where id = 1`);
       if (read) {
         await note(denied);
         ctx.log(`insights: ${read} reels of @${acc.username} read${denied ? " (likes only)" : ""}`);

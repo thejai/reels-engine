@@ -76,6 +76,12 @@ export async function listMedia(igUser: string, token: string, max: number): Pro
   return out.slice(0, max);
 }
 
+/** Followers of the account right now; null when Instagram does not say. */
+export async function followersOf(igUser: string, token: string): Promise<number | null> {
+  const j = await call("Reading the followers", `${GRAPH}/${igUser}?fields=followers_count`, token);
+  return typeof j.followers_count === "number" ? j.followers_count : null;
+}
+
 /** Instagram's name -> ours */
 const METRICS: Record<string, string> = { views: "views", reach: "reach", likes: "likes", comments: "comments", saved: "saves", shares: "shares", ig_reels_avg_watch_time: "avg_watch_s" };
 let usable = Object.keys(METRICS);

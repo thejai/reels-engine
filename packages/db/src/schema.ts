@@ -433,6 +433,9 @@ export const autopilot = pgTable("autopilot", {
   daysAhead: integer("days_ahead").notNull().default(3),
   /** why Instagram's numbers cannot be read, for the page */
   insightsNote: text("insights_note"),
+  /** "Refresh now" on the Analytics page; the worker clears it */
+  insightsAskedAt: timestamp("insights_asked_at", { withTimezone: true }),
+  insightsReadAt: timestamp("insights_read_at", { withTimezone: true }),
   /** null = the connected account with the handle from the JEE settings */
   accountId: uuid("account_id").references(() => igAccounts.id, { onDelete: "set null" }),
   /** what is stopping the worker right now, for the page */

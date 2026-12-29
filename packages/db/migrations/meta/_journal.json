@@ -141,6 +141,13 @@
       "when": 1798530000000,
       "tag": "0019_closing_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798540000000,
+      "tag": "0020_analytics",
+      "breakpoints": true
     }
   ]
 }

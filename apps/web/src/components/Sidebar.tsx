@@ -6,6 +6,7 @@ const MAIN = [
   ["/create", "Create", "✦"],
   ["/library", "Library", "▦"],
   ["/jee", "JEE Mains", "∑"],
+  ["/analytics", "Analytics", "↗"],
   ["/settings", "Settings", "⚙"],
 ] as const;
 const INSIGHTS = [
