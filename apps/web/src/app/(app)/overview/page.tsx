@@ -1,148 +1,117 @@
 import { db, schema as t } from "@reels/db";
-import { FORMATS } from "@reels/ai/formats";
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { Spark, TrendChart } from "@/components/Charts";
-import { currentAccount } from "@/lib/account";
-import { fmtDate, fmtDay, fmtInr, fmtNum } from "@/lib/format";
-import { accountSnapshots, postsWithMetrics } from "@/lib/queries";
+import { NoAccount } from "@/components/Insights";
+import { change, full, num, pct, Tile } from "@/components/Tile";
+import { analyticsAccount, engagement, filterReels, followerDays, istDay, reels, sortReels, titleOf, total } from "@/lib/analytics";
+import { fmtDay } from "@/lib/format";
+import { coming, ENOUGH, group, timeOfDay, versusUsual } from "@/lib/insights";
 
-const fmtName = (id: string | null) => FORMATS.find((f) => f.id === id)?.name ?? id ?? "—";
-const preview = (id: string | null) => FORMATS.find((f) => f.id === id)?.preview ?? "/formats/3d-cartoon-story.jpg";
+export const dynamic = "force-dynamic";
 
-function Delta({ now, prev }: { now: number; prev: number }) {
-  if (!prev) return null;
-  const d = ((now - prev) / prev) * 100;
-  return <span className={`text-xs font-semibold ${d >= 0 ? "text-green-400" : "text-red-400"}`}>{d >= 0 ? "▲" : "▼"} {Math.abs(d).toFixed(1)}%</span>;
-}
+const clock = (d: Date) => d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
 
 export default async function Overview() {
-  const { account } = await currentAccount();
-  if (!account)
-    return (
-      <div className="card max-w-lg space-y-3">
-        <div className="h1">Welcome 👋</div>
-        <p className="muted">Connect your first Instagram account to start.</p>
-        <Link className="btn w-fit" href="/accounts">Connect account</Link>
-      </div>
-    );
-  const [snaps, posts] = await Promise.all([accountSnapshots(account.id), postsWithMetrics(account.id)]);
-  const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-  const upcoming = await db.select().from(t.contentPlan).where(and(eq(t.contentPlan.accountId, account.id), gte(t.contentPlan.scheduledFor, today))).orderBy(asc(t.contentPlan.scheduledFor)).limit(7);
-  const latestVideo = (
-    await db.select({ v: t.videos, p: t.contentPlan }).from(t.videos).innerJoin(t.contentPlan, eq(t.contentPlan.id, t.videos.planId)).where(eq(t.contentPlan.accountId, account.id)).orderBy(desc(t.videos.createdAt)).limit(1)
-  )[0];
-
-  const followers = snaps.map((s) => s.metrics.followers ?? 0);
-  const reach = snaps.map((s) => s.metrics.reach ?? 0);
-  const last7 = (a: number[]) => a.slice(-7).reduce((x, y) => x + y, 0);
-  const prev7 = (a: number[]) => a.slice(-14, -7).reduce((x, y) => x + y, 0);
-  const views = posts.reduce((s, p) => s + (p.m.views ?? 0), 0);
-  const engaged = posts.reduce((s, p) => s + (p.m.likes ?? 0) + (p.m.comments ?? 0) + (p.m.shares ?? 0) + (p.m.saves ?? 0), 0);
-  const reachSum = posts.reduce((s, p) => s + (p.m.reach ?? 0), 0);
-  const revenue = posts.reduce((s, p) => s + p.revenuePaise, 0);
-  const clicks = posts.reduce((s, p) => s + p.clicks, 0);
-  const top = [...posts].sort((a, b) => (b.m.views ?? 0) - (a.m.views ?? 0)).slice(0, 4);
-
-  // best format by avg views
-  const byFmt = new Map<string, number[]>();
-  for (const p of posts) byFmt.set(p.format ?? "?", [...(byFmt.get(p.format ?? "?") ?? []), p.m.views ?? 0]);
-  const avg = [...byFmt.entries()].map(([f, v]) => ({ f, a: v.reduce((x, y) => x + y, 0) / v.length })).sort((a, b) => b.a - a.a);
-  const best = avg[0];
-  const rest = avg.slice(1).reduce((s, x) => s + x.a, 0) / Math.max(1, avg.length - 1);
-
-  const kpis = [
-    { k: "Followers", v: fmtNum(account.followersCount), spark: followers.slice(-14), d: <Delta now={followers.at(-1) ?? 0} prev={followers.at(-8) ?? 0} /> },
-    { k: "Reach (7 days)", v: fmtNum(last7(reach)), spark: reach.slice(-14), d: <Delta now={last7(reach)} prev={prev7(reach)} />, color: "#facc15" },
-    { k: "Engagement rate", v: `${((engaged / Math.max(reachSum, 1)) * 100).toFixed(1)}%`, spark: posts.map((p) => ((p.m.likes ?? 0) + (p.m.shares ?? 0)) / Math.max(p.m.reach ?? 1, 1)).reverse(), color: "#4ade80" },
-    { k: "Revenue from reels", v: fmtInr(revenue), spark: posts.map((p) => p.revenuePaise).reverse(), color: "#a78bfa", sub: `${fmtNum(clicks)} link clicks` },
+  const { account, posting, note } = await analyticsAccount();
+  if (!account) return <NoAccount title="Overview" />;
+  const [all, days, next, value, series, [auto]] = await Promise.all([
+    reels(account.id),
+    followerDays(account.id),
+    coming(),
+    versusUsual(account.id),
+    db.select().from(t.jeeSeries).orderBy(asc(t.jeeSeries.createdAt)),
+    db.select().from(t.autopilot).where(eq(t.autopilot.id, 1)),
+  ]);
+  const { now: week, before, from } = filterReels(all, { range: "7" });
+  const vs = (k: "views" | "reach") => (before?.length ? change(total(week, k), total(before, k)) : null);
+  const last = days.at(-1), start = days.filter((d) => d.day < istDay(from!)).at(-1) ?? days[0];
+  const gained = last && start && last !== start ? last.followers - start.followers : null;
+  const top = sortReels(filterReels(all, { range: "30" }).now, { sort: "views" }).slice(0, 4);
+  const today = istDay(Date.now());
+  const out = all.filter((r) => istDay(r.at) === today).reverse(), due = next.filter((r) => r.day === today);
+  const wait = next.filter((r) => r.status === "review" && r.made).length, broken = next.filter((r) => r.status === "failed").length;
+  const best = [group(all, value, (r) => timeOfDay(r.at)), group(all, value, (r) => series.find((s) => s.id === r.seriesId)?.name ?? null)]
+    .map((g) => g.filter((x) => x.n >= ENOUGH && x.versus !== null))
+    .flatMap((g) => (g.length > 1 && g[0]!.versus! >= 1.15 ? [g[0]!] : []));
+  const todo: [string, string, string][] = [
+    ...(!posting ? [["Instagram is not connected for posting", "/accounts", "Connect"] as [string, string, string]] : []),
+    ...(!auto?.enabled ? [["The autopilot is off, so no reels are made or posted", "/jee/autopilot", "Turn on"] as [string, string, string]] : []),
+    ...(wait ? [[`${wait} reel${wait === 1 ? " waits" : "s wait"} for your approval`, "/jee/autopilot", "Approve"] as [string, string, string]] : []),
+    ...(broken ? [[`${broken} reel${broken === 1 ? "" : "s"} could not be posted`, "/jee/autopilot", "Look"] as [string, string, string]] : []),
+    ...(auto?.note ? [[auto.note, "/jee/autopilot", "Look"] as [string, string, string]] : []),
+    ...(note ? [[note, "/accounts", "Fix"] as [string, string, string]] : []),
   ];
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <div>
-          <div className="muted">{fmtDay(new Date())}</div>
-          <h1 className="h1">@{account.username}</h1>
-        </div>
-        <Link href="/studio" className="btn">✦ Generate today&apos;s reel</Link>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="h1">@{account.username}</h1>
+        <p className="muted mt-1">{fmtDay(new Date())}</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
-        {kpis.map((x) => (
-          <div key={x.k} className="card space-y-1">
-            <div className="flex items-center justify-between"><span className="muted">{x.k}</span>{x.d}</div>
-            <div className="text-3xl font-bold tracking-tight">{x.v}</div>
-            {x.sub && <div className="text-xs text-zinc-500">{x.sub}</div>}
-            <Spark data={x.spark} color={x.color} />
-          </div>
-        ))}
+      <section className="panel">
+        <h2 className="mb-3 font-semibold">For you to do</h2>
+        {todo.length ? (
+          <ul className="space-y-2 text-sm">
+            {todo.map(([text, href, label]) => (
+              <li key={text} className="flex items-center justify-between gap-4 rounded-xl border border-amber-400/30 bg-amber-500/[0.07] px-3 py-2">
+                <span>{text}</span>
+                <Link href={href} className="shrink-0 font-semibold text-amber-200 hover:text-white">{label} →</Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">Nothing. Everything is running.</p>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Tile label="Followers" value={full(last?.followers ?? account.followersCount)} sub={gained === null ? "change shows after a day" : `${gained >= 0 ? "+" : "−"}${full(Math.abs(gained))} in 7 days`} />
+        <Tile label="Views, last 7 days" value={num(total(week, "views"))} change={vs("views")} sub={vs("views") === null ? `${week.length} reels` : "vs 7 days before"} />
+        <Tile label="Reach, last 7 days" value={num(total(week, "reach"))} change={vs("reach")} sub={vs("reach") === null ? "" : "vs 7 days before"} />
+        <Tile label="Engagement, last 7 days" value={pct(engagement(week))} sub="of people reached" />
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="card col-span-2">
-          <div className="mb-2 flex items-center justify-between"><span className="font-semibold">Follower growth</span><span className="muted">30 days</span></div>
-          <TrendChart data={snaps.map((s) => ({ day: fmtDate(s.capturedAt), followers: s.metrics.followers ?? 0 }))} dataKey="followers" height={260} />
-        </div>
-        <div className="space-y-4">
-          <div className="card space-y-2">
-            <div className="font-semibold">Today&apos;s reel</div>
-            {latestVideo ? (
-              <div className="flex gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={preview(latestVideo.v.format)} alt="" className="h-28 w-16 rounded-lg object-cover" />
-                <div className="min-w-0 space-y-1">
-                  <div className="truncate text-sm font-semibold">{latestVideo.p.topic}</div>
-                  <div className="text-xs text-zinc-400">{fmtName(latestVideo.v.format)}</div>
-                  <div className={`text-xs ${latestVideo.v.renderStatus === "done" ? "text-green-400" : latestVideo.v.renderStatus === "failed" ? "text-red-400" : "text-orange-300"}`}>● {latestVideo.v.stage ?? latestVideo.v.renderStatus}</div>
-                  <Link href="/studio" className="text-xs text-orange-400">Open Studio →</Link>
-                </div>
-              </div>
-            ) : (
-              <p className="muted">Nothing generated yet.</p>
-            )}
-          </div>
-          {best && (
-            <div className="card space-y-1 border-orange-500/30 bg-orange-500/5">
-              <div className="text-xs uppercase tracking-wide text-orange-300">What&apos;s working</div>
-              <div className="font-semibold">{fmtName(best.f)}</div>
-              <div className="muted">{rest ? `${(best.a / rest).toFixed(1)}× the views of your other formats` : "your top format"}</div>
-              <Link href="/working" className="text-xs text-orange-400">See breakdown →</Link>
-            </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel">
+          <div className="mb-3 flex justify-between"><h2 className="font-semibold">Today</h2><Link href="/calendar" className="text-xs text-violet-300">Calendar →</Link></div>
+          {out.length + due.length === 0 && <p className="muted">No reel is planned for today.</p>}
+          <ul className="space-y-2 text-sm">
+            {out.map((r) => <li key={r.id} className="flex justify-between gap-4"><span className="min-w-0 truncate">{titleOf(r.caption)}</span><span className="shrink-0 text-xs text-emerald-300">✓ Posted {clock(r.at)}</span></li>)}
+            {due.map((r) => (
+              <li key={r.videoId} className="flex justify-between gap-4">
+                <span className="min-w-0 truncate">{r.title}</span>
+                <span className={`shrink-0 text-xs ${r.status === "review" && r.made ? "text-amber-200" : "text-zinc-400"}`}>{r.at ? clock(r.at) : "Best time"} · {r.status === "approved" ? "approved" : r.status === "publishing" ? "being posted" : r.status === "failed" ? "failed" : r.made ? "approve it" : "being made"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="panel">
+          <div className="mb-3 flex justify-between"><h2 className="font-semibold">What&apos;s working</h2><Link href="/working" className="text-xs text-violet-300">All →</Link></div>
+          {best.length ? (
+            <ul className="space-y-2 text-sm">{best.map((g) => <li key={g.name}><b>{g.name}</b> <span className="text-zinc-400">{g.versus!.toFixed(1)}× the usual, from {g.n} reels</span></li>)}</ul>
+          ) : (
+            <p className="muted">{value.size < 8 ? "The bot is still collecting numbers. It takes about two weeks of daily posting." : "No time or series is clearly ahead right now."}</p>
           )}
-        </div>
+        </section>
       </div>
 
-      <div className="card">
-        <div className="mb-3 flex items-center justify-between"><span className="font-semibold">Top reels</span><Link href="/gallery" className="text-xs text-orange-400">Gallery →</Link></div>
-        <div className="grid grid-cols-4 gap-4">
-          {top.map((p) => (
-            <a key={p.id} href={p.permalink ?? "#"} target="_blank" className="group flex gap-3 rounded-xl p-2 hover:bg-zinc-800/60">
+      <section className="panel">
+        <div className="mb-3 flex justify-between"><h2 className="font-semibold">Top reels, last 30 days</h2><Link href="/analytics?sort=views" className="text-xs text-violet-300">All numbers →</Link></div>
+        {top.length === 0 && <p className="muted">No reels posted yet.</p>}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {top.map((r) => (
+            <Link key={r.id} href={`/analytics?range=all&reel=${r.id}#growth`} className="flex gap-3 rounded-xl p-2 hover:bg-white/[0.05]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview(p.format)} alt="" className="h-28 w-16 rounded-lg object-cover" />
-              <div className="min-w-0 space-y-1 text-xs">
-                <div className="line-clamp-2 text-sm font-semibold">{p.caption}</div>
-                <div className="text-zinc-400">▶ {fmtNum(p.m.views ?? 0)} · ↗ {fmtNum(p.m.shares ?? 0)}</div>
-                <div className="text-zinc-400">⏱ {p.m.avg_watch_s ?? "—"}s avg watch</div>
-                <div className="text-green-400">{fmtInr(p.revenuePaise)}</div>
+              {r.videoId && <img src={`/api/thumb/${r.videoId}`} alt="" className="h-28 w-16 shrink-0 rounded-lg object-cover" />}
+              <div className="min-w-0 space-y-1 text-xs text-zinc-400">
+                <div className="line-clamp-3 text-sm font-semibold text-zinc-100">{titleOf(r.caption)}</div>
+                <div>{num(r.m.views)} views</div>
+                <div>{num(r.m.likes)} likes · {num(r.m.shares)} shares</div>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
-      </div>
-
-      <div className="card">
-        <div className="mb-3 flex items-center justify-between"><span className="font-semibold">Next 7 days</span><Link href="/calendar" className="text-xs text-orange-400">Calendar →</Link></div>
-        <div className="grid grid-cols-7 gap-3">
-          {upcoming.map((p) => (
-            <div key={p.id} className="rounded-xl border border-zinc-800 p-3">
-              <div className="text-xs text-zinc-500">{fmtDay(p.scheduledFor)}</div>
-              <div className="mt-1 line-clamp-2 text-sm font-medium">{p.topic}</div>
-              <div className="mt-1 text-[10px] uppercase text-zinc-500">{p.status}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

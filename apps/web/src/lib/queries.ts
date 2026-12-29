@@ -1,5 +1,5 @@
 import { db, schema as t } from "@reels/db";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
 export type PostRow = {
   id: string;
@@ -41,12 +41,4 @@ export async function postsWithMetrics(accountId: string): Promise<PostRow[]> {
       revenuePaise: convs.filter((c) => c.postId === p.id && c.status === "captured").reduce((s, c) => s + c.amountPaise, 0),
     };
   });
-}
-
-export async function accountSnapshots(accountId: string) {
-  return db
-    .select()
-    .from(t.metricSnapshots)
-    .where(and(eq(t.metricSnapshots.accountId, accountId), isNull(t.metricSnapshots.postId)))
-    .orderBy(t.metricSnapshots.capturedAt);
 }

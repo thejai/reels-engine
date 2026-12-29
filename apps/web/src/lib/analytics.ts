@@ -21,7 +21,7 @@ export const DAY = 86_400_000;
 /** YYYY-MM-DD in India */
 export const istDay = (d: Date | number) => new Date(+d + 5.5 * 3600_000).toISOString().slice(0, 10);
 
-export type Reel = { id: string; videoId: string | null; caption: string; permalink: string | null; at: Date; seriesId: string | null; m: Partial<Record<Metric, number>> };
+export type Reel = { id: string; videoId: string | null; caption: string; permalink: string | null; at: Date; seriesId: string | null; m: Partial<Record<Metric, number>>; /** how it was made, for reels of this app */ pattern: string | null; subject: string | null; english: boolean; seconds: number | null };
 
 /** The accounts and the one to show: the one asked for, else the one the autopilot posts to. */
 export async function analyticsAccount(asked?: string) {
@@ -38,12 +38,13 @@ export async function analyticsAccount(asked?: string) {
 /** Every reel of the account with the newest known value of each number. Demo data is left out. */
 export async function reels(accountId: string): Promise<Reel[]> {
   const { rows } = await db.execute(sql`
-    select p.id, p.video_id, p.caption, p.permalink, p.published_at, v.brief->>'seriesId' as series,
+    select p.id, p.video_id, p.caption, p.permalink, p.published_at, v.brief->>'seriesId' as series, v.brief->>'pattern' as pattern, v.brief->>'lang' as lang, v.duration_s as seconds,
+      coalesce((select q.subject::text from jee_questions q where q.id = case when v.brief->>'jeeQuestionId' ~ '^[0-9a-f-]{36}$' then (v.brief->>'jeeQuestionId')::uuid end), v.brief->'question'->>'subject') as subject,
       (select jsonb_object_agg(e.key, e.value order by s.captured_at) from metric_snapshots s, jsonb_each(s.metrics) e where s.post_id = p.id) as m
     from posts p left join videos v on v.id = p.video_id
     where p.account_id = ${accountId} and p.media_type = 'REELS' and p.ig_media_id not like 'seed%'
     order by p.published_at desc limit 1000`);
-  return (rows as Record<string, unknown>[]).map((r) => ({ id: r.id as string, videoId: r.video_id as string | null, caption: (r.caption as string) ?? "", permalink: r.permalink as string | null, at: new Date(r.published_at as string), seriesId: r.series as string | null, m: (r.m ?? {}) as Reel["m"] }));
+  return (rows as Record<string, unknown>[]).map((r) => ({ id: r.id as string, videoId: r.video_id as string | null, caption: (r.caption as string) ?? "", permalink: r.permalink as string | null, at: new Date(r.published_at as string), seriesId: r.series as string | null, m: (r.m ?? {}) as Reel["m"], pattern: r.pattern as string | null, subject: r.subject as string | null, english: r.lang === "en", seconds: r.seconds === null ? null : Number(r.seconds) }));
 }
 
 /** The last follower count of each day, oldest first. */
