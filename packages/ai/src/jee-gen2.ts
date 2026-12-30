@@ -10,7 +10,7 @@ import { classicRules } from "./jee-director";
 import type { Keys } from "./providers";
 import { claude as claudeClient, price } from "./meter";
 
-export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; hashtags: string[]; /** "cracking the *hardest* question…": the builder opens the reel with it */ line?: string; angle?: string } };
+export type Gen2Question = { text: string; options: string[]; answer?: string; subject?: string; figure?: string | null; source?: string | null; /** the page's own call to action, from JEE settings */ cta?: { text: string; keyword: string }; /** set when the reel is one day of a series */ series?: { title: string; day: number; total: number; /** "cracking the *hardest* question…": the builder opens the reel with it */ line?: string; angle?: string } };
 
 const Line = z.object({ say: z.string().min(1), cap: z.string().min(1) }).passthrough();
 const Scene = z
@@ -21,7 +21,7 @@ export const Gen2Reel = z
   .object({
     analysis: z.object({ topic: str, key_idea: str, common_mistake: str, solution: str }),
     recommend: z.object({ pattern: z.enum(["teacher", "notebook", "chat", "cinema", "quiz", "movie", "story", "mistake", "formula", "exam"]), why: str }),
-    post: z.object({ hook: str, value: str, question: str, follow: str, hashtags: z.union([z.string(), z.array(z.string()).transform((a) => a.join(" "))]) }),
+    post: z.object({ hook: str }),
     cta: z.object({ headline: str.max(60), say: str, cap: str, offer: z.string().max(40).optional(), /** further calls to action, one spoken line each */ more: z.array(z.object({ show: z.enum(["bio", "follow", "other"]).catch("other"), say: str, cap: str, offer: z.string().max(40).optional() })).max(3).optional() }),
     theme: z.enum(["stadium", "circuit", "ocean", "optics", "furnace", "space", "lab", "graphpaper", "board"]).catch("board"),
     question: z.object({ text: str, options: z.array(z.string()), answer: z.union([z.string(), z.number()]).transform((v) => String(v).trim()) }).passthrough(),
@@ -148,12 +148,11 @@ export const questionBlock = (q: Gen2Question, classic = false) =>
     q.options.length ? `OPTIONS:\n${q.options.map((o, i) => `(${"ABCD"[i]}) ${o}`).join("\n")}` : "No options: numerical or written answer.",
     q.cta ? `CLOSING CALL TO ACTION of this page (use it in reel.cta, every line spoken in this order):\n${ctaLines(q.cta.text).map((l, i) => `${i + 1}. ${l}`).join("\n") || "follow the page"}\nComment keyword: ${q.cta.keyword || "none"}` : "",
     q.series?.line && classic
-      ? `SERIES: day ${q.series.day} of a daily series. The builder itself puts a scene before yours that says and shows "Day ${q.series.day} of ${q.series.line.replace(/\*/g, "")}". So never say or show the day or that sentence; your first scene goes straight to the hook of this question. ${q.series.angle ?? ""}${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}`
+      ? `SERIES: day ${q.series.day} of a daily series. The builder itself puts a scene before yours that says and shows "Day ${q.series.day} of ${q.series.line.replace(/\*/g, "")}". So never say or show the day or that sentence; your first scene goes straight to the hook of this question. ${q.series.angle ?? ""}`
       : q.series?.line
       ? `SERIES: this is day ${q.series.day} of a daily series, and the builder itself opens the reel with "Day ${q.series.day} of ${q.series.line.replace(/\*/g, "")}", spoken and shown. So never say or show the day number or that sentence yourself; the intro goes straight to the topic, and what follows must fit that promise. ${q.series.angle ?? ""}
-Explain everything: what is given and asked, why this formula or idea applies, every step of the solution, why the tempting wrong answer is wrong, and the trick to remember. Nobody should need a second video.
-post.follow gives tomorrow's question of this series as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}`
-      : q.series ? `SERIES: this reel is day ${q.series.day} of ${q.series.total} of "${q.series.title}". Say the day in the opening line (the number as a Devanagari word), show "Day ${q.series.day}" in its caption and in post.hook, and give viewers the next day as the reason to follow.${q.series.hashtags.length ? ` Include these hashtags: ${q.series.hashtags.slice(0, 3).join(" ")}` : ""}` : "",
+Explain everything: what is given and asked, why this formula or idea applies, every step of the solution, why the tempting wrong answer is wrong, and the trick to remember. Nobody should need a second video.`
+      : q.series ? `SERIES: this reel is day ${q.series.day} of ${q.series.total} of "${q.series.title}". Say the day in the opening line (the number as a Devanagari word), show "Day ${q.series.day}" in its caption, and give viewers the next day as the reason to follow.` : "",
   ]
     .filter(Boolean)
     .join("\n\n");

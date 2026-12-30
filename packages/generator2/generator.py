@@ -29,7 +29,7 @@ def load(slug):
             stop(f"answer check failed: reel says {reel['question']['answer']}, check.py computed '{got}'\n{r.stderr[-600:]}")
         print("answer check:", got, "matches")
     missing = [k for k in ("topic", "key_idea", "common_mistake") if not reel.get("analysis", {}).get(k)] + \
-              [k for k in ("hook", "value", "question", "follow", "hashtags") if not reel.get("post", {}).get(k)]
+              [k for k in ("hook",) if not reel.get("post", {}).get(k)]
     if missing: stop("reel.json is missing " + ", ".join(missing))
     if len(reel["post"]["hook"]) > 90: stop("post.hook is over 90 characters: Instagram hides the rest behind 'more'")
     if reel.get("recommend", {}).get("pattern") not in PATTERNS: stop("recommend.pattern must be one of " + ", ".join(PATTERNS))
@@ -144,7 +144,7 @@ def caption(reel):
     q, c = reel["post"], closing(reel.get("cta", {}))
     ask = (f'💬 Comment "{c["keyword"]}": {c["offer"]}\n' if c["keyword"] and c["offer"] else "") + "".join(f"🔗 {l['offer']}: link in bio\n" for l in c.get("more") or [] if l.get("show") == "bio" and l.get("offer")) + c["handle"]
     s = reel.get("series"); first = [f"Day {s['day']} of {s['line'].replace('*', '')} 🔥"] if s else []
-    return "\n\n".join(first + [q["hook"], q["value"], q["question"], q["follow"], ask, q["hashtags"]]) + "\n"
+    return "\n\n".join(["\n".join([q["hook"]] + first), ask]) + "\n"
 
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("patterns", "make"): sys.exit(__doc__)

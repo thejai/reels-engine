@@ -2,7 +2,7 @@
 - Hook: a surprising, true result or a question about everyday life, clear within 2 seconds. Leave it open until the concept scene.
 - One idea per reel. The viewer should be able to retell the concept in one sentence (`analysis.key_idea`).
 - End with an easy follow-up question whose answer needs this concept. After it comes the closing call to action (`cta`), on its own full-screen card.
-- `post.hook` (max 90 characters, shown before "more"), `post.value` (the takeaway), `post.question`, `post.follow` (a reason to follow), `post.hashtags` (4 to 6, one string).
+- `post.hook`: the first line of the Instagram post, the only one people read before they decide. Aim for under 60 characters, never over 90, with one emoji. Say the surprise or the trap of this question in the words students use and search for ("capacitor", "projectile", "limits"), not "watch till the end" or "important question". The rest of the caption and the hashtags are added by the app.
 - Never invent statistics, results, exam years or "asked in JEE 20XX". You may name the exam only if the question comes with its source. The builder itself opens the reel with how often this type of question came in JEE Main, counted in real papers: never say, show or hint at such a count yourself, and do not say "aaya hai" about the exam in the intro.
 
 # Script

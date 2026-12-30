@@ -68,9 +68,8 @@ export const JeePlanSchema = z.object({
   theme: z.enum(["studio-dark", "studio-light", "sand"]).catch("studio-dark"),
   world: z.array(ObjectSchema).min(1),
   shots: z.array(ShotSchema).min(5),
-  /** ready-to-paste Instagram caption (Hinglish) */
-  caption: z.string().default(""),
-  hashtags: z.array(z.string()).default([]),
+  /** first line of the Instagram caption (Hinglish) */
+  hook: z.string().default(""),
 });
 export type JeePlan = z.infer<typeof JeePlanSchema>;
 
@@ -114,7 +113,7 @@ ${HOOK}
 7. ANSWER: answer overlay + the final state of the scene. VO says the option letter and value.
 8. CTA: cta overlay, VO: the creator's CTA (given), every line of it as one short sentence, all in this one shot; keep its names and claims exactly. Only this shot may have more than one sentence.
 ${TONE}
-Also write "caption": a ready-to-post Instagram caption in Hinglish (3-5 short lines: a curiosity hook, the series day if any, the comment CTA with the keyword) and "hashtags": 12-18 relevant tags (#JEEMain #JEE2027 #IITJEE #<subject> #<chapter> ...).
+Also write "hook": the first line of the Instagram post, Latin-script Hinglish, at most 60 characters: the surprise or the trap of this question in words a student would use. Never a number or claim that is not in the question.
 ${SPOKEN}
 CAPTIONS: Latin-script Hinglish ONLY (no Devanagari), top = 1-4 words, punch = the key 1-2 words, e.g. {"top":"Day 1 of 30:","punch":"toughest PYQ"}.
 VISUALS (make it beautiful and alive, like premium 3D maths reels):
@@ -124,7 +123,7 @@ VISUALS (make it beautiful and alive, like premium 3D maths reels):
 - At most 4 labels visible at once; labels are 1-3 characters or a short value ("T", "mg", "+q", "30°").
 - Cinematic camera: start wide and slightly low, push in on the key moment, orbit a little; never a static camera.
 RULES: every id used in tracks/motions/points must exist in world; physics must be correct and consistent with the official answer; keep objects inside the frame; never put text in 3D except short labels; at most 8-10 world objects; ONE short sentence of VO per shot (max ~16 words); never explain the same step twice.
-Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...], "caption":"...", "hashtags":[...]}.`;
+Return ONLY one JSON object: {"title":..., "theme":"studio-dark"|"studio-light"|"sand", "world":[...], "shots":[...], "hook":"..."}.`;
 
 /** The same script rules for a reel that Generator 2.0 draws. `notes`: what the question rating says about it. */
 export const classicRules = (words: number, notes = "") => `THE SCRIPT OF THIS REEL FOLLOWS OTHER RULES. They replace "# Script" and the scene order of the rules above; drawing rules, scene fields and board steps stay the same. "vo" below means \`say\`, "overlay" means what the scene shows.
@@ -138,7 +137,7 @@ ${HOOK}
 6. "cta" with \`"lines": []\` and no visual; the closing lines are \`cta.say\` and \`cta.more\`: the creator's CTA, every given line of it, each short and direct.
 ${TONE}
 ${SPOKEN}
-\`cap\` is the same line in Latin-script Hinglish. \`post\`: hook is a curiosity hook; value, question and follow are one short punchy line each; hashtags are 12 to 18 relevant tags.${notes ? `\nTEACHER NOTES: ${notes}` : ""}`;
+\`cap\` is the same line in Latin-script Hinglish.${notes ? `\nTEACHER NOTES: ${notes}` : ""}`;
 
 const jsonOf = (t: string) => {
   const a = t.indexOf("{");

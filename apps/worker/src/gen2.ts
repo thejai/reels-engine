@@ -13,7 +13,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { askedLine, countAsked, type Asked } from "./asked";
+import { countAsked, type Asked } from "./asked";
+import { gen2Caption } from "./igcaption";
 import { autoPattern, restedPatterns, skipReel } from "./autopilot";
 import { budget, RENDER, voiceUsd } from "./budget";
 import { whatWorked } from "./insights";
@@ -116,10 +117,6 @@ export async function voicesUsed() {
   return new Map(rows.map((r) => [r.id, r.at]));
 }
 
-const bioOf = (cta: Gen2Concept["reel"]["cta"]) => cta.more?.find((l) => l.show === "bio")?.offer;
-const igText = ({ post, cta }: Gen2Concept["reel"], s: { ctaKeyword: string; handle: string }, asked: string) =>
-  [post.hook, asked, post.value, post.question, post.follow, [s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper${bioOf(cta) ? "s" : " · 🔗 link in bio"}` : "", bioOf(cta) ? `🔗 ${bioOf(cta)}: link in bio` : "", s.handle].filter(Boolean).join("\n"), post.hashtags].filter(Boolean).join("\n\n");
-
 export async function runGen2(ctx: JeeCtx, videoId: string) {
   const video = (await db.query.videos.findFirst({ where: eq(t.videos.id, videoId) }))!;
   const brief = video.brief as unknown as Gen2Brief;
@@ -141,9 +138,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     const s = await jeeSettings();
     const money = await budget(videoId);
     const [sr] = brief.seriesId && brief.day ? await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)) : [];
-    const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; hashtags?: string[]; dayLine?: string; angle?: string };
+    const idea = (sr?.idea ?? {}) as { title?: string; dayCounter?: boolean; dayLine?: string; angle?: string };
     const card = sr && idea.dayLine && idea.dayCounter !== false ? { day: brief.day!, line: idea.dayLine } : undefined;
-    const firstLine = card ? `Day ${card.day} of ${card.line.replace(/\*/g, "")} 🔥\n\n` : "";
     const classic = !!brief.classic && brief.lang !== "en";
     const put = (c: Gen2Concept & { asked?: Asked | null }) => {
       // the 3D generator's pronunciation, speed, short breaths and five-second countdown
@@ -171,7 +167,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       const q: Gen2Question = {
         ...brief.question,
         cta: { text: sr?.cta || s.cta, keyword: s.ctaKeyword },
-        series: sr && idea.dayCounter !== false ? { title: idea.title || sr.name, day: brief.day!, total: sr.totalDays, hashtags: idea.hashtags ?? [], line: idea.dayLine, angle: idea.angle } : undefined,
+        series: sr && idea.dayCounter !== false ? { title: idea.title || sr.name, day: brief.day!, total: sr.totalDays, line: idea.dayLine, angle: idea.angle } : undefined,
       };
       await stage("Solving the question and writing the concept", 0.08);
       const [first, blind] = await Promise.all([
@@ -233,7 +229,7 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
       }
       await stage("Counting how often it was asked", 0.97);
       script = { generator: CONFIG.id, ...concept, check, asked: await counting, ...(classic ? { classic } : {}), ...(onlyEnglish ? { onlyEnglish, english: { texts: {}, labels: {} } } : {}) };
-      const igCaption = firstLine + igText(concept.reel, s, askedLine(script.asked, onlyEnglish));
+      const igCaption = await gen2Caption(brief, script, onlyEnglish);
       await ctx.set(videoId, { script: script as unknown as Record<string, unknown>, scriptBy: `${CONFIG.name} · anthropic/${keys.anthropic?.model || "claude-opus-5-5"}`, caption: `${card ? `${sr!.name} · Day ${card.day}: ` : ""}${concept.reel.analysis.topic}`, igCaption, commentKeyword: s.ctaKeyword });
     }
 
@@ -281,8 +277,8 @@ export async function runGen2(ctx: JeeCtx, videoId: string) {
     }
     // the Instagram caption follows the language, unless someone has edited it
     if (script.english && !script.onlyEnglish) {
-      const hi = firstLine + igText(script.reel, s, askedLine(script.asked, false));
-      const enText = firstLine + igText(toEnglish(script.reel, script.english), s, askedLine(script.asked, true));
+      const hi = await gen2Caption(brief, script, false);
+      const enText = await gen2Caption(brief, { ...script, reel: toEnglish(script.reel, script.english) }, true);
       if (now.igCaption === (english ? hi : enText)) await ctx.set(videoId, { igCaption: english ? enText : hi });
     }
     const eleven = (await ctx.loadKeys()).elevenlabs?.key;

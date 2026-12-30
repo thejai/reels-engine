@@ -55,11 +55,3 @@ export async function countAsked(q: Gen2Question, topic: string, ownId: string |
     hits: hits.slice(0, 60).map((h) => ({ year: h.year, paper: `${h.year}, ${h.date}${h.shift ? `, Shift ${h.shift}` : ""}`, text: h.text.replace(/\s+/g, " ").slice(0, 260) })),
   };
 }
-
-/** The same fact as a line for the Instagram caption. */
-export function askedLine(a: Asked | null | undefined, english: boolean) {
-  if (!a?.years.length) return "";
-  const n = a.years.length > 50 ? "50+" : a.years.length;
-  const years = [...new Set(a.years)].sort().join(", ");
-  return english ? `📌 This type of question was asked ${n === 1 ? "once" : `${n} times`} in JEE Main (${years})` : `📌 Is type ka sawaal JEE Main mein ${n} baar aa chuka hai (${years})`;
-}

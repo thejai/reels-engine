@@ -5,6 +5,7 @@
  *  - daily loop: at the set time (IST), pick the best unused question and queue a 3D reel
  *  - runJee: direct the 3D reel, voice it, render it
  */
+import { shortCaption, shortenWaiting } from "./igcaption";
 import { db, schema as t } from "@reels/db";
 import { directJeeReel, discoverJeePapers, downloadPdf, extractQuestionsFromPages, findPaperPdf, rateQuestions, reelScore, sameAnswer, type ExtractedQuestion, type Keys } from "@reels/ai";
 import { and, asc, desc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
@@ -313,7 +314,10 @@ export function startJee(ctx: JeeCtx) {
   setInterval(safe(episodeLoop), 20_000);
   // Generator 2.0 reels made daily, posted to Instagram once approved
   setInterval(safe(makeLoop), 30_000);
-  setInterval(safe(postLoop), 20_000);
+  // first the captions, then posting
+  void shortenWaiting(ctx)
+    .catch((e) => ctx.log("captions", e instanceof Error ? e.message : e))
+    .finally(() => setInterval(safe(postLoop), 20_000));
   // views, reach and likes, to learn the best posting times
   setInterval(safe(insightsLoop), 15 * 60_000);
   setInterval(safe(insightsAsked), 15_000);
@@ -352,7 +356,7 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
     const keys = reelKeys(await ctx.loadKeys(), money.inr);
     const rating = (q.rating ?? {}) as { concept?: string; why?: string; visualIdea?: string; topperSeconds?: number };
     const sr = brief.seriesId ? (await db.select().from(t.jeeSeries).where(eq(t.jeeSeries.id, brief.seriesId)))[0] : undefined;
-    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; angle?: string; dayThemes?: string[]; dayCounter?: boolean; dayLine?: string };
+    const idea = (sr?.idea ?? {}) as { title?: string; hook?: string; hooks?: string[]; angle?: string; dayThemes?: string[]; dayCounter?: boolean; dayLine?: string; hashtags?: string[] };
     const line = sr && brief.day && idea.dayCounter !== false ? idea.dayLine : undefined;
     const fill = (x: string) => x.replace(/\{day\}/g, String(brief.day ?? 1)).replace(/\{total\}/g, String(sr?.totalDays ?? ""));
     const cta = sr?.cta || s.cta;
@@ -378,10 +382,7 @@ export async function runJee(ctx: JeeCtx, videoId: string) {
     });
     // autopilot reels in a row do not sound the same
     const voice = brief.auto && keys.elevenlabs ? nextVoice(await accountVoices(keys.elevenlabs.key, CONFIG.voices), "any", false, await voicesUsed()) : undefined;
-    const igCaption = [...(line ? [`Day ${brief.day} of ${line.replace(/\*/g, "")} 🔥`, ""] : []), plan.caption.trim(), "", `${s.ctaKeyword ? `💬 Comment "${s.ctaKeyword}" for the full mock paper · 🔗 link in bio` : ""}`, `${s.handle}`, "", plan.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
-      .filter((x, i, a) => x !== "" || a[i - 1] !== "")
-      .join("\n")
-      .trim();
+    const igCaption = shortCaption({ hook: plan.hook || plan.title, day: line ? { day: brief.day!, line } : undefined, subject: q.subject, topic: plan.title, chapter: q.chapter, pyq: true, keyword: s.ctaKeyword, bio: "Mock paper", tags: idea.hashtags });
     script = {
       id: reelId,
       format: "jee",
