@@ -54,8 +54,8 @@ export const permalink = (media: string, token: string) =>
   call("Reading the link", `${GRAPH}/${media}?fields=permalink`, token).then((j) => (j.permalink as string) ?? null, () => null);
 
 /** The post a publish call made when its answer never reached us. */
-export async function findPost(igUser: string, token: string, caption: string, since: Date) {
-  const j = await call("Finding the post", `${GRAPH}/${igUser}/media?fields=id,caption,timestamp,permalink&limit=10`, token).catch(() => null);
+export async function findPost(igUser: string, token: string, caption: string, since: Date, /** fail rather than say there is none */ sure = false) {
+  const j = await call("Finding the post", `${GRAPH}/${igUser}/media?fields=id,caption,timestamp,permalink&limit=${sure ? 50 : 10}`, token).catch((e) => { if (sure) throw e; return null; });
   const same = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60);
   const list = (j?.data ?? []) as { id: string; caption?: string; timestamp: string; permalink?: string }[];
   return list.find((m) => Date.parse(m.timestamp) > since.getTime() - 60_000 && same(m.caption ?? "") === same(caption)) ?? null;

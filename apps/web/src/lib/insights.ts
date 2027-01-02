@@ -2,7 +2,7 @@ import { db, schema as t } from "@reels/db";
 import { atIst, compare, istDate } from "@reels/db/besttime";
 import { reelResults } from "@reels/db/results";
 import { nextSlots } from "@reels/db/slots";
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { DAY, engagement, istDay, total, type Reel } from "@/lib/analytics";
 
 /** Fewer reels than this say nothing about a group. */
@@ -38,6 +38,19 @@ export const timeOfDay = (d: Date) => {
   return HOURS.find(([end]) => h < end)![1];
 };
 export const lengthOf = (s: number | null) => (s === null ? null : s < 40 ? "Under 40 seconds" : s < 60 ? "40 to 60 seconds" : "Over a minute");
+
+/** Series whose next day still needs the user's yes while it is late, or while later days are approved already. */
+export async function heldUp(now = Date.now()): Promise<{ name: string; day: number; videoId: string }[]> {
+  const { rows } = await db.execute(sql`
+    select s.name, e.day, v.id as video from jee_series s
+    join lateral (select * from jee_episodes x where x.series_id = s.id and x.posted_at is null order by x.day limit 1) e on true
+    join post_queue q on q.video_id = e.video_id and q.status = 'review' join videos v on v.id = e.video_id and v.render_status = 'done'
+    where s.autopilot and s.active and (
+      exists (select 1 from jee_episodes l join post_queue lq on lq.video_id = l.video_id where l.series_id = s.id and l.day > e.day and lq.status in ('approved', 'failed'))
+      or (select max(p.posted_at) from jee_episodes p where p.series_id = s.id) < ${atIst(istDate(now - DAY), 0)}::timestamptz)
+    order by s.created_at`);
+  return rows.map((r) => ({ name: String(r.name), day: Number(r.day), videoId: String(r.video) }));
+}
 
 export type Coming = { videoId: string; title: string; seriesId: string | null; status: "review" | "approved" | "publishing" | "failed"; made: boolean; /** India day it is expected to go out */ day: string | null; at: Date | null };
 /** Reels that are not posted yet, on the day each would go out: one a day for every series, never Day 2 before Day 1. */

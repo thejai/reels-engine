@@ -5,7 +5,7 @@ import { NoAccount } from "@/components/Insights";
 import { change, full, num, pct, Tile } from "@/components/Tile";
 import { analyticsAccount, engagement, filterReels, followerDays, istDay, reels, sortReels, titleOf, total } from "@/lib/analytics";
 import { fmtDay } from "@/lib/format";
-import { coming, ENOUGH, group, timeOfDay, versusUsual } from "@/lib/insights";
+import { coming, ENOUGH, group, heldUp, timeOfDay, versusUsual } from "@/lib/insights";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export default async function Overview() {
     db.select().from(t.jeeSeries).orderBy(asc(t.jeeSeries.createdAt)),
     db.select().from(t.autopilot).where(eq(t.autopilot.id, 1)),
   ]);
+  const late = await heldUp();
   const { now: week, before, from } = filterReels(all, { range: "7" });
   const vs = (k: "views" | "reach") => (before?.length ? change(total(week, k), total(before, k)) : null);
   const last = days.at(-1), start = days.filter((d) => d.day < istDay(from!)).at(-1) ?? days[0];
@@ -36,8 +37,9 @@ export default async function Overview() {
   const todo: [string, string, string][] = [
     ...(!posting ? [["Instagram is not connected for posting", "/accounts", "Connect"] as [string, string, string]] : []),
     ...(!auto?.enabled ? [["The autopilot is off, so no reels are made or posted", "/jee/autopilot", "Turn on"] as [string, string, string]] : []),
+    ...late.map((x) => [`${x.name}: Day ${x.day} was missed or is late. Approve it and it goes out next; the days after it wait`, "/jee/autopilot", "Approve"] as [string, string, string]),
     ...(wait ? [[`${wait} reel${wait === 1 ? " waits" : "s wait"} for your approval`, "/jee/autopilot", "Approve"] as [string, string, string]] : []),
-    ...(broken ? [[`${broken} reel${broken === 1 ? "" : "s"} could not be posted`, "/jee/autopilot", "Look"] as [string, string, string]] : []),
+    ...(broken ? [[`${broken} reel${broken === 1 ? "" : "s"} could not be posted; tried again by itself tomorrow`, "/jee/autopilot", "Look"] as [string, string, string]] : []),
     ...(auto?.note ? [[auto.note, "/jee/autopilot", "Look"] as [string, string, string]] : []),
     ...(note ? [[note, "/accounts", "Fix"] as [string, string, string]] : []),
   ];

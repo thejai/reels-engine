@@ -54,6 +54,18 @@ export async function makeLoop(ctx: JeeCtx) {
   // one reel for each series in turn: Day 1 of all of them comes before Day 2 of the first
   const count = new Map(series.map((x) => [x.id, have.filter((r) => r.series === x.id).length + deleted.filter((id) => id === x.id).length]));
   const over = new Set<string>();
+  // a missing day holds up every later day of its series, so it is made even when enough reels are ready; one rejected or deleted today waits until tomorrow
+  for (const sr of series) {
+    if (!count.get(sr.id) || deleted.includes(sr.id) || reels.some((r) => r.series === sr.id && r.rejected && r.today)) continue;
+    const day = await nextDay(sr);
+    const later = day && (await pool.query(`select 1 from jee_episodes where series_id = $1 and day > $2 and posted_at is null limit 1`, [sr.id, day])).rows.length;
+    if (!later) continue;
+    if (failed >= 3) return void (await many());
+    const id = await queueAuto(sr, day);
+    if (!id) return void (await note(NO_QUESTION));
+    count.set(sr.id, count.get(sr.id)! + 1);
+    ctx.log(`autopilot: ${sr.name} missing day ${day} queued ${id}`);
+  }
   for (let level = 0; level < ahead; level++)
     for (const sr of series) {
       if (over.has(sr.id) || count.get(sr.id)! > level) continue;
@@ -221,14 +233,24 @@ async function claim(slot: Date, accountId: string, only: string | null = null):
                  left join jee_episodes e on e.video_id = q.video_id left join jee_series s on s.id = e.series_id
                  where q.status = 'approved' and v.render_status = 'done' and v.brief->>'postedAt' is null
                    and ($3::text is null or case when $3 = 'single' then not coalesce(s.autopilot and s.active, false) else s.id::text = $3 end)
-                   -- Day 2 never goes out before Day 1
-                   and not (coalesce(s.autopilot, false) and exists (select 1 from jee_episodes b where b.series_id = e.series_id and b.day < e.day and b.posted_at is null))
+                   -- Day 2 never goes out before Day 1, also when Day 1 was deleted and is still to be made again
+                   and (not coalesce(s.autopilot, false) or (select count(*) from jee_episodes b where b.series_id = e.series_id and b.day < e.day and b.posted_at is not null) = e.day - 1)
                  order by coalesce(q.batch, (q.approved_at at time zone 'Asia/Kolkata')::date), s.created_at nulls last, e.day, q.approved_at limit 1 for update of q skip locked)
        and not exists (select 1 from post_queue where slot = $1)
      returning video_id`,
     [slot, accountId, only],
   );
   return (rows[0]?.video_id as string) ?? null;
+}
+
+/** A post that failed on an earlier day is tried again at today's time: the days after it wait for it, so the series goes on without a gap. */
+export async function retryMissed(ctx: JeeCtx, now = Date.now()) {
+  const { rows } = await pool.query(
+    `update post_queue set status = 'approved', slot = null, attempts = 0, locked_until = null, container_id = case when publish_sent then container_id end, updated_at = now()
+     where status = 'failed' and (coalesce(slot, updated_at) at time zone 'Asia/Kolkata')::date < $1::date returning video_id`,
+    [istDate(now)],
+  );
+  for (const r of rows) ctx.log(`autopilot: ${String(r.video_id).slice(0, 8)} was missed, goes out at the next time`);
 }
 
 const MISSED_MS = 20 * 60_000;
@@ -286,6 +308,7 @@ export async function postLoop(ctx: JeeCtx) {
     const s = await settings();
     if (s?.enabled) {
       const account = await postingAccount(s.accountId);
+      if (account) await retryMissed(ctx);
       if (account && s.postMode === "fixed") for (const slot of dueSlots(s.postTimes)) await claim(slot, account.id);
       if (account && s.postMode !== "fixed") await bestTimes(ctx, account.id, s.perDay);
     }
@@ -317,7 +340,10 @@ async function postOne(ctx: JeeCtx, id: string) {
     const caption = (video.igCaption ?? "").slice(0, 2200);
 
     let container = row.containerId;
-    let code = container ? (await containerStatus(container, token)).code : null;
+    // a container that Instagram no longer knows (code 100) counts as expired
+    let code = container ? await containerStatus(container, token).then((x) => x.code, (e) => { if (e instanceof IgError && e.code === 100) return "EXPIRED"; throw e; }) : null;
+    // a publish call whose answer was lost may have worked: look before anything is sent again
+    if (row.publishSent && (!code || code === "ERROR" || code === "EXPIRED") && (await findPost(acc.igUserId, token, caption, row.createdAt, true))) code = "PUBLISHED";
     if (code === "ERROR" || code === "EXPIRED") container = code = null;
     // an upload cut off by a restart never finishes: start over. After a publish call the container is kept.
     if (code === "IN_PROGRESS" && !row.publishSent) container = code = null;
@@ -349,7 +375,7 @@ async function postOne(ctx: JeeCtx, id: string) {
     if (mediaId) link = await permalink(mediaId, token);
     else {
       // published by an earlier call whose answer was lost
-      const m = await findPost(acc.igUserId, token, caption, row.slot ?? row.createdAt);
+      const m = await findPost(acc.igUserId, token, caption, row.createdAt);
       mediaId = m?.id ?? null;
       link = m?.permalink ?? null;
     }

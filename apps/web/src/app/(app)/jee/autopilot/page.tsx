@@ -1,3 +1,4 @@
+import { heldUp } from "@/lib/insights";
 import { db, schema as t } from "@reels/db";
 import { compare, istDate } from "@reels/db/besttime";
 import { reelResults } from "@reels/db/results";
@@ -60,6 +61,7 @@ export default async function Autopilot() {
   const usedSlots = await db.select({ slot: t.postQueue.slot }).from(t.postQueue).where(gte(t.postQueue.slot, sql`now() - interval '2 days'`));
   const [cost] = await db.select({ avg: sql<number | null>`avg(${t.videos.costPaise})::int` }).from(t.videos).where(sql`${t.videos.brief}->>'auto' = 'true' and ${t.videos.createdAt} > now() - interval '14 days' and ${t.videos.renderStatus} = 'done' and ${t.videos.costPaise} > 0`);
 
+  const late = await heldUp();
   const live = series.filter((x) => x.active).length;
   const perDay = Math.max(live, s.perDay);
   const review = rows.filter((r) => r.q.status === "review" && r.v.renderStatus === "done");
@@ -130,9 +132,16 @@ export default async function Autopilot() {
         {s.enabled && s.note && <div role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-amber-100">{s.note}</div>}
       </div>
 
+      {late.map((x) => (
+        <div key={x.videoId} role="alert" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+          {x.name}: Day {x.day} was missed or is late because it is not approved. Approve it and it goes out at the next time; the days after it wait, so the series stays in order.
+        </div>
+      ))}
+
       {failed.length > 0 && (
         <section className="panel space-y-3">
           <h2 className="font-semibold text-red-300">Could not be posted ({failed.length})</h2>
+          <p className="text-sm text-zinc-400">{s.enabled ? "Tried again by itself tomorrow. Later days of the same series wait for it." : "Tried again by itself when the autopilot is on."}</p>
           {failed.map(({ q, v }) => (
             <div key={q.id} className="flex items-center gap-4 rounded-2xl border border-red-400/30 p-3 text-sm">
               <div className="min-w-0 flex-1">
@@ -191,7 +200,7 @@ export default async function Autopilot() {
           {approved.map(({ q, v }, i) => (
             <div key={q.id} className="flex items-center justify-between gap-3 text-sm">
               <Link href={`/library/${v.id}`} className="min-w-0 flex-1 truncate hover:underline">{v.caption}</Link>
-              <span className="shrink-0 text-xs text-zinc-300">{!s.enabled ? "Autopilot is off" : !auto && !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : plan[i]!.waitsFor ? `Waits for Day ${plan[i]!.waitsFor}` : plan[i]!.slot || !auto ? when(plan[i]!.slot) : "Best time is chosen a day before"}</span>
+              <span className="shrink-0 text-xs text-zinc-300" title={q.error ?? ""}>{q.error ? "Missed before · " : ""}{!s.enabled ? "Autopilot is off" : !auto && !s.postTimes.length ? "No posting time set" : !account ? "Waiting for Instagram" : v.renderStatus !== "done" ? "Not ready" : plan[i]!.waitsFor ? `Waits for Day ${plan[i]!.waitsFor}` : plan[i]!.slot || !auto ? when(plan[i]!.slot) : "Best time is chosen a day before"}</span>
               <form action={unapproveReel.bind(null, v.id)}>
                 <button className="text-xs text-zinc-400 hover:underline">Take back</button>
               </form>
