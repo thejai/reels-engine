@@ -1,0 +1,45 @@
+{
+  "words": [
+    {
+      "text": "Fix",
+      "start": 0,
+      "end": 0.255
+    },
+    {
+      "text": "three:",
+      "start": 0.313,
+      "end": 0.65
+    },
+    {
+      "text": "one",
+      "start": 1.033,
+      "end": 1.219
+    },
+    {
+      "text": "glass",
+      "start": 1.254,
+      "end": 1.451
+    },
+    {
+      "text": "of",
+      "start": 1.486,
+      "end": 1.544
+    },
+    {
+      "text": "fizz",
+      "start": 1.602,
+      "end": 1.881
+    },
+    {
+      "text": "before",
+      "start": 2.009,
+      "end": 2.287
+    },
+    {
+      "text": "lunch.",
+      "start": 2.334,
+      "end": 3.019
+    }
+  ],
+  "duration": 3.019
+}

@@ -1,0 +1,122 @@
+{
+  "id": "reel-88fa4d48",
+  "format": "infographic-explainer",
+  "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+  "language": "hinglish",
+  "title": "Iron aur chai — chai blocks iron absorption",
+  "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+  "shots": [
+    {
+      "vo": "लंच के बाद आँखें बंद? ये आलस नहीं है।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Aalas nahi!",
+        "top": "Lunch ke baad neend?"
+      },
+      "scene": {
+        "kind": "ig-title",
+        "text": "4 PM CRASH",
+        "sub": "the scary science"
+      },
+      "sfx": "boom"
+    },
+    {
+      "vo": "रोटी, चावल, मिठाई... सब शुगर बन जाता है।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Sab sugar",
+        "top": "Roti, chawal, mithai"
+      },
+      "scene": {
+        "kind": "ig-flow",
+        "stages": [
+          "Roti",
+          "Chawal",
+          "Mithai"
+        ],
+        "absorbed": "SUGAR ↑ FAST"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "खून में शुगर तेज़ी से ऊपर... फिर नीचे।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Crash",
+        "top": "Spike ke baad"
+      },
+      "scene": {
+        "kind": "ig-title",
+        "text": "SPIKE → CRASH",
+        "sub": "neend + craving"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "पहले क्या खाते हो, वो मायने रखता है।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Kya pehle?",
+        "top": "Order matters"
+      },
+      "scene": {
+        "kind": "ig-compare",
+        "left": "Roti pehle",
+        "right": "Sabzi pehle",
+        "winner": "right"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "थाली में पहले सब्ज़ी, फिर दाल, फिर रोटी।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Sabzi → dal → roti",
+        "top": "Thali ka order"
+      },
+      "scene": {
+        "kind": "ig-plate",
+        "items": [
+          "Sabzi",
+          "Dal",
+          "Roti"
+        ]
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "और लंच से पहले... एक गिलास फ़िज़।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "1 glass fizz",
+        "top": "Lunch se pehle"
+      },
+      "scene": {
+        "kind": "ig-product",
+        "productImage": "products/four-atoms-sugar-support-front.png"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "vo": "पूरा रूटीन चाहिए? कमेंट करो, फ़िज़।",
+      "caption": {
+        "color": "orange",
+        "punchWord": 0,
+        "punch": "Comment FIZZ",
+        "top": "Poora routine?"
+      },
+      "scene": {
+        "kind": "ig-cta",
+        "keyword": "FIZZ"
+      },
+      "sfx": "whoosh"
+    }
+  ],
+  "by": "template (no model connected)"
+}

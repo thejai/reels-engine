@@ -1,0 +1,23 @@
+{
+  "id": "sugar-crash-3d",
+  "format": "3d-cartoon-story",
+  "title": "Papa roz 4 baje so jaate the",
+  "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+  "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+  "shots": [
+    { "vo": "पापा रोज़ चार बजे... सो जाते थे।", "caption": { "top": "Papa roz 4 baje", "punch": "So jaate the", "color": "orange", "punchWord": 4 }, "scene": { "kind": "papa-table", "action": "doze", "camera": "push" } },
+    { "vo": "हमने सोचा, बुढ़ापा है।", "caption": { "top": "Humne socha", "punch": "Budhapa hai", "color": "yellow", "punchWord": 2 }, "scene": { "kind": "papa-table", "action": "doze", "camera": "face" } },
+    { "vo": "नींद भगाने के लिए... चाय और दो बिस्किट।", "caption": { "top": "Neend bhagane ko", "punch": "Chai + biscuit", "color": "orange", "punchWord": 4 }, "scene": { "kind": "papa-table", "action": "chai", "camera": "push" } },
+    { "vo": "पर अंदर क्या हो रहा था?", "caption": { "top": "Par andar", "punch": "Kya ho raha tha?", "color": "yellow", "punchWord": 2 }, "scene": { "kind": "anatomy", "mode": "steady", "meter": false } },
+    { "vo": "भारी लंच के बाद... शुगर एकदम ऊपर।", "caption": { "top": "Heavy lunch ke baad", "punch": "Sugar spike", "color": "orange", "punchWord": 4 }, "scene": { "kind": "anatomy", "mode": "spike" } },
+    { "vo": "और फिर... धड़ाम से नीचे।", "caption": { "top": "Aur phir", "punch": "Sugar crash", "color": "orange", "punchWord": 2 }, "scene": { "kind": "anatomy", "mode": "crash" } },
+    { "vo": "दिमाग का खाना कम, तो नींद।", "caption": { "top": "Dimaag ka fuel kam", "punch": "Toh neend", "color": "yellow", "punchWord": 4 }, "scene": { "kind": "brain", "mode": "low" }, "badges": { "items": ["Neend", "Craving", "Chidchida"], "active": 0 } },
+    { "vo": "फिर मीठे की क्रेविंग... और चिड़चिड़ापन।", "caption": { "top": "Phir craving", "punch": "Aur chidchidapan", "color": "orange", "punchWord": 3 }, "scene": { "kind": "papa-table", "action": "sweat", "camera": "face" }, "badges": { "items": ["Neend", "Craving", "Chidchida"], "active": 2 } },
+    { "vo": "फिर बेटी ने एक रील देखी।", "caption": { "top": "Beti ne", "punch": "Ek reel dekhi", "color": "yellow", "punchWord": 2 }, "scene": { "kind": "daughter-phone" } },
+    { "vo": "लंच से पहले... एक गिलास फ़िज़।", "caption": { "top": "Lunch se pehle", "punch": "1 glass fizz", "color": "green", "punchWord": 3 }, "scene": { "kind": "product-fizz", "productImage": "products/four-atoms-sugar-support-front.png" }, "badges": { "items": ["Fizz", "Walk", "Sabzi pehle"], "active": 0, "color": "green" } },
+    { "vo": "खाने के बाद, दस मिनट वॉक।", "caption": { "top": "Khaane ke baad", "punch": "10 min walk", "color": "green", "punchWord": 3 }, "scene": { "kind": "walk" }, "badges": { "items": ["Fizz", "Walk", "Sabzi pehle"], "active": 1, "color": "green" } },
+    { "vo": "और रोटी से पहले... सब्ज़ी और दाल।", "caption": { "top": "Roti se pehle", "punch": "Sabzi + dal", "color": "green", "punchWord": 4 }, "scene": { "kind": "plate", "order": ["sabzi", "dal", "roti"] }, "badges": { "items": ["Fizz", "Walk", "Sabzi pehle"], "active": 2, "color": "green" } },
+    { "vo": "अब चार बजे... पापा जागे हुए हैं।", "caption": { "top": "Ab 4 baje", "punch": "Papa fresh!", "color": "green", "punchWord": 3 }, "scene": { "kind": "papa-table", "action": "awake", "camera": "push" } },
+    { "vo": "रूटीन चाहिए? कमेंट करो, फ़िज़।", "caption": { "top": "Routine chahiye?", "punch": "Comment FIZZ", "color": "yellow", "punchWord": 3 }, "scene": { "kind": "cta", "keyword": "FIZZ" } }
+  ]
+}

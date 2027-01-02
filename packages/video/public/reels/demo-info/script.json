@@ -1,0 +1,11 @@
+{ "id": "demo-info", "format": "infographic-explainer", "title": "4 PM crash: the science", "voiceId": "FZkK3TvQ0pjyDmT8fzIW", "language": "hinglish",
+  "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+  "shots": [
+    { "vo": "लंच के बाद आँखें बंद? ये आलस नहीं है।", "caption": { "top": "Lunch ke baad neend?", "punch": "Aalas nahi!" }, "scene": { "kind": "ig-title", "text": "4 PM CRASH", "sub": "the scary science" }, "sfx": "boom" },
+    { "vo": "रोटी, चावल, मिठाई... सब शुगर बन जाता है।", "caption": { "top": "Roti, chawal, mithai", "punch": "Sab sugar" }, "scene": { "kind": "ig-flow", "stages": ["Roti", "Chawal", "Mithai"], "absorbed": "SUGAR ↑ FAST" } },
+    { "vo": "खून में शुगर तेज़ी से ऊपर... फिर नीचे।", "caption": { "top": "Spike ke baad", "punch": "Crash" }, "scene": { "kind": "ig-title", "text": "SPIKE → CRASH", "sub": "neend + craving" } },
+    { "vo": "पहले क्या खाते हो, वो मायने रखता है।", "caption": { "top": "Order matters", "punch": "Kya pehle?" }, "scene": { "kind": "ig-compare", "left": "Roti pehle", "right": "Sabzi pehle", "winner": "right" } },
+    { "vo": "थाली में पहले सब्ज़ी, फिर दाल, फिर रोटी।", "caption": { "top": "Thali ka order", "punch": "Sabzi → dal → roti" }, "scene": { "kind": "ig-plate", "items": ["Sabzi", "Dal", "Roti"] } },
+    { "vo": "और लंच से पहले... एक गिलास फ़िज़।", "caption": { "top": "Lunch se pehle", "punch": "1 glass fizz" }, "scene": { "kind": "ig-product", "productImage": "products/four-atoms-sugar-support-front.png" } },
+    { "vo": "पूरा रूटीन चाहिए? कमेंट करो, फ़िज़।", "caption": { "top": "Poora routine?", "punch": "Comment FIZZ" }, "scene": { "kind": "ig-cta", "keyword": "FIZZ" } }
+  ] }

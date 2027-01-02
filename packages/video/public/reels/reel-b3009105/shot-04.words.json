@@ -1,0 +1,35 @@
+{
+  "words": [
+    {
+      "text": "Your",
+      "start": 0,
+      "end": 0.197
+    },
+    {
+      "text": "body",
+      "start": 0.232,
+      "end": 0.418
+    },
+    {
+      "text": "clears",
+      "start": 0.464,
+      "end": 0.697
+    },
+    {
+      "text": "it...",
+      "start": 0.743,
+      "end": 0.94
+    },
+    {
+      "text": "too",
+      "start": 1.045,
+      "end": 1.184
+    },
+    {
+      "text": "fast.",
+      "start": 1.231,
+      "end": 1.95
+    }
+  ],
+  "duration": 1.95
+}

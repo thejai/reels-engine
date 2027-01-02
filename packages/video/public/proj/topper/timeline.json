@@ -1,0 +1,53 @@
+{
+ "id": "topper",
+ "fps": 30,
+ "frames": 1242,
+ "total": 41.37,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 5.437,
+   "cap": "Toppers ye JEE Main sawaal 40 sec mein karte hain. Trick dekho 👇"
+  },
+  {
+   "start": 5.637,
+   "end": 13.458,
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?"
+  },
+  {
+   "start": 13.658,
+   "end": 15.09,
+   "cap": "Tumhara time… START! ⏱️"
+  },
+  {
+   "start": 20.39,
+   "end": 27.636,
+   "cap": "Trick: same speed + same range → angles ka sum 90° → doosra 30°"
+  },
+  {
+   "start": 27.836,
+   "end": 34.679,
+   "cap": "H ∝ sin²θ → 60° = 60 m, 30° = uska 1/3 = 20 m"
+  },
+  {
+   "start": 34.879,
+   "end": 36.509,
+   "cap": "Sum = 80 m ✅"
+  },
+  {
+   "start": 36.709,
+   "end": 40.669,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "question": 5.637,
+  "timer5": 15.19,
+  "launch": 20.69,
+  "landA": 22.69,
+  "landB": 24.154,
+  "pillars": 28.036,
+  "answer": 34.979,
+  "cta": 36.709
+ }
+}

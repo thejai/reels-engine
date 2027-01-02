@@ -1,0 +1,25 @@
+{
+  "words": [
+    {
+      "text": "Lunch.",
+      "start": 0,
+      "end": 0.406
+    },
+    {
+      "text": "Roti,",
+      "start": 0.615,
+      "end": 1.126
+    },
+    {
+      "text": "rice,",
+      "start": 1.405,
+      "end": 1.776
+    },
+    {
+      "text": "sweets.",
+      "start": 1.927,
+      "end": 2.647
+    }
+  ],
+  "duration": 2.647
+}

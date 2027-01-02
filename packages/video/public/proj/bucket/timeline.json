@@ -1,0 +1,64 @@
+{
+ "id": "bucket",
+ "fps": 30,
+ "frames": 1184,
+ "total": 39.46,
+ "lines": [
+  {
+   "start": 0.15,
+   "end": 4.488,
+   "cap": "JEE Main 2023 ka ye sawaal… ek BUCKET se samajh aa jaayega 🪣"
+  },
+  {
+   "start": 4.688,
+   "end": 13.704,
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?"
+  },
+  {
+   "start": 13.903,
+   "end": 15.537,
+   "cap": "60° pe shot…"
+  },
+  {
+   "start": 17.868,
+   "end": 18.234,
+   "cap": "ANDAR! 🎯"
+  },
+  {
+   "start": 18.434,
+   "end": 21.202,
+   "cap": "Ab batao: same speed se aur KIS angle pe andar jaayegi? 🤔"
+  },
+  {
+   "start": 22.802,
+   "end": 23.711,
+   "cap": "30° pe! 🔥"
+  },
+  {
+   "start": 25.302,
+   "end": 30.034,
+   "cap": "Phir se ANDAR! 30° + 60° = 90° → range SAME"
+  },
+  {
+   "start": 30.234,
+   "end": 34.789,
+   "cap": "60 m + 20 m = 80 m ✅"
+  },
+  {
+   "start": 34.989,
+   "end": 38.765,
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇"
+  }
+ ],
+ "ev": {
+  "question": 4.688,
+  "launchB": 14.303,
+  "landB": 17.768,
+  "guess": 18.834,
+  "launchA": 23.202,
+  "landA": 25.202,
+  "pillars": 30.434,
+  "answer": 33.789,
+  "cta": 34.989
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "voice": "nikita",
+ "music": "funk",
+ "lines": [
+  {
+   "say": "जेईई मेन ट्वेंटी ट्वेंटी थ्री का ये सवाल, एक बाल्टी से समझ आ जाएगा।",
+   "cap": "JEE Main 2023 ka ye sawaal… ek BUCKET se samajh aa jaayega 🪣"
+  },
+  {
+   "say": "चालीस मीटर पर सेकंड की सेम स्पीड से दो बॉडीज़, और रेंज भी सेम। एक साठ डिग्री पे। दोनों की मैक्सिमम हाइट्स का सम?",
+   "cap": "40 m/s same speed, same range. Ek body 60° pe. Dono ki max heights ka SUM?",
+   "ev": [
+    [
+     "question",
+     "start",
+     0
+    ]
+   ]
+  },
+  {
+   "say": "साठ डिग्री पे शॉट...",
+   "cap": "60° pe shot…",
+   "ev": [
+    [
+     "launchB",
+     "start",
+     0.4
+    ]
+   ]
+  },
+  {
+   "say": "अंदर!",
+   "cap": "ANDAR! 🎯",
+   "after": "landB"
+  },
+  {
+   "say": "अब बताओ, सेम स्पीड से और किस एंगल पे ये अंदर जाएगी?",
+   "cap": "Ab batao: same speed se aur KIS angle pe andar jaayegi? 🤔",
+   "ev": [
+    [
+     "guess",
+     "start",
+     0.4
+    ]
+   ],
+   "hold": 1.4
+  },
+  {
+   "say": "तीस डिग्री पे!",
+   "cap": "30° pe! 🔥",
+   "ev": [
+    [
+     "launchA",
+     "start",
+     0.4
+    ]
+   ]
+  },
+  {
+   "say": "फिर से अंदर! क्योंकि तीस और साठ का सम नब्बे, तो रेंज सेम।",
+   "cap": "Phir se ANDAR! 30° + 60° = 90° → range SAME",
+   "after": "landA"
+  },
+  {
+   "say": "साठ वाली साठ मीटर ऊपर, तीस वाली बीस। सम, अस्सी मीटर!",
+   "cap": "60 m + 20 m = 80 m ✅",
+   "ev": [
+    [
+     "pillars",
+     "start",
+     0.2
+    ],
+    [
+     "answer",
+     "end",
+     -1.0
+    ]
+   ]
+  },
+  {
+   "say": "रोज़ एक पीवाईक्यू, थ्री डी में। फ़ॉलो करो, और कमेंट में लिंक लिखो।",
+   "cap": "Roz ek PYQ, 3D mein. Follow + comment LINK 👇",
+   "ev": [
+    [
+     "cta",
+     "start",
+     0
+    ]
+   ]
+  }
+ ],
+ "voiceId": "9w21nMuk8CWXIME31V1S",
+ "tempo": 1.05
+}

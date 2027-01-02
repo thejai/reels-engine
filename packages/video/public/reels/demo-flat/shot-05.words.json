@@ -1,0 +1,45 @@
+{
+  "words": [
+    {
+      "text": "Now",
+      "start": 0,
+      "end": 0.174
+    },
+    {
+      "text": "your",
+      "start": 0.221,
+      "end": 0.348
+    },
+    {
+      "text": "brain",
+      "start": 0.383,
+      "end": 0.569
+    },
+    {
+      "text": "is",
+      "start": 0.615,
+      "end": 0.685
+    },
+    {
+      "text": "running",
+      "start": 0.755,
+      "end": 0.987
+    },
+    {
+      "text": "low",
+      "start": 1.068,
+      "end": 1.231
+    },
+    {
+      "text": "on",
+      "start": 1.277,
+      "end": 1.347
+    },
+    {
+      "text": "fuel.",
+      "start": 1.393,
+      "end": 2.136
+    }
+  ],
+  "duration": 2.136
+}

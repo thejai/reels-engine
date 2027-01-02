@@ -1,0 +1,40 @@
+{
+  "words": [
+    {
+      "text": "Fix",
+      "start": 0,
+      "end": 0.279
+    },
+    {
+      "text": "it:",
+      "start": 0.337,
+      "end": 0.499
+    },
+    {
+      "text": "fizz",
+      "start": 0.65,
+      "end": 0.894
+    },
+    {
+      "text": "before",
+      "start": 0.952,
+      "end": 1.196
+    },
+    {
+      "text": "lunch,",
+      "start": 1.231,
+      "end": 1.498
+    },
+    {
+      "text": "walk",
+      "start": 1.602,
+      "end": 1.788
+    },
+    {
+      "text": "after.",
+      "start": 1.823,
+      "end": 2.368
+    }
+  ],
+  "duration": 2.368
+}

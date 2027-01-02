@@ -1,0 +1,25 @@
+{
+  "name": "@reels/ai",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "generate": "NODE_USE_ENV_PROXY=1 tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "zod": "^4.6.7",
+    "@reels/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./formats": "./src/formats.ts",
+    "./catalog": "./src/catalog.ts"
+  }
+}

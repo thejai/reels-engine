@@ -1,0 +1,738 @@
+{
+  "script": {
+    "id": "kashi-test",
+    "format": "toon",
+    "style": "collage",
+    "aspect": "9:16",
+    "title": "Why people come to Kashi to die",
+    "voiceId": "VynqN8qbEfEZNZlVOik7",
+    "language": "english",
+    "cast": [
+      {
+        "id": "pilgrim",
+        "name": "Old pilgrim",
+        "look": {
+          "skin": "#B9825A",
+          "hair": "bald",
+          "hairColor": "#D8D4CC",
+          "top": "#F2E6C9",
+          "bottom": "#F2E6C9",
+          "beard": true
+        }
+      },
+      {
+        "id": "priest",
+        "name": "Priest",
+        "look": {
+          "skin": "#A8704A",
+          "hair": "bun",
+          "hairColor": "#1C1410",
+          "top": "#E2763A",
+          "bottom": "#E2763A",
+          "dupatta": "#C93A2E"
+        }
+      }
+    ],
+    "shots": [
+      {
+        "vo": "Every year, thousands travel here... not to live, but to die.",
+        "caption": {
+          "top": "They come here",
+          "punch": "to die"
+        },
+        "sfx": "boom",
+        "scene": {
+          "kind": "place",
+          "set": "cremation-ghat",
+          "time": "sunset",
+          "camera": "zoom-in",
+          "label": "Varanasi",
+          "sublabel": "Kashi · on the Ganga"
+        }
+      },
+      {
+        "vo": "This is Kashi, one of the oldest living cities on Earth.",
+        "caption": {
+          "top": "One of the oldest",
+          "punch": "living cities"
+        },
+        "scene": {
+          "kind": "map",
+          "title": "Kashi, India",
+          "pins": [
+            {
+              "name": "Delhi",
+              "lat": 28.6,
+              "lon": 77.2
+            },
+            {
+              "name": "Varanasi",
+              "lat": 25.32,
+              "lon": 83.01,
+              "note": "3,000+ years"
+            },
+            {
+              "name": "Kolkata",
+              "lat": 22.57,
+              "lon": 88.36
+            }
+          ],
+          "river": [
+            {
+              "lat": 30,
+              "lon": 78.3
+            },
+            {
+              "lat": 27.2,
+              "lon": 79.9
+            },
+            {
+              "lat": 25.4,
+              "lon": 81.9
+            },
+            {
+              "lat": 25.3,
+              "lon": 83
+            },
+            {
+              "lat": 25.6,
+              "lon": 85.1
+            },
+            {
+              "lat": 24.8,
+              "lon": 87.9
+            },
+            {
+              "lat": 22.5,
+              "lon": 88.3
+            }
+          ],
+          "riverName": "Ganga",
+          "focus": 1,
+          "route": false
+        }
+      },
+      {
+        "vo": "Hindus believe that dying here breaks the cycle of rebirth.",
+        "caption": {
+          "top": "Breaks the cycle",
+          "punch": "of rebirth"
+        },
+        "scene": {
+          "kind": "diagram",
+          "mode": "cycle",
+          "title": "Samsara",
+          "items": [
+            {
+              "label": "Birth"
+            },
+            {
+              "label": "Life"
+            },
+            {
+              "label": "Death"
+            },
+            {
+              "label": "Rebirth"
+            }
+          ],
+          "breakAt": 2,
+          "highlight": 2
+        }
+      },
+      {
+        "vo": "It is called moksha. Liberation.",
+        "caption": {
+          "top": "Moksha",
+          "punch": "Liberation"
+        },
+        "scene": {
+          "kind": "kinetic",
+          "lines": [
+            "Moksha",
+            "means",
+            "liberation"
+          ],
+          "accent": 2
+        }
+      },
+      {
+        "vo": "At Manikarnika ghat, the fires have burned for centuries.",
+        "caption": {
+          "top": "Manikarnika ghat",
+          "punch": "never sleeps"
+        },
+        "scene": {
+          "kind": "collage",
+          "set": "cremation-ghat",
+          "time": "night",
+          "headline": "The fire that never goes out",
+          "date": "Manikarnika Ghat",
+          "quote": "Pyres here burn day and night, around 200 a day.",
+          "highlight": "day and night"
+        }
+      },
+      {
+        "vo": "Families bring their elders here, to wait in hospices by the river.",
+        "caption": {
+          "top": "They wait",
+          "punch": "by the river"
+        },
+        "scene": {
+          "kind": "toon",
+          "set": "ghats",
+          "time": "day",
+          "camera": "medium",
+          "focus": "pilgrim",
+          "cast": [
+            {
+              "id": "pilgrim",
+              "x": 0.4,
+              "pose": "walk",
+              "toPose": "namaste",
+              "expression": "neutral",
+              "walk": "in-left"
+            },
+            {
+              "id": "priest",
+              "x": 0.72,
+              "pose": "stand",
+              "toPose": "present",
+              "expression": "happy"
+            }
+          ],
+          "props": [
+            {
+              "kind": "diya",
+              "x": 0.2,
+              "y": 0.8,
+              "size": 90
+            }
+          ]
+        }
+      },
+      {
+        "vo": "And every evening, the Ganga aarti lights up the ghats.",
+        "caption": {
+          "top": "Every evening",
+          "punch": "Ganga aarti"
+        },
+        "scene": {
+          "kind": "place",
+          "set": "aarti",
+          "time": "night",
+          "camera": "rise",
+          "crowd": true
+        }
+      },
+      {
+        "vo": "For them, death in Kashi is not an end. It is a way home.",
+        "caption": {
+          "top": "Not an end",
+          "punch": "a way home"
+        },
+        "scene": {
+          "kind": "toon",
+          "set": "ghats",
+          "time": "sunset",
+          "camera": "wide",
+          "focus": "pilgrim",
+          "cast": [
+            {
+              "id": "pilgrim",
+              "x": 0.5,
+              "pose": "namaste",
+              "toPose": "bow",
+              "expression": "happy"
+            }
+          ],
+          "props": [
+            {
+              "kind": "lotus",
+              "x": 0.25,
+              "y": 0.66,
+              "size": 110
+            },
+            {
+              "kind": "boat",
+              "x": 0.78,
+              "y": 0.64,
+              "size": 130
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "fps": 30,
+  "audio": "reels/kashi-test/voice.mp3",
+  "shots": [
+    {
+      "from": 0,
+      "frames": 143,
+      "audio": null,
+      "words": [
+        {
+          "text": "Every",
+          "start": 0,
+          "end": 0.337
+        },
+        {
+          "text": "year,",
+          "start": 0.383,
+          "end": 0.743
+        },
+        {
+          "text": "thousands",
+          "start": 0.906,
+          "end": 1.405
+        },
+        {
+          "text": "travel",
+          "start": 1.463,
+          "end": 1.8
+        },
+        {
+          "text": "here...",
+          "start": 1.869,
+          "end": 2.264
+        },
+        {
+          "text": "not",
+          "start": 2.566,
+          "end": 2.798
+        },
+        {
+          "text": "to",
+          "start": 2.833,
+          "end": 2.902
+        },
+        {
+          "text": "live,",
+          "start": 2.972,
+          "end": 3.402
+        },
+        {
+          "text": "but",
+          "start": 3.657,
+          "end": 3.831
+        },
+        {
+          "text": "to",
+          "start": 3.866,
+          "end": 3.936
+        },
+        {
+          "text": "die.",
+          "start": 4.005,
+          "end": 4.377
+        }
+      ]
+    },
+    {
+      "from": 143,
+      "frames": 117,
+      "audio": null,
+      "words": [
+        {
+          "text": "This",
+          "start": 0.08633333333333315,
+          "end": 0.36533333333333307
+        },
+        {
+          "text": "is",
+          "start": 0.44633333333333347,
+          "end": 0.5853333333333337
+        },
+        {
+          "text": "Kashi,",
+          "start": 0.6553333333333331,
+          "end": 1.0613333333333337
+        },
+        {
+          "text": "one",
+          "start": 1.5373333333333337,
+          "end": 1.7353333333333332
+        },
+        {
+          "text": "of",
+          "start": 1.769333333333333,
+          "end": 1.8273333333333337
+        },
+        {
+          "text": "the",
+          "start": 1.8743333333333334,
+          "end": 1.9553333333333338
+        },
+        {
+          "text": "oldest",
+          "start": 2.025333333333333,
+          "end": 2.3963333333333336
+        },
+        {
+          "text": "living",
+          "start": 2.466333333333333,
+          "end": 2.721333333333334
+        },
+        {
+          "text": "cities",
+          "start": 2.7793333333333337,
+          "end": 3.0933333333333337
+        },
+        {
+          "text": "on",
+          "start": 3.1513333333333335,
+          "end": 3.232333333333333
+        },
+        {
+          "text": "Earth.",
+          "start": 3.2903333333333338,
+          "end": 3.6273333333333335
+        }
+      ]
+    },
+    {
+      "from": 260,
+      "frames": 101,
+      "audio": null,
+      "words": [
+        {
+          "text": "Hindus",
+          "start": 0.08733333333333348,
+          "end": 0.49333333333333407
+        },
+        {
+          "text": "believe",
+          "start": 0.5633333333333344,
+          "end": 0.865333333333334
+        },
+        {
+          "text": "that",
+          "start": 0.9003333333333341,
+          "end": 1.0273333333333348
+        },
+        {
+          "text": "dying",
+          "start": 1.0853333333333346,
+          "end": 1.3873333333333342
+        },
+        {
+          "text": "here",
+          "start": 1.445333333333334,
+          "end": 1.6193333333333335
+        },
+        {
+          "text": "breaks",
+          "start": 1.6773333333333333,
+          "end": 1.9793333333333347
+        },
+        {
+          "text": "the",
+          "start": 2.0373333333333346,
+          "end": 2.1193333333333335
+        },
+        {
+          "text": "cycle",
+          "start": 2.1653333333333347,
+          "end": 2.490333333333334
+        },
+        {
+          "text": "of",
+          "start": 2.525333333333334,
+          "end": 2.583333333333334
+        },
+        {
+          "text": "rebirth.",
+          "start": 2.6643333333333334,
+          "end": 3.187333333333333
+        }
+      ]
+    },
+    {
+      "from": 361,
+      "frames": 88,
+      "audio": null,
+      "words": [
+        {
+          "text": "It",
+          "start": 0.07566666666666677,
+          "end": 0.20366666666666688
+        },
+        {
+          "text": "is",
+          "start": 0.24966666666666626,
+          "end": 0.331666666666667
+        },
+        {
+          "text": "called",
+          "start": 0.40066666666666606,
+          "end": 0.7496666666666663
+        },
+        {
+          "text": "moksha.",
+          "start": 0.8656666666666659,
+          "end": 1.445666666666666
+        },
+        {
+          "text": "Liberation.",
+          "start": 1.7476666666666674,
+          "end": 2.4556666666666676
+        }
+      ]
+    },
+    {
+      "from": 449,
+      "frames": 111,
+      "audio": null,
+      "words": [
+        {
+          "text": "At",
+          "start": 0.08033333333333381,
+          "end": 0.24233333333333285
+        },
+        {
+          "text": "Manikarnika",
+          "start": 0.31233333333333313,
+          "end": 0.9273333333333333
+        },
+        {
+          "text": "ghat,",
+          "start": 0.9853333333333332,
+          "end": 1.3803333333333345
+        },
+        {
+          "text": "the",
+          "start": 1.5773333333333337,
+          "end": 1.6823333333333341
+        },
+        {
+          "text": "fires",
+          "start": 1.7513333333333332,
+          "end": 2.1003333333333334
+        },
+        {
+          "text": "have",
+          "start": 2.1463333333333328,
+          "end": 2.285333333333332
+        },
+        {
+          "text": "burned",
+          "start": 2.343333333333332,
+          "end": 2.6453333333333315
+        },
+        {
+          "text": "for",
+          "start": 2.692333333333332,
+          "end": 2.8193333333333346
+        },
+        {
+          "text": "centuries.",
+          "start": 2.889333333333335,
+          "end": 3.4703333333333344
+        }
+      ]
+    },
+    {
+      "from": 560,
+      "frames": 122,
+      "audio": null,
+      "words": [
+        {
+          "text": "Families",
+          "start": 0.0713333333333317,
+          "end": 0.5943333333333314
+        },
+        {
+          "text": "bring",
+          "start": 0.6643333333333317,
+          "end": 0.9073333333333338
+        },
+        {
+          "text": "their",
+          "start": 0.9653333333333336,
+          "end": 1.1283333333333339
+        },
+        {
+          "text": "elders",
+          "start": 1.1863333333333337,
+          "end": 1.5343333333333327
+        },
+        {
+          "text": "here,",
+          "start": 1.5923333333333325,
+          "end": 1.9763333333333328
+        },
+        {
+          "text": "to",
+          "start": 2.115333333333332,
+          "end": 2.2193333333333314
+        },
+        {
+          "text": "wait",
+          "start": 2.301333333333332,
+          "end": 2.4983333333333313
+        },
+        {
+          "text": "in",
+          "start": 2.5683333333333316,
+          "end": 2.649333333333331
+        },
+        {
+          "text": "hospices",
+          "start": 2.7193333333333314,
+          "end": 3.171333333333333
+        },
+        {
+          "text": "by",
+          "start": 3.229333333333333,
+          "end": 3.346333333333334
+        },
+        {
+          "text": "the",
+          "start": 3.4043333333333337,
+          "end": 3.4733333333333327
+        },
+        {
+          "text": "river.",
+          "start": 3.5313333333333325,
+          "end": 3.9143333333333317
+        }
+      ]
+    },
+    {
+      "from": 682,
+      "frames": 116,
+      "audio": null,
+      "words": [
+        {
+          "text": "And",
+          "start": 0.06866666666666532,
+          "end": 0.2426666666666648
+        },
+        {
+          "text": "every",
+          "start": 0.34766666666666524,
+          "end": 0.7186666666666675
+        },
+        {
+          "text": "evening,",
+          "start": 0.7886666666666642,
+          "end": 1.275666666666666
+        },
+        {
+          "text": "the",
+          "start": 1.4156666666666666,
+          "end": 1.5196666666666658
+        },
+        {
+          "text": "Ganga",
+          "start": 1.5896666666666661,
+          "end": 1.9266666666666659
+        },
+        {
+          "text": "aarti",
+          "start": 1.995666666666665,
+          "end": 2.344666666666665
+        },
+        {
+          "text": "lights",
+          "start": 2.4486666666666643,
+          "end": 2.7506666666666675
+        },
+        {
+          "text": "up",
+          "start": 2.785666666666664,
+          "end": 2.889666666666667
+        },
+        {
+          "text": "the",
+          "start": 2.9476666666666667,
+          "end": 3.017666666666667
+        },
+        {
+          "text": "ghats.",
+          "start": 3.0876666666666672,
+          "end": 3.5396666666666654
+        }
+      ]
+    },
+    {
+      "from": 798,
+      "frames": 149,
+      "audio": null,
+      "words": [
+        {
+          "text": "For",
+          "start": 0.0799999999999983,
+          "end": 0.24199999999999733
+        },
+        {
+          "text": "them,",
+          "start": 0.3119999999999976,
+          "end": 0.764999999999997
+        },
+        {
+          "text": "death",
+          "start": 1.0199999999999996,
+          "end": 1.286999999999999
+        },
+        {
+          "text": "in",
+          "start": 1.3569999999999993,
+          "end": 1.4379999999999988
+        },
+        {
+          "text": "Kashi",
+          "start": 1.5189999999999984,
+          "end": 1.8909999999999982
+        },
+        {
+          "text": "is",
+          "start": 1.9719999999999978,
+          "end": 2.0879999999999974
+        },
+        {
+          "text": "not",
+          "start": 2.1579999999999977,
+          "end": 2.3669999999999973
+        },
+        {
+          "text": "an",
+          "start": 2.4369999999999976,
+          "end": 2.5529999999999973
+        },
+        {
+          "text": "end.",
+          "start": 2.622,
+          "end": 2.9939999999999998
+        },
+        {
+          "text": "It",
+          "start": 3.353999999999999,
+          "end": 3.504999999999999
+        },
+        {
+          "text": "is",
+          "start": 3.562999999999999,
+          "end": 3.655999999999999
+        },
+        {
+          "text": "a",
+          "start": 3.7139999999999986,
+          "end": 3.7369999999999983
+        },
+        {
+          "text": "way",
+          "start": 3.8069999999999986,
+          "end": 3.956999999999997
+        },
+        {
+          "text": "home.",
+          "start": 4.014999999999997,
+          "end": 4.561
+        }
+      ]
+    }
+  ],
+  "totalFrames": 947
+}

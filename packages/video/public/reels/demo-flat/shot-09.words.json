@@ -1,0 +1,45 @@
+{
+  "words": [
+    {
+      "text": "Send",
+      "start": 0,
+      "end": 0.255
+    },
+    {
+      "text": "this",
+      "start": 0.29,
+      "end": 0.43
+    },
+    {
+      "text": "to",
+      "start": 0.488,
+      "end": 0.557
+    },
+    {
+      "text": "someone",
+      "start": 0.615,
+      "end": 0.906
+    },
+    {
+      "text": "who",
+      "start": 0.929,
+      "end": 1.022
+    },
+    {
+      "text": "naps",
+      "start": 1.08,
+      "end": 1.289
+    },
+    {
+      "text": "at",
+      "start": 1.324,
+      "end": 1.393
+    },
+    {
+      "text": "four.",
+      "start": 1.451,
+      "end": 1.997
+    }
+  ],
+  "duration": 1.997
+}

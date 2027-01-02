@@ -1,0 +1,591 @@
+{
+  "script": {
+    "id": "reel-d2e95fba",
+    "format": "3d-cartoon-story",
+    "voiceId": "FZkK3TvQ0pjyDmT8fzIW",
+    "language": "hinglish",
+    "title": "3D speed test",
+    "disclaimer": "Supplement hai, medicine nahi. Diabetes ya sugar ki dawa lete hain? Pehle doctor se poochein.",
+    "shots": [
+      {
+        "vo": "चार बजे... पापा फिर ढेर!",
+        "caption": {
+          "color": "orange",
+          "punchWord": 2,
+          "punch": "Papa phir dher!",
+          "top": "4 baje"
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "doze",
+          "camera": "face"
+        },
+        "sfx": "boom"
+      },
+      {
+        "vo": "बुढ़ापा नहीं... शुगर क्रैश है।",
+        "caption": {
+          "color": "yellow",
+          "punchWord": 2,
+          "punch": "Sugar crash!",
+          "top": "Budhapa nahi"
+        },
+        "scene": {
+          "kind": "anatomy",
+          "mode": "crash"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "भारी लंच... शुगर एकदम ऊपर।",
+        "caption": {
+          "color": "orange",
+          "punchWord": 2,
+          "punch": "Sugar spike",
+          "top": "Heavy lunch"
+        },
+        "scene": {
+          "kind": "anatomy",
+          "mode": "spike"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "फिर धड़ाम... दिमाग का फ्यूल ख़त्म।",
+        "caption": {
+          "color": "orange",
+          "punchWord": 1,
+          "punch": "Dimaag ka fuel khatam",
+          "top": "Phir dhadaam"
+        },
+        "scene": {
+          "kind": "brain",
+          "mode": "low"
+        },
+        "badges": {
+          "items": [
+            "Neend",
+            "Craving",
+            "Chidchida"
+          ],
+          "active": 0
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "ऊपर से चाय बिस्किट... और मीठा।",
+        "caption": {
+          "color": "yellow",
+          "punchWord": 2,
+          "punch": "Chai + biscuit",
+          "top": "Upar se"
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "chai",
+          "camera": "push"
+        },
+        "badges": {
+          "items": [
+            "Neend",
+            "Craving",
+            "Chidchida"
+          ],
+          "active": 1
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "बेटी ने रूटीन बदला।",
+        "caption": {
+          "color": "green",
+          "punchWord": 2,
+          "punch": "Routine badla",
+          "top": "Beti ne"
+        },
+        "scene": {
+          "kind": "daughter-phone"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "लंच से पहले, एक गिलास फ़िज़।",
+        "caption": {
+          "color": "green",
+          "punchWord": 3,
+          "punch": "1 glass fizz",
+          "top": "Lunch se pehle"
+        },
+        "scene": {
+          "kind": "product-fizz",
+          "productImage": "products/four-atoms-sugar-support-front.png"
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 0,
+          "color": "green"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "खाने के बाद, दस मिनट वॉक।",
+        "caption": {
+          "color": "green",
+          "punchWord": 3,
+          "punch": "10 min walk",
+          "top": "Khaane ke baad"
+        },
+        "scene": {
+          "kind": "walk"
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 1,
+          "color": "green"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "रोटी से पहले, सब्ज़ी और दाल।",
+        "caption": {
+          "color": "green",
+          "punchWord": 3,
+          "punch": "Sabzi + dal",
+          "top": "Roti se pehle"
+        },
+        "scene": {
+          "kind": "plate",
+          "order": [
+            "sabzi",
+            "dal",
+            "roti"
+          ]
+        },
+        "badges": {
+          "items": [
+            "Fizz",
+            "Walk",
+            "Sabzi pehle"
+          ],
+          "active": 2,
+          "color": "green"
+        },
+        "sfx": "whoosh"
+      },
+      {
+        "vo": "अब चार बजे... पापा फ्रेश!",
+        "caption": {
+          "color": "green",
+          "punchWord": 3,
+          "punch": "Papa fresh!",
+          "top": "Ab 4 baje"
+        },
+        "scene": {
+          "kind": "papa-table",
+          "action": "awake",
+          "camera": "push"
+        },
+        "sfx": "ding"
+      },
+      {
+        "vo": "रूटीन चाहिए? कमेंट करो, फ़िज़।",
+        "caption": {
+          "color": "yellow",
+          "punchWord": 3,
+          "punch": "Comment FIZZ",
+          "top": "Routine chahiye?"
+        },
+        "scene": {
+          "kind": "cta",
+          "keyword": "FIZZ"
+        },
+        "sfx": "whoosh"
+      }
+    ],
+    "by": "template (no model connected)"
+  },
+  "fps": 30,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 55,
+      "audio": "reels/reel-d2e95fba/shot-01.mp3",
+      "words": [
+        {
+          "text": "चार",
+          "start": 0,
+          "end": 0.232
+        },
+        {
+          "text": "बजे...",
+          "start": 0.279,
+          "end": 0.615
+        },
+        {
+          "text": "पापा",
+          "start": 0.859,
+          "end": 1.045
+        },
+        {
+          "text": "फिर",
+          "start": 1.08,
+          "end": 1.196
+        },
+        {
+          "text": "ढेर!",
+          "start": 1.231,
+          "end": 1.718
+        }
+      ]
+    },
+    {
+      "from": 55,
+      "frames": 62,
+      "audio": "reels/reel-d2e95fba/shot-02.mp3",
+      "words": [
+        {
+          "text": "बुढ़ापा",
+          "start": 0,
+          "end": 0.348
+        },
+        {
+          "text": "नहीं...",
+          "start": 0.383,
+          "end": 0.662
+        },
+        {
+          "text": "शुगर",
+          "start": 0.789,
+          "end": 1.057
+        },
+        {
+          "text": "क्रैश",
+          "start": 1.103,
+          "end": 1.324
+        },
+        {
+          "text": "है।",
+          "start": 1.428,
+          "end": 1.95
+        }
+      ]
+    },
+    {
+      "from": 117,
+      "frames": 70,
+      "audio": "reels/reel-d2e95fba/shot-03.mp3",
+      "words": [
+        {
+          "text": "भारी",
+          "start": 0,
+          "end": 0.29
+        },
+        {
+          "text": "लंच...",
+          "start": 0.337,
+          "end": 0.778
+        },
+        {
+          "text": "शुगर",
+          "start": 1.161,
+          "end": 1.37
+        },
+        {
+          "text": "एकदम",
+          "start": 1.416,
+          "end": 1.614
+        },
+        {
+          "text": "ऊपर।",
+          "start": 1.683,
+          "end": 2.229
+        }
+      ]
+    },
+    {
+      "from": 187,
+      "frames": 86,
+      "audio": "reels/reel-d2e95fba/shot-04.mp3",
+      "words": [
+        {
+          "text": "फिर",
+          "start": 0,
+          "end": 0.186
+        },
+        {
+          "text": "धड़ाम...",
+          "start": 0.302,
+          "end": 1.057
+        },
+        {
+          "text": "दिमाग",
+          "start": 1.3,
+          "end": 1.614
+        },
+        {
+          "text": "का",
+          "start": 1.649,
+          "end": 1.718
+        },
+        {
+          "text": "फ्यूल",
+          "start": 1.765,
+          "end": 1.939
+        },
+        {
+          "text": "ख़त्म।",
+          "start": 1.997,
+          "end": 2.74
+        }
+      ]
+    },
+    {
+      "from": 273,
+      "frames": 87,
+      "audio": "reels/reel-d2e95fba/shot-05.mp3",
+      "words": [
+        {
+          "text": "ऊपर",
+          "start": 0,
+          "end": 0.313
+        },
+        {
+          "text": "से",
+          "start": 0.372,
+          "end": 0.476
+        },
+        {
+          "text": "चाय",
+          "start": 0.557,
+          "end": 0.755
+        },
+        {
+          "text": "बिस्किट...",
+          "start": 0.789,
+          "end": 1.254
+        },
+        {
+          "text": "और",
+          "start": 1.44,
+          "end": 1.567
+        },
+        {
+          "text": "मीठा।",
+          "start": 1.637,
+          "end": 2.786
+        }
+      ]
+    },
+    {
+      "from": 360,
+      "frames": 41,
+      "audio": "reels/reel-d2e95fba/shot-06.mp3",
+      "words": [
+        {
+          "text": "बेटी",
+          "start": 0,
+          "end": 0.232
+        },
+        {
+          "text": "ने",
+          "start": 0.267,
+          "end": 0.325
+        },
+        {
+          "text": "रूटीन",
+          "start": 0.372,
+          "end": 0.592
+        },
+        {
+          "text": "बदला।",
+          "start": 0.627,
+          "end": 1.254
+        }
+      ]
+    },
+    {
+      "from": 401,
+      "frames": 52,
+      "audio": "reels/reel-d2e95fba/shot-07.mp3",
+      "words": [
+        {
+          "text": "लंच",
+          "start": 0,
+          "end": 0.221
+        },
+        {
+          "text": "से",
+          "start": 0.244,
+          "end": 0.313
+        },
+        {
+          "text": "पहले,",
+          "start": 0.348,
+          "end": 0.592
+        },
+        {
+          "text": "एक",
+          "start": 0.662,
+          "end": 0.801
+        },
+        {
+          "text": "गिलास",
+          "start": 0.836,
+          "end": 1.045
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.091,
+          "end": 1.625
+        }
+      ]
+    },
+    {
+      "from": 453,
+      "frames": 58,
+      "audio": "reels/reel-d2e95fba/shot-08.mp3",
+      "words": [
+        {
+          "text": "खाने",
+          "start": 0,
+          "end": 0.244
+        },
+        {
+          "text": "के",
+          "start": 0.279,
+          "end": 0.337
+        },
+        {
+          "text": "बाद,",
+          "start": 0.372,
+          "end": 0.58
+        },
+        {
+          "text": "दस",
+          "start": 0.604,
+          "end": 0.766
+        },
+        {
+          "text": "मिनट",
+          "start": 0.824,
+          "end": 0.987
+        },
+        {
+          "text": "वॉक।",
+          "start": 1.022,
+          "end": 1.811
+        }
+      ]
+    },
+    {
+      "from": 511,
+      "frames": 56,
+      "audio": "reels/reel-d2e95fba/shot-09.mp3",
+      "words": [
+        {
+          "text": "रोटी",
+          "start": 0,
+          "end": 0.279
+        },
+        {
+          "text": "से",
+          "start": 0.313,
+          "end": 0.383
+        },
+        {
+          "text": "पहले,",
+          "start": 0.418,
+          "end": 0.685
+        },
+        {
+          "text": "सब्ज़ी",
+          "start": 0.72,
+          "end": 0.952
+        },
+        {
+          "text": "और",
+          "start": 1.033,
+          "end": 1.103
+        },
+        {
+          "text": "दाल।",
+          "start": 1.138,
+          "end": 1.765
+        }
+      ]
+    },
+    {
+      "from": 567,
+      "frames": 62,
+      "audio": "reels/reel-d2e95fba/shot-10.mp3",
+      "words": [
+        {
+          "text": "अब",
+          "start": 0,
+          "end": 0.174
+        },
+        {
+          "text": "चार",
+          "start": 0.255,
+          "end": 0.441
+        },
+        {
+          "text": "बजे...",
+          "start": 0.476,
+          "end": 0.824
+        },
+        {
+          "text": "पापा",
+          "start": 0.94,
+          "end": 1.173
+        },
+        {
+          "text": "फ्रेश!",
+          "start": 1.207,
+          "end": 1.95
+        }
+      ]
+    },
+    {
+      "from": 629,
+      "frames": 59,
+      "audio": "reels/reel-d2e95fba/shot-11.mp3",
+      "words": [
+        {
+          "text": "रूटीन",
+          "start": 0,
+          "end": 0.267
+        },
+        {
+          "text": "चाहिए?",
+          "start": 0.325,
+          "end": 0.662
+        },
+        {
+          "text": "कमेंट",
+          "start": 0.731,
+          "end": 0.987
+        },
+        {
+          "text": "करो,",
+          "start": 1.022,
+          "end": 1.219
+        },
+        {
+          "text": "फ़िज़।",
+          "start": 1.242,
+          "end": 1.858
+        }
+      ]
+    }
+  ],
+  "totalFrames": 688
+}

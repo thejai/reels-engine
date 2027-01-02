@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.turbo/
+.next/
+out/
+renders/
+dist/
+*.log
+secrets/
+packages/generator2/.venv
+packages/generator2/models
+packages/generator2/out
+__pycache__/
+packages/video/public/proj/*/audio.wav
+packages/video/public/proj/*/vo/

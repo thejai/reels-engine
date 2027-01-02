@@ -1,0 +1,538 @@
+{
+  "script": {
+    "id": "demo-flat",
+    "format": "flat-vector-science",
+    "title": "Why you crash at 4 PM",
+    "voiceId": "VynqN8qbEfEZNZlVOik7",
+    "language": "english",
+    "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+    "shots": [
+      {
+        "vo": "Why do you crash at 4 PM... every single day?",
+        "caption": {
+          "top": "Why do you crash",
+          "punch": "at 4 PM?"
+        },
+        "scene": {
+          "kind": "fv-object",
+          "object": "clock"
+        },
+        "sfx": "tick"
+      },
+      {
+        "vo": "It starts at lunch.",
+        "caption": {
+          "top": "It starts",
+          "punch": "at lunch."
+        },
+        "scene": {
+          "kind": "fv-person",
+          "pose": "sit"
+        }
+      },
+      {
+        "vo": "A heavy plate floods your blood with sugar.",
+        "caption": {
+          "top": "A heavy plate floods",
+          "punch": "your blood with sugar."
+        },
+        "scene": {
+          "kind": "fv-person",
+          "pose": "sit",
+          "xray": "gut"
+        }
+      },
+      {
+        "vo": "Your body rushes to clear it... and overshoots.",
+        "caption": {
+          "top": "Your body rushes to clear it",
+          "punch": "and overshoots."
+        },
+        "scene": {
+          "kind": "fv-person",
+          "pose": "jiggle",
+          "xray": "legs"
+        }
+      },
+      {
+        "vo": "Now your brain is running low on fuel.",
+        "caption": {
+          "top": "Now your brain",
+          "punch": "is running low on fuel."
+        },
+        "scene": {
+          "kind": "fv-person",
+          "pose": "slump",
+          "xray": "brain"
+        }
+      },
+      {
+        "vo": "Fix one: eat veggies and dal before roti.",
+        "caption": {
+          "top": "Fix one:",
+          "punch": "veggies and dal before roti."
+        },
+        "scene": {
+          "kind": "fv-object",
+          "object": "plate"
+        }
+      },
+      {
+        "vo": "Fix two: a ten minute walk after you eat.",
+        "caption": {
+          "top": "Fix two:",
+          "punch": "a 10 minute walk."
+        },
+        "scene": {
+          "kind": "fv-stat",
+          "value": "10 MIN",
+          "label": "walk after lunch"
+        }
+      },
+      {
+        "vo": "Fix three: one glass of fizz before lunch.",
+        "caption": {
+          "top": "Fix three:",
+          "punch": "one glass before lunch."
+        },
+        "scene": {
+          "kind": "fv-product",
+          "productImage": "products/four-atoms-sugar-support-front.png"
+        }
+      },
+      {
+        "vo": "Send this to someone who naps at four.",
+        "caption": {
+          "top": "Send this to someone",
+          "punch": "who naps at 4."
+        },
+        "scene": {
+          "kind": "fv-cta",
+          "keyword": "FIZZ"
+        }
+      }
+    ]
+  },
+  "fps": 30,
+  "shots": [
+    {
+      "from": 0,
+      "frames": 94,
+      "audio": "reels/demo-flat/shot-01.mp3",
+      "words": [
+        {
+          "text": "Why",
+          "start": 0,
+          "end": 0.186
+        },
+        {
+          "text": "do",
+          "start": 0.232,
+          "end": 0.302
+        },
+        {
+          "text": "you",
+          "start": 0.348,
+          "end": 0.43
+        },
+        {
+          "text": "crash",
+          "start": 0.476,
+          "end": 0.708
+        },
+        {
+          "text": "at",
+          "start": 0.743,
+          "end": 0.836
+        },
+        {
+          "text": "4",
+          "start": 0.906,
+          "end": 1.057
+        },
+        {
+          "text": "PM...",
+          "start": 1.138,
+          "end": 1.579
+        },
+        {
+          "text": "every",
+          "start": 1.858,
+          "end": 2.101
+        },
+        {
+          "text": "single",
+          "start": 2.136,
+          "end": 2.38
+        },
+        {
+          "text": "day?",
+          "start": 2.415,
+          "end": 3.019
+        }
+      ]
+    },
+    {
+      "from": 94,
+      "frames": 44,
+      "audio": "reels/demo-flat/shot-02.mp3",
+      "words": [
+        {
+          "text": "It",
+          "start": 0,
+          "end": 0.151
+        },
+        {
+          "text": "starts",
+          "start": 0.197,
+          "end": 0.476
+        },
+        {
+          "text": "at",
+          "start": 0.511,
+          "end": 0.604
+        },
+        {
+          "text": "lunch.",
+          "start": 0.662,
+          "end": 1.347
+        }
+      ]
+    },
+    {
+      "from": 138,
+      "frames": 76,
+      "audio": "reels/demo-flat/shot-03.mp3",
+      "words": [
+        {
+          "text": "A",
+          "start": 0,
+          "end": 0.128
+        },
+        {
+          "text": "heavy",
+          "start": 0.255,
+          "end": 0.499
+        },
+        {
+          "text": "plate",
+          "start": 0.58,
+          "end": 0.871
+        },
+        {
+          "text": "floods",
+          "start": 0.929,
+          "end": 1.207
+        },
+        {
+          "text": "your",
+          "start": 1.242,
+          "end": 1.37
+        },
+        {
+          "text": "blood",
+          "start": 1.405,
+          "end": 1.591
+        },
+        {
+          "text": "with",
+          "start": 1.625,
+          "end": 1.765
+        },
+        {
+          "text": "sugar.",
+          "start": 1.8,
+          "end": 2.415
+        }
+      ]
+    },
+    {
+      "from": 214,
+      "frames": 100,
+      "audio": "reels/demo-flat/shot-04.mp3",
+      "words": [
+        {
+          "text": "Your",
+          "start": 0,
+          "end": 0.209
+        },
+        {
+          "text": "body",
+          "start": 0.255,
+          "end": 0.476
+        },
+        {
+          "text": "rushes",
+          "start": 0.557,
+          "end": 0.882
+        },
+        {
+          "text": "to",
+          "start": 0.917,
+          "end": 0.987
+        },
+        {
+          "text": "clear",
+          "start": 1.057,
+          "end": 1.242
+        },
+        {
+          "text": "it...",
+          "start": 1.277,
+          "end": 1.474
+        },
+        {
+          "text": "and",
+          "start": 1.997,
+          "end": 2.125
+        },
+        {
+          "text": "overshoots.",
+          "start": 2.183,
+          "end": 3.204
+        }
+      ]
+    },
+    {
+      "from": 314,
+      "frames": 68,
+      "audio": "reels/demo-flat/shot-05.mp3",
+      "words": [
+        {
+          "text": "Now",
+          "start": 0,
+          "end": 0.174
+        },
+        {
+          "text": "your",
+          "start": 0.221,
+          "end": 0.348
+        },
+        {
+          "text": "brain",
+          "start": 0.383,
+          "end": 0.569
+        },
+        {
+          "text": "is",
+          "start": 0.615,
+          "end": 0.685
+        },
+        {
+          "text": "running",
+          "start": 0.755,
+          "end": 0.987
+        },
+        {
+          "text": "low",
+          "start": 1.068,
+          "end": 1.231
+        },
+        {
+          "text": "on",
+          "start": 1.277,
+          "end": 1.347
+        },
+        {
+          "text": "fuel.",
+          "start": 1.393,
+          "end": 2.136
+        }
+      ]
+    },
+    {
+      "from": 382,
+      "frames": 87,
+      "audio": "reels/demo-flat/shot-06.mp3",
+      "words": [
+        {
+          "text": "Fix",
+          "start": 0,
+          "end": 0.255
+        },
+        {
+          "text": "one:",
+          "start": 0.325,
+          "end": 0.615
+        },
+        {
+          "text": "eat",
+          "start": 0.894,
+          "end": 1.045
+        },
+        {
+          "text": "veggies",
+          "start": 1.103,
+          "end": 1.44
+        },
+        {
+          "text": "and",
+          "start": 1.486,
+          "end": 1.591
+        },
+        {
+          "text": "dal",
+          "start": 1.637,
+          "end": 1.823
+        },
+        {
+          "text": "before",
+          "start": 1.881,
+          "end": 2.101
+        },
+        {
+          "text": "roti.",
+          "start": 2.136,
+          "end": 2.786
+        }
+      ]
+    },
+    {
+      "from": 469,
+      "frames": 100,
+      "audio": "reels/demo-flat/shot-07.mp3",
+      "words": [
+        {
+          "text": "Fix",
+          "start": 0,
+          "end": 0.267
+        },
+        {
+          "text": "two:",
+          "start": 0.313,
+          "end": 0.662
+        },
+        {
+          "text": "a",
+          "start": 1.045,
+          "end": 1.115
+        },
+        {
+          "text": "ten",
+          "start": 1.196,
+          "end": 1.393
+        },
+        {
+          "text": "minute",
+          "start": 1.451,
+          "end": 1.66
+        },
+        {
+          "text": "walk",
+          "start": 1.695,
+          "end": 1.916
+        },
+        {
+          "text": "after",
+          "start": 1.985,
+          "end": 2.183
+        },
+        {
+          "text": "you",
+          "start": 2.241,
+          "end": 2.334
+        },
+        {
+          "text": "eat.",
+          "start": 2.38,
+          "end": 3.204
+        }
+      ]
+    },
+    {
+      "from": 569,
+      "frames": 94,
+      "audio": "reels/demo-flat/shot-08.mp3",
+      "words": [
+        {
+          "text": "Fix",
+          "start": 0,
+          "end": 0.255
+        },
+        {
+          "text": "three:",
+          "start": 0.313,
+          "end": 0.65
+        },
+        {
+          "text": "one",
+          "start": 1.033,
+          "end": 1.219
+        },
+        {
+          "text": "glass",
+          "start": 1.254,
+          "end": 1.451
+        },
+        {
+          "text": "of",
+          "start": 1.486,
+          "end": 1.544
+        },
+        {
+          "text": "fizz",
+          "start": 1.602,
+          "end": 1.881
+        },
+        {
+          "text": "before",
+          "start": 2.009,
+          "end": 2.287
+        },
+        {
+          "text": "lunch.",
+          "start": 2.334,
+          "end": 3.019
+        }
+      ]
+    },
+    {
+      "from": 663,
+      "frames": 63,
+      "audio": "reels/demo-flat/shot-09.mp3",
+      "words": [
+        {
+          "text": "Send",
+          "start": 0,
+          "end": 0.255
+        },
+        {
+          "text": "this",
+          "start": 0.29,
+          "end": 0.43
+        },
+        {
+          "text": "to",
+          "start": 0.488,
+          "end": 0.557
+        },
+        {
+          "text": "someone",
+          "start": 0.615,
+          "end": 0.906
+        },
+        {
+          "text": "who",
+          "start": 0.929,
+          "end": 1.022
+        },
+        {
+          "text": "naps",
+          "start": 1.08,
+          "end": 1.289
+        },
+        {
+          "text": "at",
+          "start": 1.324,
+          "end": 1.393
+        },
+        {
+          "text": "four.",
+          "start": 1.451,
+          "end": 1.997
+        }
+      ]
+    }
+  ],
+  "totalFrames": 726
+}

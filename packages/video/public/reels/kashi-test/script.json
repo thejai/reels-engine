@@ -1,0 +1,25 @@
+{
+  "id": "kashi-test", "format": "toon", "style": "collage", "aspect": "9:16", "title": "Why people come to Kashi to die", "voiceId": "VynqN8qbEfEZNZlVOik7", "language": "english",
+  "cast": [
+    { "id": "pilgrim", "name": "Old pilgrim", "look": { "skin": "#B9825A", "hair": "bald", "hairColor": "#D8D4CC", "top": "#F2E6C9", "bottom": "#F2E6C9", "beard": true } },
+    { "id": "priest", "name": "Priest", "look": { "skin": "#A8704A", "hair": "bun", "hairColor": "#1C1410", "top": "#E2763A", "bottom": "#E2763A", "dupatta": "#C93A2E" } }
+  ],
+  "shots": [
+    { "vo": "Every year, thousands travel here... not to live, but to die.", "caption": { "top": "They come here", "punch": "to die" }, "sfx": "boom",
+      "scene": { "kind": "place", "set": "cremation-ghat", "time": "sunset", "camera": "zoom-in", "label": "Varanasi", "sublabel": "Kashi · on the Ganga" } },
+    { "vo": "This is Kashi, one of the oldest living cities on Earth.", "caption": { "top": "One of the oldest", "punch": "living cities" },
+      "scene": { "kind": "map", "title": "Kashi, India", "pins": [{ "name": "Delhi", "lat": 28.6, "lon": 77.2 }, { "name": "Varanasi", "lat": 25.32, "lon": 83.01, "note": "3,000+ years" }, { "name": "Kolkata", "lat": 22.57, "lon": 88.36 }], "river": [{ "lat": 30.0, "lon": 78.3 }, { "lat": 27.2, "lon": 79.9 }, { "lat": 25.4, "lon": 81.9 }, { "lat": 25.3, "lon": 83.0 }, { "lat": 25.6, "lon": 85.1 }, { "lat": 24.8, "lon": 87.9 }, { "lat": 22.5, "lon": 88.3 }], "riverName": "Ganga", "focus": 1, "route": false } },
+    { "vo": "Hindus believe that dying here breaks the cycle of rebirth.", "caption": { "top": "Breaks the cycle", "punch": "of rebirth" },
+      "scene": { "kind": "diagram", "mode": "cycle", "title": "Samsara", "items": [{ "label": "Birth" }, { "label": "Life" }, { "label": "Death" }, { "label": "Rebirth" }], "breakAt": 2, "highlight": 2 } },
+    { "vo": "It is called moksha. Liberation.", "caption": { "top": "Moksha", "punch": "Liberation" },
+      "scene": { "kind": "kinetic", "lines": ["Moksha", "means", "liberation"], "accent": 2 } },
+    { "vo": "At Manikarnika ghat, the fires have burned for centuries.", "caption": { "top": "Manikarnika ghat", "punch": "never sleeps" },
+      "scene": { "kind": "collage", "set": "cremation-ghat", "time": "night", "headline": "The fire that never goes out", "date": "Manikarnika Ghat", "quote": "Pyres here burn day and night, around 200 a day.", "highlight": "day and night" } },
+    { "vo": "Families bring their elders here, to wait in hospices by the river.", "caption": { "top": "They wait", "punch": "by the river" },
+      "scene": { "kind": "toon", "set": "ghats", "time": "day", "camera": "medium", "focus": "pilgrim", "cast": [{ "id": "pilgrim", "x": 0.4, "pose": "walk", "toPose": "namaste", "expression": "neutral", "walk": "in-left" }, { "id": "priest", "x": 0.72, "pose": "stand", "toPose": "present", "expression": "happy" }], "props": [{ "kind": "diya", "x": 0.2, "y": 0.8, "size": 90 }] } },
+    { "vo": "And every evening, the Ganga aarti lights up the ghats.", "caption": { "top": "Every evening", "punch": "Ganga aarti" },
+      "scene": { "kind": "place", "set": "aarti", "time": "night", "camera": "rise", "crowd": true } },
+    { "vo": "For them, death in Kashi is not an end. It is a way home.", "caption": { "top": "Not an end", "punch": "a way home" },
+      "scene": { "kind": "toon", "set": "ghats", "time": "sunset", "camera": "wide", "focus": "pilgrim", "cast": [{ "id": "pilgrim", "x": 0.5, "pose": "namaste", "toPose": "bow", "expression": "happy" }], "props": [{ "kind": "lotus", "x": 0.25, "y": 0.66, "size": 110 }, { "kind": "boat", "x": 0.78, "y": 0.64, "size": 130 }] } }
+  ]
+}

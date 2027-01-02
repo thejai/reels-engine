@@ -1,0 +1,13 @@
+{ "id": "demo-flat", "format": "flat-vector-science", "title": "Why you crash at 4 PM", "voiceId": "VynqN8qbEfEZNZlVOik7", "language": "english",
+  "disclaimer": "A supplement, not a medicine. On diabetes medication? Ask your doctor first.",
+  "shots": [
+    { "vo": "Why do you crash at 4 PM... every single day?", "caption": { "top": "Why do you crash", "punch": "at 4 PM?" }, "scene": { "kind": "fv-object", "object": "clock" }, "sfx": "tick" },
+    { "vo": "It starts at lunch.", "caption": { "top": "It starts", "punch": "at lunch." }, "scene": { "kind": "fv-person", "pose": "sit" } },
+    { "vo": "A heavy plate floods your blood with sugar.", "caption": { "top": "A heavy plate floods", "punch": "your blood with sugar." }, "scene": { "kind": "fv-person", "pose": "sit", "xray": "gut" } },
+    { "vo": "Your body rushes to clear it... and overshoots.", "caption": { "top": "Your body rushes to clear it", "punch": "and overshoots." }, "scene": { "kind": "fv-person", "pose": "jiggle", "xray": "legs" } },
+    { "vo": "Now your brain is running low on fuel.", "caption": { "top": "Now your brain", "punch": "is running low on fuel." }, "scene": { "kind": "fv-person", "pose": "slump", "xray": "brain" } },
+    { "vo": "Fix one: eat veggies and dal before roti.", "caption": { "top": "Fix one:", "punch": "veggies and dal before roti." }, "scene": { "kind": "fv-object", "object": "plate" } },
+    { "vo": "Fix two: a ten minute walk after you eat.", "caption": { "top": "Fix two:", "punch": "a 10 minute walk." }, "scene": { "kind": "fv-stat", "value": "10 MIN", "label": "walk after lunch" } },
+    { "vo": "Fix three: one glass of fizz before lunch.", "caption": { "top": "Fix three:", "punch": "one glass before lunch." }, "scene": { "kind": "fv-product", "productImage": "products/four-atoms-sugar-support-front.png" } },
+    { "vo": "Send this to someone who naps at four.", "caption": { "top": "Send this to someone", "punch": "who naps at 4." }, "scene": { "kind": "fv-cta", "keyword": "FIZZ" } }
+  ] }

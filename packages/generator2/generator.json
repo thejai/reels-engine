@@ -1,0 +1,45 @@
+{
+  "id": "generator-2.0",
+  "name": "Generator 2.0",
+  "recommended": true,
+  "cta": {
+    "handle": "@crackjeemains.in",
+    "headline": "Roz ek concept, *bina ratte ke*",
+    "say": "कमेंट में लिंक लिखो, full mock papers भेजेंगे!",
+    "cap": "Comment mein LINK likho, full mock papers bhejenge!",
+    "keyword": "LINK",
+    "offer": "Full mock papers bhejenge",
+    "more": [
+      { "show": "bio", "say": "और आई आई टी Bombay के alumni का बनाया mock paper चाहिए, तो bio के लिंक पे click करो!", "cap": "IIT Bombay alumni ka mock paper: bio ke link pe click karo!", "offer": "IIT Bombay alumni ka mock paper" },
+      { "show": "follow", "say": "और रोज़ ऐसे सवालों के लिए, फॉलो कर लो!", "cap": "Roz aise sawaalon ke liye follow kar lo!" }
+    ]
+  },
+  "english": {
+    "cta": { "headline": "One concept a day, *no rote learning*", "say": "Comment the word link, and we will send you the full mock papers!", "cap": "Comment LINK for the full mock papers!", "offer": "We send full mock papers",
+      "more": [
+        { "show": "bio", "say": "Want the mock paper made by I I T Bombay alumni? Click the link in our bio!", "cap": "Mock paper by IIT Bombay alumni: click the link in bio!", "offer": "Mock paper by IIT Bombay alumni" },
+        { "show": "follow", "say": "And follow us for a question like this every day!", "cap": "Follow for a question like this every day!" }
+      ] },
+    "labels": { "GALTI PAKDO": "SPOT THE MISTAKE", "GALAT!": "WRONG!", "SABOOT": "EVIDENCE", "Save karo": "Save this", "Dost ko bhejo": "Send to a friend", "JEE wali Didi": "JEE Mentor" }
+  },
+  "voices": [
+    { "id": "FZkK3TvQ0pjyDmT8fzIW", "name": "Bunty",  "gender": "male",   "lang": "hi" },
+    { "id": "kvQSb3naDTi3sgHwwBC1", "name": "Monika", "gender": "female", "lang": "hi" },
+    { "id": "RABOvaPec1ymXz02oDQi", "name": "Anika",  "gender": "female", "lang": "hi" },
+    { "id": "TRnaQb7q41oL7sV0w6Bu", "name": "Simran", "gender": "female", "lang": "hi" },
+    { "id": "9w21nMuk8CWXIME31V1S", "name": "Nikita", "gender": "female", "lang": "hi" },
+    { "id": "VynqN8qbEfEZNZlVOik7", "name": "English narrator", "gender": "any", "lang": "en" }
+  ],
+  "patterns": [
+    { "id": "teacher",  "name": "Teacher",      "look": "Cartoon teacher explains",                 "voices": "male",   "speed": 1.08 },
+    { "id": "notebook", "name": "Notebook",     "look": "Hand-drawn topper notes",                  "voices": "any",    "speed": 1.05, "theme": "paper" },
+    { "id": "chat",     "name": "Chat",         "look": "Student asks, senior replies",             "voices": "female", "speed": 1.08 },
+    { "id": "cinema",   "name": "Cinematic",    "look": "Big visuals, punchy words",                "voices": "male",   "speed": 1.1 },
+    { "id": "quiz",     "name": "Quiz Show",    "look": "Game show with timer and score",           "voices": "any",    "speed": 1.1,  "theme": "arcade" },
+    { "id": "movie",    "name": "Cinematic AI", "look": "Movie look: 3D depth, light, moving camera", "voices": "any",  "speed": 1.02 },
+    { "id": "story",    "name": "Story",        "look": "A comic story told by a wise owl",         "voices": "any",    "speed": 1.05, "theme": "comic" },
+    { "id": "mistake",  "name": "Galti Pakdo",  "look": "First the wrong solution, then the catch", "voices": "any",    "speed": 1.06, "theme": "noir", "needs": "mistake" },
+    { "id": "formula",  "name": "Formula Lab",  "look": "Change a value, watch the graph move",     "voices": "any",    "speed": 1.05, "theme": "console", "needs": "lab" },
+    { "id": "exam",     "name": "Exam Hall",    "look": "Solved in a mock test, with the clock on", "voices": "any",    "speed": 1.1,  "theme": "exam" }
+  ]
+}
